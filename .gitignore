@@ -20,3 +20,6 @@
 __pycache__/
 .DS_Store
 .venv/
+
+# Podcast (scripts, slides, audio, video) stays local
+/docs/podcast/

@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="345" viewBox="0 0 680 345" font-family="Helvetica, Arial, sans-serif">
+<title>Prog-QAOA-Schicht für Redispatch</title>
+<rect width="680" height="345" fill="#ffffff"/>
+<g font-size="12" fill="#444441">
+<text x="40" y="104">z (n·T·b)</text>
+<text x="40" y="174">acc (m)</text>
+<text x="40" y="234">flag</text>
+</g>
+<line x1="104" y1="100" x2="640" y2="100" stroke="#5F5E5A" stroke-width="1.5"/>
+<line x1="104" y1="170" x2="640" y2="170" stroke="#5F5E5A" stroke-width="0.8"/>
+<line x1="104" y1="230" x2="640" y2="230" stroke="#5F5E5A" stroke-width="0.8"/>
+<g font-size="14" text-anchor="middle" dominant-baseline="central">
+<rect x="110" y="82" width="38" height="36" rx="4" fill="#F1EFE8" stroke="#5F5E5A" stroke-width="0.5"/><text x="129" y="100" fill="#444441">U₀</text>
+<rect x="156" y="82" width="44" height="36" rx="4" fill="#E1F5EE" stroke="#0F6E56" stroke-width="0.5"/><text x="178" y="100" fill="#085041">C,W</text>
+<rect x="206" y="64" width="144" height="134" rx="6" fill="none" stroke="#888780" stroke-width="0.5"/>
+<text x="278" y="52" font-size="12" fill="#444441">O je (t,ℓ)</text>
+<rect x="212" y="82" width="38" height="106" rx="4" fill="#EEEDFE" stroke="#534AB7" stroke-width="0.5"/><text x="231" y="135" fill="#3C3489">Σ</text>
+<rect x="258" y="152" width="40" height="36" rx="4" fill="#E1F5EE" stroke="#0F6E56" stroke-width="0.5"/><text x="278" y="170" font-size="12" fill="#085041">L≥M</text>
+<rect x="306" y="82" width="38" height="106" rx="4" fill="#EEEDFE" stroke="#534AB7" stroke-width="0.5"/><text x="325" y="135" fill="#3C3489">Σ†</text>
+<rect x="356" y="64" width="144" height="134" rx="6" fill="none" stroke="#888780" stroke-width="0.5"/>
+<text x="428" y="52" font-size="12" fill="#444441">D je t</text>
+<rect x="362" y="82" width="38" height="106" rx="4" fill="#EEEDFE" stroke="#534AB7" stroke-width="0.5"/><text x="381" y="135" fill="#3C3489">Σ</text>
+<rect x="408" y="152" width="40" height="36" rx="4" fill="#E1F5EE" stroke="#0F6E56" stroke-width="0.5"/><text x="428" y="170" fill="#085041">s²</text>
+<rect x="456" y="82" width="38" height="106" rx="4" fill="#EEEDFE" stroke="#534AB7" stroke-width="0.5"/><text x="475" y="135" fill="#3C3489">Σ†</text>
+<rect x="508" y="82" width="48" height="166" rx="4" fill="#E1F5EE" stroke="#0F6E56" stroke-width="0.5" stroke-dasharray="4 3"/><text x="532" y="165" font-size="12" fill="#085041">Rampe</text>
+<rect x="566" y="82" width="64" height="36" rx="4" fill="#F1EFE8" stroke="#5F5E5A" stroke-width="0.5"/><text x="598" y="100" fill="#444441">Mixer</text>
+</g>
+<line x1="156" y1="262" x2="630" y2="262" stroke="#5F5E5A" stroke-width="0.5"/>
+<line x1="156" y1="256" x2="156" y2="268" stroke="#5F5E5A" stroke-width="0.5"/>
+<line x1="630" y1="256" x2="630" y2="268" stroke="#5F5E5A" stroke-width="0.5"/>
+<g font-size="12" fill="#444441">
+<text x="393" y="282" text-anchor="middle">× p Schichten, Phasen mit γ_l, Mixer mit β_l</text>
+<text x="40" y="308">Lila: Programm berechnen / zurückrechnen · Grün: Phase aufprägen · Beige: Anfangszustand U₀ / Mixer</text>
+<text x="40" y="328">Grün gestrichelt (Rampe): nur Variante X · Graue Rahmen: Wiederholung je (t,ℓ) bzw. je t</text>
+</g>
+</svg>
