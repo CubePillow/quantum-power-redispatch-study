@@ -1,0 +1,30 @@
+2 generators, 2 time steps, 3 states -> 12 qubits; ansatz=onehot, simulated dimension 81
+
+Cost priority; weights (C,W,O,D)=[1, 0, 0, 100]; line limits hard
+  indicator: 28 of 81 one-hot schedules feasible; optimum F=110 at [(1, 1, 1, 2)]; F_ub=130000
+  p=0: <H>=-0.2355  P(feasible)=0.346  P(optimum)=0.0123  E[F|feasible]=4.15e+04  ratio=0.681  best of 1000 shots: (1, 1, 1, 2) F=110 (rank 1)
+  p=1: <H>=-0.5354  P(feasible)=0.681  P(optimum)=0.0373  E[F|feasible]=2.795e+04  ratio=0.786  best of 1000 shots: (1, 1, 1, 2) F=110 (rank 1)
+  p=2: <H>=-0.7472  P(feasible)=0.892  P(optimum)=0.0745  E[F|feasible]=2.119e+04  ratio=0.838  best of 1000 shots: (1, 1, 1, 2) F=110 (rank 1)
+  p=3: <H>=-0.8430  P(feasible)=0.974  P(optimum)=0.1024  E[F|feasible]=1.761e+04  ratio=0.865  best of 1000 shots: (1, 1, 1, 2) F=110 (rank 1)
+  p=4: <H>=-0.8768  P(feasible)=0.985  P(optimum)=0.1270  E[F|feasible]=1.442e+04  ratio=0.890  best of 1000 shots: (1, 1, 1, 2) F=110 (rank 1)
+  p=5: <H>=-0.9235  P(feasible)=0.995  P(optimum)=0.2100  E[F|feasible]=9498  ratio=0.928  best of 1000 shots: (1, 1, 1, 2) F=110 (rank 1)
+
+Overload priority; weights (C,W,O,D)=[1, 0, 100, 100]; line limits hard
+  indicator: 28 of 81 one-hot schedules feasible; optimum F=110 at [(1, 1, 1, 2)]; F_ub=130000
+  p=0: <H>=-0.2355  P(feasible)=0.346  P(optimum)=0.0123  E[F|feasible]=4.15e+04  ratio=0.681  best of 1000 shots: (1, 1, 1, 2) F=110 (rank 1)
+  p=1: <H>=-0.5354  P(feasible)=0.681  P(optimum)=0.0373  E[F|feasible]=2.795e+04  ratio=0.786  best of 1000 shots: (1, 1, 1, 2) F=110 (rank 1)
+  p=2: <H>=-0.7472  P(feasible)=0.892  P(optimum)=0.0745  E[F|feasible]=2.119e+04  ratio=0.838  best of 1000 shots: (1, 1, 1, 2) F=110 (rank 1)
+  p=3: <H>=-0.8430  P(feasible)=0.974  P(optimum)=0.1024  E[F|feasible]=1.761e+04  ratio=0.865  best of 1000 shots: (1, 1, 1, 2) F=110 (rank 1)
+  p=4: <H>=-0.8768  P(feasible)=0.985  P(optimum)=0.1270  E[F|feasible]=1.442e+04  ratio=0.890  best of 1000 shots: (1, 1, 1, 2) F=110 (rank 1)
+  p=5: <H>=-0.9235  P(feasible)=0.995  P(optimum)=0.2100  E[F|feasible]=9498  ratio=0.928  best of 1000 shots: (1, 1, 1, 2) F=110 (rank 1)
+
+Switching priority; weights (C,W,O,D)=[1, 10, 100, 100]; line limits hard
+  indicator: 28 of 81 one-hot schedules feasible; optimum F=210 at [(1, 1, 1, 2)]; F_ub=130000
+  p=0: <H>=-0.2354  P(feasible)=0.346  P(optimum)=0.0123  E[F|feasible]=4.161e+04  ratio=0.681  best of 1000 shots: (1, 1, 1, 2) F=210 (rank 1)
+  p=1: <H>=-0.5353  P(feasible)=0.681  P(optimum)=0.0373  E[F|feasible]=2.804e+04  ratio=0.786  best of 1000 shots: (1, 1, 1, 2) F=210 (rank 1)
+  p=2: <H>=-0.7472  P(feasible)=0.892  P(optimum)=0.0746  E[F|feasible]=2.127e+04  ratio=0.838  best of 1000 shots: (1, 1, 1, 2) F=210 (rank 1)
+  p=3: <H>=-0.8430  P(feasible)=0.974  P(optimum)=0.1025  E[F|feasible]=1.77e+04  ratio=0.865  best of 1000 shots: (1, 1, 1, 2) F=210 (rank 1)
+  p=4: <H>=-0.8768  P(feasible)=0.985  P(optimum)=0.1271  E[F|feasible]=1.45e+04  ratio=0.890  best of 1000 shots: (1, 1, 1, 2) F=210 (rank 1)
+  p=5: <H>=-0.9029  P(feasible)=0.988  P(optimum)=0.1623  E[F|feasible]=1.145e+04  ratio=0.913  best of 1000 shots: (1, 1, 1, 2) F=210 (rank 1)
+
+Saved: ../docs/results/if_qaoa/E3_small_onehot_hardlines.json
