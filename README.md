@@ -93,7 +93,7 @@ python if_qaoa.py --simbench --seed 1 --gens 2 --states 3 --T 2 --hard-lines
 | `--restarts` | random starts per depth | 5 |
 | `--shots` | samples for "best of shots" | 1000 |
 
-Output per depth: P(feasible), P(optimum), E[F | feasible], approximation ratio, best sampled schedule.
+Output per depth: ⟨H⟩, P(feasible), P(optimum), E[F | feasible], approximation ratio, best sampled schedule. `--output` saves everything as JSON. Method, experiments and findings: [docs/if-qaoa.md](docs/if-qaoa.md).
 
 ### `print_data.py` – preview of the data used by the model
 

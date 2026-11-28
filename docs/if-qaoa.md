@@ -1,6 +1,6 @@
 # IF-QAOA (Indicator-Function QAOA) for the Redispatch Problem
 
-Status: first implementation and first experiments (2026-11-28).
+Status: first implementation and first experiments (2026-11-28). Python 3, numpy 2.5.3, scipy 1.18.1 (stored per run in the JSON files).
 Code: `examples/if_qaoa.py` · Raw results: `docs/results/if_qaoa/` · Branch: `IF-QAOA`.
 
 This note documents *what* was built, *why* it is built this way, *how* the
@@ -162,7 +162,8 @@ python if_qaoa.py legacy/instances/small.json --p 5 --hard-lines --output ../doc
 python if_qaoa.py legacy/instances/simbench_seed7_T2.json --p 4 --output ../docs/results/if_qaoa/E4_simbench7_onehot.json
 ```
 
-Console output of each run is in the matching `.log` file.
+Console output of each run is in the matching `.log` file. Analysis A1:
+`python docs/results/if_qaoa/near_optimal_mass.py > docs/results/if_qaoa/A1_near_optimal_mass.log` (from the repository root).
 
 | Instance | n | T | k | qubits $nkT$ | one-hot schedules $k^{nT}$ | ramp-feasible |
 |---|---|---|---|---|---|---|
@@ -191,4 +192,146 @@ compared with the exact optimum from `classical_solver.py` (Z enumeration) for
 all weight sets of both instances; they agree (`small`: (2,0,2,1) F=70;
 (1,1,1,2) F=110; (1,1,1,2) F=210; SimBench: (3,4,1,3,3,0) F=156 932.06).
 
-RESULTS_PLACEHOLDER
+Run time (single thread, `OMP_NUM_THREADS=1`): E1 ≈ 17 s, E3 ≈ 16 s, E2 ≈ 102 s,
+E4 ≈ 20 s. *Note:* running several jobs in parallel with multithreaded BLAS
+oversubscribed the 4 cores and slowed the runs down by more than an order of
+magnitude; the reported runs were therefore executed with one thread each.
+
+### 5.3 Results
+
+All numbers are copied from the `.log`/`.json` files in `docs/results/if_qaoa/`.
+
+**E1 – `small.json`, one-hot ansatz, ramp in the indicator, O soft**
+
+| weights | p | ⟨H⟩ | P(feasible) | P(optimum) | ratio |
+|---|---|---|---|---|---|
+| (1,0,0,100) | 0 | −0.452 | 0.605 | 0.012 | 0.747 |
+| | 1 | −0.764 | 0.926 | 0.028 | 0.825 |
+| | 3 | −0.909 | 0.990 | 0.042 | 0.918 |
+| | 5 | −0.933 | 0.997 | 0.038 | 0.935 |
+| (1,0,100,100) | 0 | −0.452 | 0.605 | 0.012 | 0.747 |
+| | 1 | −0.764 | 0.926 | 0.030 | 0.825 |
+| | 3 | −0.909 | 0.990 | 0.104 | 0.918 |
+| | 5 | −0.945 | 0.998 | 0.192 | 0.946 |
+| (1,10,100,100) | 5 | −0.945 | 0.998 | 0.192 | 0.946 |
+
+In every case the best of 1 000 samples was the exact optimum (rank 1) for all $p \ge 0$.
+
+**E2 – `small.json`, plain X mixer (indicator = one-hot ∧ ramp)**
+
+| weights | p | P(feasible) | P(outside one-hot) | P(optimum) | ratio |
+|---|---|---|---|---|---|
+| (1,0,0,100) | 0 | 0.012 | 0.980 | 0.0002 | 0.747 |
+| | 5 | 0.357 | 0.638 | 0.0096 | 0.854 |
+| (1,0,100,100) | 0 | 0.012 | 0.980 | 0.0002 | 0.747 |
+| | 5 | 0.324 | 0.671 | 0.0059 | 0.869 |
+| (1,10,100,100) | 5 | 0.357 | 0.638 | 0.0080 | 0.854 |
+
+Best of 1 000 samples: rank 1 from $p=1$ (first weights) or $p=2$ (others) on.
+
+**E3 – `small.json`, one-hot ansatz, ramp *and* line limits in the indicator**
+
+Only 28 of 81 schedules are feasible. Because $O=0$ for all of them, $\mu_O$ no
+longer matters and the first two weight sets give the same problem. The optimum
+for (1,0,0,100) changes from (2,0,2,1), F=70, to (1,1,1,2), F=110, because (2,0,2,1)
+overloads the line (O = 2 in E1, allowed there because $\mu_O = 0$).
+
+| weights | p | P(feasible) | P(optimum) | ratio |
+|---|---|---|---|---|
+| (1,0,0,100) and (1,0,100,100) | 0 | 0.346 | 0.012 | 0.681 |
+| | 1 | 0.681 | 0.037 | 0.786 |
+| | 3 | 0.974 | 0.102 | 0.865 |
+| | 5 | 0.995 | 0.210 | 0.928 |
+| (1,10,100,100) | 5 | 0.988 | 0.162 | 0.913 |
+
+**E4 – SimBench seed 7 (30 qubits), one-hot ansatz, weights (1,0,100,100)**
+
+| p | ⟨H⟩ | P(feasible) | P(optimum) | ratio | best of 1 000 (rank) |
+|---|---|---|---|---|---|
+| 0 | −0.118 | 0.141 | 0.00006 | 0.838 | 4 |
+| 1 | −0.353 | 0.413 | 0.0002 | 0.853 | 9 |
+| 2 | −0.573 | 0.655 | 0.0005 | 0.874 | 2 |
+| 3 | −0.740 | 0.830 | 0.0008 | 0.891 | 1 |
+| 4 | −0.839 | 0.930 | 0.0009 | 0.902 | 2 |
+
+(p=0 value 0.00006 = 1/15 625; the log rounds it to 0.0001.)
+
+**A1 – distribution over the best schedules** (`near_optimal_mass.py`,
+`A1_near_optimal_mass.log`; recomputed from the stored angles of E1)
+
+For (1,0,0,100) at p=5:
+
+| schedule | F | h | P |
+|---|---|---|---|
+| (2,0,2,1) optimum | 70 | −1.00000 | 0.038 |
+| (1,1,2,1) | 90 | −0.99985 | 0.151 |
+| (1,1,1,2) | 110 | −0.99969 | 0.151 |
+| (0,2,1,2) | 130 | −0.99954 | 0.038 |
+| (2,0,2,0) | 10 040 | −0.92327 | 0.012 |
+
+The same four schedules (all with $D=0$) form the cluster $h<-0.99$ for all three
+weight sets; together they carry 0.38–0.47 of the probability at p=5. Within
+the cluster the probabilities are 0.151/0.151/0.038/0.038 (or 0.192/0.191/0.045/0.045)
+and follow the *schedules*, not their cost: (1,1,1,2) and (1,1,2,1) are always the
+likely pair, whichever of the four is optimal.
+
+### 5.4 Findings
+
+**F1 – Correctness.** For every instance and weight set the minimum of the IF
+diagonal equals the exact optimum from enumeration (§5.2). The shift by $F_{ub}$
+(§3.3) is necessary; without it the ground state would be infeasible.
+
+**F2 – Feasibility is learned quickly with the one-hot ansatz.** P(feasible)
+rises from 0.61 to 0.99 at p=3 (E1) and from 0.14 to 0.93 at p=4 (E4).
+Infeasible states have $h=0$, feasible states $h<0$, so minimising $\langle H\rangle$
+moves probability out of the infeasible set first.
+
+**F3 – The one-hot ansatz is the main gain; the X mixer is far worse.** With the
+same indicator, the X mixer reaches only P(feasible) 0.32–0.36 at p=5 and
+P(optimum) 0.006–0.010, below the *uniform* one-hot initial state of E1 (0.012).
+With the X mixer 98 % of the initial state lies outside one-hot and, being
+mapped to $h=0$, gives no signal. Cost: the one-hot ansatz needs W-state
+preparation and XY mixers, which are harder to implement than X rotations.
+
+**F4 – Near-degenerate costs: QAOA finds "D = 0", not the C/O optimum.**
+With $\lambda_D = 100$ the demand term dominates $F$ (small: $\lambda_D D$ up to
+1.3·10⁵ vs. $\mu_C C \le 160$, $\mu_O O \le 200$; SimBench: up to 4.8·10⁸ vs.
+3.3·10⁵ and 200). After normalisation all schedules with $D=0$ lie within
+$5\cdot10^{-4}$ of $h=-1$ (A1). With $\gamma = O(1)$ their phases are practically
+equal, so QAOA cannot tell them apart. Probability concentrates on the cluster,
+but inside it the split is fixed by the mixer and the instance structure
+(A1), not by $C$ or $O$. Consequences:
+* P(optimum) is not monotone in $p$ (E1, (1,0,0,100): 0.042 at p=3, 0.033 at p=4),
+  although ⟨H⟩ decreases monotonically. The optimiser minimises ⟨H⟩, which
+  hardly changes when mass moves inside the cluster.
+* P(optimum) is high only when the optimum happens to be one of the favoured
+  schedules (E1, (1,0,100,100): 0.19) and low otherwise (E1, (1,0,0,100): 0.04).
+* In E4, 109 feasible schedules lie in $h<-0.99$ and 14 in $h<-0.999$.
+  P(optimum) = 0.0009 at p=4 is 14× the uniform value but small in absolute terms;
+  with 1 000 shots the optimum is sampled with probability $1-(1-0.0009)^{1000}\approx 0.6$,
+  which explains why it was found at p=3 but not at p=4 (rank 2 instead).
+
+**F5 – Hard line limits are easy to add.** Making the line limits hard (E3) only
+changes the indicator. The feasible set shrinks from 49 to 28 schedules and P(optimum)
+at p=5 is 0.21. This is the "IF-QAOA for all inequality constraints" variant from
+the feedback; the soft variant (E1) keeps the original model of Lee et al.
+
+### 5.5 Limitations
+
+* **Enumeration:** $h(z)$ is computed for all $k^{nT}$ schedules. This is only
+  possible for small instances and is a simulation device (§3.5).
+* **Exact mixer:** the XY ring mixer is applied as an exact matrix exponential per
+  block; a hardware implementation would Trotterise it (e.g. odd/even ring).
+* **No noise**, ideal statevector; no gate counts or circuit depths yet.
+* **Local optimiser:** L-BFGS-B with 7 starts per depth; better angles may exist.
+* **One instance per size**, one SimBench instance; no statistics over instances.
+* **Tie at the worst feasible schedule:** it has $h=0$ like infeasible states (§3.3).
+
+### 5.6 Next steps (not done yet)
+
+1. Make the near-degeneracy problem (F4) explicit: normalise C, W, O, D separately
+   (as `get_qubo_obj_normed` of the original repository does) or use a rank/log
+   transform of $F$ on the feasible set, and repeat E1/E4.
+2. Run the penalty baseline and GM-QAOA on the same instances and metrics.
+3. Count gates and depth for the indicator circuits (ramp comparator, line comparators).
+4. More instances (several SimBench seeds), and report mean and spread.
