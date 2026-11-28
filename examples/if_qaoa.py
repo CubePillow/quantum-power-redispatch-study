@@ -42,12 +42,15 @@ Usage (from examples/):
     python if_qaoa.py --simbench --seed 1 --gens 2 --states 3 --T 2 --p 3 --hard-lines
 """
 import argparse
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from itertools import product
 import json
 from pathlib import Path
+import platform
+import sys
 
 import numpy as np
+import scipy
 from scipy.linalg import expm
 from scipy.optimize import minimize
 
@@ -174,28 +177,42 @@ def optimise(sim, p_max, restarts, rng):
 # --------------------------------------------------------------------------
 # Evaluation
 # --------------------------------------------------------------------------
-def report(p, probs_sched, p_invalid_onehot, d: IFDiagonal, inst, weights, rng, shots):
+def report(p, energy, probs_sched, p_outside, d: IFDiagonal, rng, shots):
+    """Metrics of one QAOA state; printed and returned as a dict.
+
+    energy     <H_IF> = sum_z P(z) h(z), the quantity the optimiser minimises
+    P_feasible probability of measuring a schedule with 1(z) = 1
+    P_optimum  probability of measuring an optimal schedule
+    E_F_feas   E[F | feasible], expected objective among feasible outcomes
+    ratio      (F_ub - E_F_feas) / (F_ub - F_min): 1 = optimum, 0 = worst feasible
+    best       best feasible schedule among `shots` simulated measurements
+    """
     feas = d.feasible
     opt = feas & np.isclose(d.F, d.F_min, rtol=1e-9, atol=1e-9)
-    p_feas = probs_sched[feas].sum()
-    p_opt = probs_sched[opt].sum()
-    exp_F = (probs_sched[feas] @ d.F[feas]) / p_feas if p_feas > 0 else float('nan')
+    p_feas = float(probs_sched[feas].sum())
+    p_opt = float(probs_sched[opt].sum())
+    exp_F = float(probs_sched[feas] @ d.F[feas]) / p_feas if p_feas > 0 else float('nan')
     ratio = (d.F_ub - exp_F) / max(d.F_ub - d.F_min, 1e-12)
-    # sampling: best feasible schedule among `shots` measurements
-    all_p = np.append(probs_sched, p_invalid_onehot)
+    all_p = np.append(probs_sched, p_outside)
     sample = rng.choice(len(all_p), size=shots, p=all_p / all_p.sum())
     sample = sample[sample < len(probs_sched)]
     sample = sample[feas[sample]]
+    row = dict(p=p, energy=energy, P_feasible=p_feas, P_optimum=p_opt,
+               P_outside_onehot=float(p_outside), E_F_feasible=exp_F, ratio=ratio,
+               best_sample=None, best_sample_F=None, best_sample_rank=None)
     if sample.size:
         best = sample[np.argmin(d.F[sample])]
-        best_txt = f'{tuple(int(v) for v in d.states[best])} F={d.F[best]:g}'
-        best_txt += ' = optimum' if opt[best] else ''
+        rank = 1 + int((d.F[feas] < d.F[best] - 1e-9 * max(1.0, abs(d.F[best]))).sum())
+        row.update(best_sample=[int(v) for v in d.states[best]],
+                   best_sample_F=float(d.F[best]), best_sample_rank=rank)
+        best_txt = f'{tuple(row["best_sample"])} F={d.F[best]:g} (rank {rank})'
     else:
         best_txt = 'no feasible sample'
-    print(f'  p={p}: P(feasible)={p_feas:.3f}  P(optimum)={p_opt:.3f}  '
-          f'E[F|feasible]={exp_F:.4g}  approx. ratio={ratio:.3f}  '
-          f'best of {shots} shots: {best_txt}')
-    return p_feas, p_opt
+    print(f'  p={p}: <H>={energy:.4f}  P(feasible)={p_feas:.3f}  P(optimum)={p_opt:.4f}  '
+          f'E[F|feasible]={exp_F:.4g}  ratio={ratio:.3f}  '
+          + (f'P(outside one-hot)={p_outside:.3f}  ' if p_outside else '')
+          + f'best of {shots} shots: {best_txt}')
+    return row
 
 
 def main():
@@ -203,7 +220,7 @@ def main():
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('input', nargs='?', type=Path, help='JSON instance (or --simbench)')
     ap.add_argument('--simbench', action='store_true', help='build instance from SimBench')
-    ap.add_argument('--seed', type=int, help='SimBench: line/cost seed; also RNG seed')
+    ap.add_argument('--seed', type=int, help='SimBench: line/cost seed; also RNG seed (default 0)')
     ap.add_argument('--gens', type=int, default=2)
     ap.add_argument('--states', type=int, default=3)
     ap.add_argument('--T', type=int, default=2)
@@ -217,9 +234,12 @@ def main():
     ap.add_argument('--shots', type=int, default=1000)
     ap.add_argument('--max-dim', type=int, default=2**20,
                     help='limit for the simulated state dimension')
+    ap.add_argument('--output', type=Path, help='save all results as JSON (no overwrite)')
     args = ap.parse_args()
     if bool(args.input) == args.simbench:
         ap.error('Provide either a JSON path or --simbench')
+    if args.output and args.output.exists():
+        ap.error('Output already exists; choose a new path')
 
     if args.simbench:
         inst, meta = RedispatchInstance.from_simbench(
@@ -243,14 +263,20 @@ def main():
         raise SystemExit(f'dimension {dim} > --max-dim {args.max_dim}')
     rng = np.random.default_rng(args.seed or 0)
 
+    out = {'command': ' '.join(sys.argv),
+           'args': {key: (str(v) if isinstance(v, Path) else v) for key, v in vars(args).items()},
+           'versions': {'python': platform.python_version(), 'numpy': np.__version__,
+                        'scipy': scipy.__version__},
+           'instance': asdict(inst), 'n_qubits': N, 'sim_dimension': dim, 'cases': []}
     for name, weights in cases.items():
         print(f'\n{name}; weights (C,W,O,D)={weights}'
               + ('; line limits hard' if args.hard_lines else ''))
         d = build_if_diagonal(inst, weights, hard_lines=args.hard_lines)
         n_feas = int(d.feasible.sum())
         opt = np.flatnonzero(d.feasible & np.isclose(d.F, d.F_min))
+        opt_states = [[int(v) for v in d.states[i]] for i in opt]
         print(f'  indicator: {n_feas} of {len(d.F)} one-hot schedules feasible; '
-              f'optimum F={d.F_min:g} at {[tuple(int(v) for v in d.states[i]) for i in opt]}')
+              f'optimum F={d.F_min:g} at {[tuple(s) for s in opt_states]}; F_ub={d.F_ub:g}')
 
         if args.ansatz == 'onehot':
             sim = QAOASim(d.h, k, m, ring_xy_generator(k))
@@ -266,12 +292,21 @@ def main():
                 return ps, pr[~valid].sum()
 
         ps, pin = to_sched(sim.psi0)
-        report(0, ps, pin, d, inst, weights, rng, args.shots)
+        rows = [report(0, sim.energy(np.zeros(0)), ps, pin, d, rng, args.shots)]
         for p, fun, angles in optimise(sim, args.p, args.restarts, rng):
             ps, pin = to_sched(sim.state(angles))
-            report(p, ps, pin, d, inst, weights, rng, args.shots)
-        if args.ansatz == 'x':
-            print(f'  (probability outside one-hot at p={args.p}: {pin:.3f})')
+            row = report(p, fun, ps, pin, d, rng, args.shots)
+            row.update(gammas=angles[:p].tolist(), betas=angles[p:].tolist())
+            rows.append(row)
+        out['cases'].append(dict(name=name, weights=list(weights), hard_lines=args.hard_lines,
+                                 n_schedules=len(d.F), n_feasible=n_feas,
+                                 F_min=float(d.F_min), F_ub=float(d.F_ub),
+                                 optimal_states=opt_states, results=rows))
+
+    if args.output:
+        with args.output.open('x', encoding='utf-8') as stream:
+            json.dump(out, stream, indent=2)
+        print('\nSaved:', args.output)
 
 
 if __name__ == '__main__':
