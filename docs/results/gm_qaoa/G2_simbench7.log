@@ -1,0 +1,11 @@
+3 generators, 2 time steps, 5 states -> 30 qubits; ansatz=grover, 15625 one-hot schedules enumerated
+
+Illustrative fixed weights; weights (C,W,O,D)=[1, 0, 100, 100]
+  feasible set: 2197 of 15625 schedules (simulated dimension); optimum F=156932 at [(3, 4, 1, 3, 3, 0)]; F_ub=4.83244e+08
+  p=0: <H>=-0.8375  P(feasible)=1.000  P(optimum)=0.0005  E[F|feasible]=7.866e+07  ratio=0.838  best of 1000 shots: (3, 0, 3, 2, 0, 2) F=319400 (rank 6)
+  p=1: <H>=-0.9068  P(feasible)=1.000  P(optimum)=0.0008  E[F|feasible]=4.518e+07  ratio=0.907  best of 1000 shots: (3, 4, 1, 3, 3, 0) F=156932 (rank 1)
+  p=2: <H>=-0.9353  P(feasible)=1.000  P(optimum)=0.0012  E[F|feasible]=3.142e+07  ratio=0.935  best of 1000 shots: (3, 4, 1, 3, 3, 0) F=156932 (rank 1)
+  p=3: <H>=-0.9502  P(feasible)=1.000  P(optimum)=0.0016  E[F|feasible]=2.421e+07  ratio=0.950  best of 1000 shots: (3, 4, 1, 3, 3, 0) F=156932 (rank 1)
+  p=4: <H>=-0.9598  P(feasible)=1.000  P(optimum)=0.0020  E[F|feasible]=1.956e+07  ratio=0.960  best of 1000 shots: (3, 4, 1, 3, 3, 0) F=156932 (rank 1)
+
+Saved: ../docs/results/gm_qaoa/G2_simbench7.json
