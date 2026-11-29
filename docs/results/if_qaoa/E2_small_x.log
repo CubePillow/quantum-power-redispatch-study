@@ -1,0 +1,30 @@
+2 generators, 2 time steps, 3 states -> 12 qubits; ansatz=x, simulated dimension 4096
+
+Cost priority; weights (C,W,O,D)=[1, 0, 0, 100]
+  indicator: 49 of 81 one-hot schedules feasible; optimum F=70 at [(2, 0, 2, 1)]; F_ub=130000
+  p=0: <H>=-0.0089  P(feasible)=0.012  P(optimum)=0.0002  E[F|feasible]=3.294e+04  ratio=0.747  P(outside one-hot)=0.980  best of 1000 shots: (2, 0, 2, 0) F=10040 (rank 5)
+  p=1: <H>=-0.0405  P(feasible)=0.052  P(optimum)=0.0011  E[F|feasible]=2.799e+04  ratio=0.785  P(outside one-hot)=0.942  best of 1000 shots: (2, 0, 2, 1) F=70 (rank 1)
+  p=2: <H>=-0.0900  P(feasible)=0.112  P(optimum)=0.0026  E[F|feasible]=2.522e+04  ratio=0.806  P(outside one-hot)=0.882  best of 1000 shots: (2, 0, 2, 1) F=70 (rank 1)
+  p=3: <H>=-0.1534  P(feasible)=0.186  P(optimum)=0.0044  E[F|feasible]=2.302e+04  ratio=0.823  P(outside one-hot)=0.807  best of 1000 shots: (2, 0, 2, 1) F=70 (rank 1)
+  p=4: <H>=-0.2272  P(feasible)=0.271  P(optimum)=0.0068  E[F|feasible]=2.116e+04  ratio=0.838  P(outside one-hot)=0.723  best of 1000 shots: (2, 0, 2, 1) F=70 (rank 1)
+  p=5: <H>=-0.3051  P(feasible)=0.357  P(optimum)=0.0096  E[F|feasible]=1.905e+04  ratio=0.854  P(outside one-hot)=0.638  best of 1000 shots: (2, 0, 2, 1) F=70 (rank 1)
+
+Overload priority; weights (C,W,O,D)=[1, 0, 100, 100]
+  indicator: 49 of 81 one-hot schedules feasible; optimum F=110 at [(1, 1, 1, 2)]; F_ub=130000
+  p=0: <H>=-0.0089  P(feasible)=0.012  P(optimum)=0.0002  E[F|feasible]=3.299e+04  ratio=0.747  P(outside one-hot)=0.980  best of 1000 shots: (0, 2, 1, 1) F=10100 (rank 6)
+  p=1: <H>=-0.0388  P(feasible)=0.048  P(optimum)=0.0010  E[F|feasible]=2.524e+04  ratio=0.807  P(outside one-hot)=0.945  best of 1000 shots: (0, 2, 1, 2) F=130 (rank 2)
+  p=2: <H>=-0.0842  P(feasible)=0.101  P(optimum)=0.0020  E[F|feasible]=2.179e+04  ratio=0.833  P(outside one-hot)=0.892  best of 1000 shots: (1, 1, 1, 2) F=110 (rank 1)
+  p=3: <H>=-0.1467  P(feasible)=0.175  P(optimum)=0.0034  E[F|feasible]=2.137e+04  ratio=0.836  P(outside one-hot)=0.818  best of 1000 shots: (1, 1, 1, 2) F=110 (rank 1)
+  p=4: <H>=-0.2126  P(feasible)=0.250  P(optimum)=0.0046  E[F|feasible]=1.944e+04  ratio=0.851  P(outside one-hot)=0.744  best of 1000 shots: (1, 1, 1, 2) F=110 (rank 1)
+  p=5: <H>=-0.2819  P(feasible)=0.324  P(optimum)=0.0059  E[F|feasible]=1.717e+04  ratio=0.869  P(outside one-hot)=0.671  best of 1000 shots: (1, 1, 1, 2) F=110 (rank 1)
+
+Switching priority; weights (C,W,O,D)=[1, 10, 100, 100]
+  indicator: 49 of 81 one-hot schedules feasible; optimum F=210 at [(1, 1, 1, 2)]; F_ub=130000
+  p=0: <H>=-0.0089  P(feasible)=0.012  P(optimum)=0.0002  E[F|feasible]=3.311e+04  ratio=0.747  P(outside one-hot)=0.980  best of 1000 shots: (1, 1, 2, 1) F=290 (rank 3)
+  p=1: <H>=-0.0404  P(feasible)=0.052  P(optimum)=0.0010  E[F|feasible]=2.816e+04  ratio=0.785  P(outside one-hot)=0.942  best of 1000 shots: (0, 2, 1, 2) F=230 (rank 2)
+  p=2: <H>=-0.0900  P(feasible)=0.112  P(optimum)=0.0022  E[F|feasible]=2.539e+04  ratio=0.806  P(outside one-hot)=0.882  best of 1000 shots: (1, 1, 1, 2) F=210 (rank 1)
+  p=3: <H>=-0.1533  P(feasible)=0.186  P(optimum)=0.0038  E[F|feasible]=2.32e+04  ratio=0.823  P(outside one-hot)=0.807  best of 1000 shots: (1, 1, 1, 2) F=210 (rank 1)
+  p=4: <H>=-0.2271  P(feasible)=0.271  P(optimum)=0.0057  E[F|feasible]=2.133e+04  ratio=0.837  P(outside one-hot)=0.723  best of 1000 shots: (1, 1, 1, 2) F=210 (rank 1)
+  p=5: <H>=-0.3049  P(feasible)=0.357  P(optimum)=0.0080  E[F|feasible]=1.922e+04  ratio=0.854  P(outside one-hot)=0.638  best of 1000 shots: (1, 1, 1, 2) F=210 (rank 1)
+
+Saved: ../docs/results/if_qaoa/E2_small_x.json
