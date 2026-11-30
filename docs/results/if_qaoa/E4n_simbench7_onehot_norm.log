@@ -1,0 +1,13 @@
+3 generators, 2 time steps, 5 states -> 30 qubits; ansatz=onehot, simulated dimension 15625
+
+Illustrative fixed weights; weights (C,W,O,D)=[1, 0, 100, 100]; terms normalised
+  term ranges over feasible set (C,W,O,D): lo=[0.0, 0.0, 0.0, 254.2224] hi=[330106.2491, 778.7608, 2.0, 4829137.8725]
+  indicator: 2197 of 15625 one-hot schedules feasible; optimum F=0.398386 at [(3, 4, 1, 3, 3, 0)]; F_ub=201; raw C,W,O,D of optimum: [131509.81853598048, 545.4275, 0.0, 254.2223991968745]
+  optimum is the same as the optimum of the unnormalised objective
+  p=0: <H>=-0.0941  P(feasible)=0.141  P(optimum)=0.0001  E[F|feasible]=66.72  ratio=0.669  best of 1000 shots: (4, 3, 1, 3, 3, 0) F=0.442047 (rank 3)
+  p=1: <H>=-0.2727  P(feasible)=0.384  P(optimum)=0.0002  E[F|feasible]=58.67  ratio=0.710  best of 1000 shots: (3, 4, 1, 3, 3, 0) F=0.398386 (rank 1)
+  p=2: <H>=-0.4426  P(feasible)=0.593  P(optimum)=0.0005  E[F|feasible]=51.26  ratio=0.746  best of 1000 shots: (4, 4, 0, 3, 3, 0) F=0.596427 (rank 6)
+  p=3: <H>=-0.5816  P(feasible)=0.751  P(optimum)=0.0007  E[F|feasible]=45.56  ratio=0.775  best of 1000 shots: (3, 4, 1, 2, 4, 0) F=0.421898 (rank 2)
+  p=4: <H>=-0.6837  P(feasible)=0.863  P(optimum)=0.0009  E[F|feasible]=42.02  ratio=0.793  best of 1000 shots: (3, 4, 1, 3, 3, 0) F=0.398386 (rank 1)
+
+Saved: ../docs/results/if_qaoa/E4n_simbench7_onehot_norm.json

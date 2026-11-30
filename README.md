@@ -89,6 +89,7 @@ python if_qaoa.py --simbench --seed 1 --gens 2 --states 3 --T 2 --hard-lines
 |---|---|---|
 | `--ansatz` | `onehot` (W states + XY ring mixer, k^(nT) amplitudes) · `x` (X mixer, 2^(nkT) amplitudes) | `onehot` |
 | `--hard-lines` | line limits as hard constraint in the indicator (O = 0) instead of a soft term | off |
+| `--norm` | `none` (raw terms) · `terms` (C, W, O, D min-max normalised over the feasible set before weighting) | `none` |
 | `--p` | max. depth; optimised layer by layer (L-BFGS-B, interpolation warm start) | 3 |
 | `--restarts` | random starts per depth | 5 |
 | `--shots` | samples for "best of shots" | 1000 |
