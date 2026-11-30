@@ -11,7 +11,7 @@ and compare constraint-aware QAOA variants on them.
 | 1 · Reproduce | Model (C, W, O, D + one-hot / ramp), small instances, exact optimum | `examples/` (enumeration), `package/.../reduce.py` (instances), `redispatch_stats.py` (evaluation) |
 | 2 · QAOA variants | Baseline (penalties), GM-QAOA, IF-QAOA | QUBO: `package/.../qubo.py`, `examples/qubo_adapter.py` · IF-QAOA: `examples/if_qaoa.py` · baseline/GM-QAOA: *to do* |
 | 3 · Multi-objective | Weights μ, non-dominated samples → Pareto front, Kotil et al. | *to do* (paper's weight search: `package/quantum_energy/moo.py`) |
-| 4 · Benchmark | Quality, feasibility, hypervolume, resources vs. classical / α-expansion | *to do* (α-expansion: `package/quantum_energy/decompose.py`) |
+| 4 · Benchmark | Quality, feasibility, hypervolume, resources vs. classical / α-expansion | `examples/make_benchmarks.py` (50 instances) · `examples/benchmarks/compare_solvers.ipynb` |
 
 ## Structure
 
@@ -95,6 +95,21 @@ python if_qaoa.py --simbench --seed 1 --gens 2 --states 3 --T 2 --hard-lines
 | `--shots` | samples for "best of shots" | 1000 |
 
 Output per depth: ⟨H⟩, P(feasible), P(optimum), E[F | feasible], approximation ratio, best sampled schedule. `--output` saves everything as JSON. Method, experiments and findings: [docs/if-qaoa.md](docs/if-qaoa.md).
+
+### `make_benchmarks.py` – small benchmark instances
+
+```bash
+python make_benchmarks.py                       # 50 instances -> benchmarks/n2_k3_T2/seed_001.json ...
+```
+
+| Option | Meaning | Default |
+|---|---|---|
+| `--count`, `--first-seed` | seeds first … first+count−1, one JSON each (same format as `qubo_adapter.py --output`) | 50, 1 |
+| `--gens`, `--states`, `--T`, `--grid` | as for `qubo_adapter.py` | 2, 3, 2 |
+| `--out` | folder | `benchmarks/n<gens>_k<states>_T<T>` |
+
+`benchmarks/compare_solvers.ipynb` solves all instances with Z enumeration, MILP, QUBO exact / tabu / aexp
+and runs the three QAOA variants (X mixer + penalty, GM-QAOA, IF-QAOA) for p = 1 … 3.
 
 ### `print_data.py` – preview of the data used by the model
 

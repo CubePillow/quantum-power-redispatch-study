@@ -2,7 +2,7 @@
 from dataclasses import dataclass
 from math import isfinite
 
-
+_POWER_FLOW = {}  # grid -> (net, power flow results), filled by from_simbench
 
 
 @dataclass
@@ -78,9 +78,12 @@ class RedispatchInstance:
             raise ValueError('states must be an integer >= 3 (off + min + max)')
         if seed is None:
             seed = random.SystemRandom().randrange(2**32)
-        net = sb.get_simbench_net(grid)
-        add_line_capacity_to_net(net)
-        all_res = run_and_record_profiles(net, 0)
+        import copy
+        if grid not in _POWER_FLOW:          # one power flow per grid and process
+            net = sb.get_simbench_net(grid)
+            add_line_capacity_to_net(net)
+            _POWER_FLOW[grid] = (net, run_and_record_profiles(net, 0))
+        net, all_res = copy.deepcopy(_POWER_FLOW[grid])
         S = np.load(root / 'experiments/data/sensitivity/S.npy').astype('float32')
         sim_res = get_even_first_T_time_points(all_res, len(time_steps), 2)
         Rd = create_line_aware_subset(sim_res, S, k=states, n_lines=None,
