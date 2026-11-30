@@ -32,6 +32,11 @@ Ansatz (--ansatz):
   x       plain X mixer on all n*k*T qubits, start |+>^N. The indicator
           must then also check one-hot. Simulated on 2^(n*k*T) amplitudes.
 
+Normalisation (--norm): 'none' uses the raw terms; 'terms' min-max
+normalises C, W, O, D separately over the feasible set before weighting;
+'rank' replaces the raw weighted objective by its rank among the feasible
+schedules (see build_if_diagonal).
+
 Statevector simulation with numpy/scipy only; angles optimised with
 L-BFGS-B, layer by layer (p = 1..P, warm start by interpolation).
 
@@ -55,10 +60,8 @@ from scipy.linalg import expm
 from scipy.optimize import minimize
 
 if __package__:
-    from .classical_solver import weighted_score
     from .redispatch_instance import RedispatchInstance
 else:
-    from classical_solver import weighted_score
     from redispatch_instance import RedispatchInstance
 
 
@@ -68,31 +71,74 @@ else:
 @dataclass
 class IFDiagonal:
     states: np.ndarray     # (k^m, m) schedules, m = n*T, order (time, gen)
-    F: np.ndarray          # (k^m,) objective F(z)
+    terms: np.ndarray      # (k^m, 4) raw C, W, O, D
+    F: np.ndarray          # (k^m,) objective F(z) (with --norm terms: of normalised terms)
     feasible: np.ndarray   # (k^m,) indicator 1(z) for the inequalities
     h: np.ndarray          # (k^m,) normalised cost diagonal 1(z)*(F-F_ub)/(F_ub-F_min)
     F_min: float
     F_ub: float
+    term_lo: np.ndarray    # (4,) per-term minimum over feasible schedules
+    term_hi: np.ndarray    # (4,) per-term maximum over feasible schedules
 
 
-def build_if_diagonal(inst, weights, hard_lines=False):
+def build_if_diagonal(inst, weights, hard_lines=False, norm='none'):
     """Enumerate all k^(n*T) one-hot schedules (classically) and build the
-    IF cost diagonal. Index order equals numpy C order of shape (k,)*m."""
+    IF cost diagonal. Index order equals numpy C order of shape (k,)*m.
+
+    norm='none'   F = mu_C*C + mu_W*W + mu_O*O + lambda_D*D (raw terms)
+    norm='terms'  every term is min-max normalised over the feasible set,
+                  X~ = (X - X_lo) / (X_hi - X_lo) in [0, 1] (0 if X is
+                  constant there), and F = mu_C*C~ + mu_W*W~ + mu_O*O~ + lambda_D*D~.
+                  Same idea as get_qubo_obj_normed of the original repository
+                  (division by ub - lb), with exact instead of analytic bounds.
+    norm='rank'   F = dense rank of the raw weighted objective among the
+                  feasible schedules (0 = optimum, 1 = second-best value, ...;
+                  equal values share a rank). Order-preserving, so the optimum
+                  is unchanged, but neighbouring values are equally spaced on
+                  the h scale (1 / max rank), whatever the raw differences are.
+    """
     m = inst.n * inst.T
     states = np.array(list(product(range(inst.k), repeat=m)), dtype=np.int64)
-    F = np.empty(len(states))
+    terms = np.empty((len(states), 4))
     feasible = np.empty(len(states), dtype=bool)
     for idx, s in enumerate(states):
         s = tuple(int(v) for v in s)
-        terms = inst.evaluate(s)
-        F[idx] = weighted_score(terms, weights)
-        feasible[idx] = inst.is_feasible(s) and (not hard_lines or terms[2] == 0)
+        terms[idx] = inst.evaluate(s)
+        feasible[idx] = inst.is_feasible(s) and (not hard_lines or terms[idx, 2] == 0)
     if not feasible.any():
         raise SystemExit('No feasible schedule: the indicator is 0 everywhere')
+    lo, hi = terms[feasible].min(axis=0), terms[feasible].max(axis=0)
+    if norm == 'terms':
+        span = np.where(hi > lo, hi - lo, 1.0)
+        X = np.where(hi > lo, (terms - lo) / span, 0.0)
+    elif norm in ('none', 'rank'):
+        X = terms
+    else:
+        raise ValueError(f'unknown norm {norm!r}')
+    F = X @ np.asarray(weights, dtype=float)
+    if norm == 'rank':
+        F = dense_rank(F, feasible)
     F_min, F_ub = F[feasible].min(), F[feasible].max()
     scale = max(F_ub - F_min, 1e-12)
     h = np.where(feasible, (F - F_ub) / scale, 0.0)
-    return IFDiagonal(states, F, feasible, h, F_min, F_ub)
+    return IFDiagonal(states, terms, F, feasible, h, F_min, F_ub, lo, hi)
+
+
+def dense_rank(F, feasible, rtol=1e-9):
+    """Dense rank (0 = smallest) of F over the feasible entries; values
+    closer than rtol (relative) count as equal. Infeasible entries get the
+    largest rank (irrelevant: their h is 0 anyway)."""
+    idx = np.flatnonzero(feasible)
+    order = idx[np.argsort(F[idx], kind='stable')]
+    ranks = np.empty(len(F))
+    r, prev = 0, None
+    for i in order:
+        if prev is not None and F[i] - prev > rtol * max(1.0, abs(prev)):
+            r += 1
+        ranks[i] = r
+        prev = F[i]
+    ranks[~feasible] = r
+    return ranks
 
 
 def full_space_diagonal(inst, d: IFDiagonal):
@@ -229,6 +275,9 @@ def main():
                     help='onehot: W states + XY ring mixer (default); x: plain X mixer')
     ap.add_argument('--hard-lines', action='store_true',
                     help='line limits as hard inequality in the indicator (O must be 0)')
+    ap.add_argument('--norm', choices=['none', 'terms', 'rank'], default='none',
+                    help='terms: min-max normalise C, W, O, D separately before weighting; '
+                         'rank: use the rank of the raw objective among feasible schedules')
     ap.add_argument('--p', type=int, default=3, help='max. QAOA depth (default 3)')
     ap.add_argument('--restarts', type=int, default=5, help='random starts per depth')
     ap.add_argument('--shots', type=int, default=1000)
@@ -270,13 +319,30 @@ def main():
            'instance': asdict(inst), 'n_qubits': N, 'sim_dimension': dim, 'cases': []}
     for name, weights in cases.items():
         print(f'\n{name}; weights (C,W,O,D)={weights}'
-              + ('; line limits hard' if args.hard_lines else ''))
-        d = build_if_diagonal(inst, weights, hard_lines=args.hard_lines)
+              + ('; line limits hard' if args.hard_lines else '')
+              + {'none': '', 'terms': '; terms normalised', 'rank': '; rank transform'}[args.norm])
+        d = build_if_diagonal(inst, weights, hard_lines=args.hard_lines, norm=args.norm)
+        if args.norm == 'terms':
+            print('  term ranges over feasible set (C,W,O,D): lo='
+                  f'{np.round(d.term_lo, 4).tolist()} hi={np.round(d.term_hi, 4).tolist()}')
         n_feas = int(d.feasible.sum())
         opt = np.flatnonzero(d.feasible & np.isclose(d.F, d.F_min))
         opt_states = [[int(v) for v in d.states[i]] for i in opt]
         print(f'  indicator: {n_feas} of {len(d.F)} one-hot schedules feasible; '
-              f'optimum F={d.F_min:g} at {[tuple(s) for s in opt_states]}; F_ub={d.F_ub:g}')
+              f'optimum F={d.F_min:g} at {[tuple(s) for s in opt_states]}; F_ub={d.F_ub:g}; '
+              f'raw C,W,O,D of optimum: {d.terms[opt[0]].tolist()}')
+        near = int((d.feasible & (d.h < -0.99)).sum())
+        h_sorted = np.sort(d.h[d.feasible])
+        gap = float(h_sorted[np.searchsorted(h_sorted, h_sorted[0], side='right')] - h_sorted[0]) \
+            if (h_sorted > h_sorted[0]).any() else float('nan')
+        print(f'  h scale: {near} feasible schedules with h < -0.99; '
+              f'gap optimum -> next value {gap:.4g}')
+        if args.norm != 'none':
+            raw = build_if_diagonal(inst, weights, hard_lines=args.hard_lines)
+            raw_opt = np.flatnonzero(raw.feasible & np.isclose(raw.F, raw.F_min))
+            same = set(opt.tolist()) == set(raw_opt.tolist())
+            print('  optimum is', 'the same as' if same else 'DIFFERENT from',
+                  'the optimum of the unnormalised objective')
 
         if args.ansatz == 'onehot':
             sim = QAOASim(d.h, k, m, ring_xy_generator(k))
@@ -299,7 +365,11 @@ def main():
             row.update(gammas=angles[:p].tolist(), betas=angles[p:].tolist())
             rows.append(row)
         out['cases'].append(dict(name=name, weights=list(weights), hard_lines=args.hard_lines,
+                                 norm=args.norm, term_lo=d.term_lo.tolist(),
+                                 term_hi=d.term_hi.tolist(),
+                                 optimal_terms_raw=d.terms[opt].tolist(),
                                  n_schedules=len(d.F), n_feasible=n_feas,
+                                 n_h_below_minus_099=near, h_gap_opt_next=gap,
                                  F_min=float(d.F_min), F_ub=float(d.F_ub),
                                  optimal_states=opt_states, results=rows))
 

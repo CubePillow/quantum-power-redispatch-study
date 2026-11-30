@@ -151,6 +151,31 @@ library versions, instance, all metrics and the optimal angles $(\gamma, \beta)$
 
 ## 5. Experiments
 
+### 5.0 Experiment design (how E1–E4 were chosen)
+
+The experiments were designed by us after the implementation, not fixed in
+advance. Each one changes exactly **one** factor relative to E1, so a
+difference can be attributed to that factor:
+
+| Run | Question | Changed factor vs. E1 | Why this choice |
+|---|---|---|---|
+| E1 | Does IF-QAOA with one-hot ansatz work at all, and does it find the exact optimum? | – (reference) | `small.json` is the hand-built instance of the project (81 schedules, known optimum for three weight sets), so every number can be checked by hand. |
+| E2 | How much does the one-hot ansatz contribute? | mixer: X instead of XY ring (indicator then also checks one-hot) | Ablation of the second element of the feedback ("IF-QAOA combined with the one-hot ansatz"). Same instance and weights so that only the ansatz differs. |
+| E3 | What happens if *all* inequality constraints go into the indicator? | `--hard-lines` | The feedback asks for IF-QAOA "for all inequality constraints"; in the original model line overloads are soft (O), so both variants are reported. |
+| E4 | Does the behaviour carry over to a realistic instance? | instance: SimBench seed 7 (30 qubits) | Only SimBench instance already stored in the repository (`legacy/instances/`), built with the Lee et al. pipeline; largest size that can still be enumerated quickly (15 625 schedules). |
+| A1 | Why is P(optimum) small / not monotone in E1? | analysis only, no new run | Triggered by an observation in E1 (see F4). |
+
+Further choices and their justification:
+
+* **Weights:** taken unchanged from the instance files (not tuned by us).
+* **Depth:** $p \le 5$ for `small.json`, $p \le 4$ for SimBench, chosen for run time
+  (E2 is the slowest run, 4 096 amplitudes). Not a convergence study.
+* **Optimiser:** L-BFGS-B, per depth 1 interpolation start + 1 linear-ramp start
+  + 5 random starts (seed 0). Standard warm-start strategy for QAOA; the number
+  of random starts was not tuned.
+* **Shots:** 1 000 for the "best of shots" metric, a typical order of magnitude
+  for hardware runs.
+
 ### 5.1 Setup
 
 Run from `examples/` (Python, numpy and scipy versions are stored in each JSON):
@@ -329,9 +354,206 @@ the feedback; the soft variant (E1) keeps the original model of Lee et al.
 
 ### 5.6 Next steps (not done yet)
 
-1. Make the near-degeneracy problem (F4) explicit: normalise C, W, O, D separately
-   (as `get_qubo_obj_normed` of the original repository does) or use a rank/log
-   transform of $F$ on the feasible set, and repeat E1/E4.
+1. ~~Normalise C, W, O, D separately and repeat E1–E4~~ → done, §6 (does not remove F4).
+   ~~Equal weights and rank transform~~ → done, §7 (rank removes F4 on `small.json`,
+   partly on SimBench). Open: a pointwise transform (e.g. log) that could be built as a circuit.
 2. Run the penalty baseline and GM-QAOA on the same instances and metrics.
 3. Count gates and depth for the indicator circuits (ramp comparator, line comparators).
 4. More instances (several SimBench seeds), and report mean and spread.
+
+## 6. Per-term normalisation (E1n–E4n)
+
+### 6.1 Motivation and method
+
+Finding F4 suggested that the raw scales of the terms (D up to 10⁵–10⁸, C up to
+10²–10⁵, O ≤ 2) hide the C/O differences. The original repository therefore
+normalises every term before weighting (`RedispatchQUBO.get_qubo_obj_normed[_nt]`
+in `package/quantum_energy/problem/qubo.py`: division by `ub - lb`). We implemented
+the same idea as `--norm terms` in `build_if_diagonal`:
+
+$$
+\tilde X(z) = \frac{X(z) - X_{lo}}{X_{hi} - X_{lo}} \in [0,1],\quad X \in \{C, W, O, D\},
+\qquad F(z) = \mu_C\tilde C + \mu_W\tilde W + \mu_O\tilde O + \lambda_D\tilde D .
+$$
+
+$X_{lo}, X_{hi}$ are the exact minimum and maximum over the **feasible** schedules
+(known because we enumerate); a term that is constant there is set to 0.
+Difference to the original repository: it uses analytic bounds, which are wider
+than the feasible range. Everything else (instances, weights, $p$, optimiser,
+seeds) is identical to E1–E4; the runs are named E1n–E4n.
+
+```bash
+python if_qaoa.py legacy/instances/small.json --p 5 --norm terms --output ../docs/results/if_qaoa/E1n_small_onehot_norm.json
+python if_qaoa.py legacy/instances/small.json --ansatz x --p 5 --norm terms --output ../docs/results/if_qaoa/E2n_small_x_norm.json
+python if_qaoa.py legacy/instances/small.json --p 5 --hard-lines --norm terms --output ../docs/results/if_qaoa/E3n_small_onehot_hardlines_norm.json
+python if_qaoa.py legacy/instances/simbench_seed7_T2.json --p 4 --norm terms --output ../docs/results/if_qaoa/E4n_simbench7_onehot_norm.json
+```
+
+Regression check: after adding `--norm`, the default (`--norm none`) reproduced
+the E1 values exactly (e.g. P(optimum) 0.0301 at p=1 and 0.0565 at p=2 for (1,0,100,100)).
+Run time (single thread): E1n 11 s, E2n 75 s, E3n 13 s, E4n 17 s.
+
+Term ranges over the feasible set (C, W, O, D):
+
+| Instance | lo | hi |
+|---|---|---|
+| `small.json` (ramp only) | 0, 0, 0, 0 | 160, 20, 2, 1 300 |
+| `small.json` (ramp + lines) | 0, 0, 0, 0 | 140, 20, 0, 1 300 |
+| SimBench seed 7 | 0, 0, 0, 254.2 | 330 106, 778.8, 2, 4 829 138 |
+
+### 6.2 Results
+
+**The optimum is unchanged** in all 10 cases: the normalised objective has the same
+minimiser as the raw objective (checked by the script, line "optimum is the same as …").
+The values of $F$, E[F | feasible] and the ratio are on a different scale and are
+**not** comparable between E and En; P(feasible), P(optimum) and the sample rank are.
+
+P(optimum) and P(feasible) at the largest depth, raw (E) vs. normalised (En):
+
+| Run | weights | P(optimum) E → En | P(feasible) E → En |
+|---|---|---|---|
+| E1 (p=5) | (1,0,0,100) | 0.038 → 0.046 | 0.997 → 0.998 |
+| | (1,0,100,100) | 0.192 → 0.196 | 0.998 → 0.998 |
+| | (1,10,100,100) | 0.192 → 0.165 | 0.998 → 0.991 |
+| E2 (p=5) | (1,0,0,100) | 0.0096 → 0.0095 | 0.357 → 0.357 |
+| | (1,0,100,100) | 0.0059 → 0.0061 | 0.324 → 0.205 |
+| | (1,10,100,100) | 0.0080 → 0.0065 | 0.357 → 0.197 |
+| E3 (p=5) | (1,0,0,100), (1,0,100,100) | 0.210 → 0.210 | 0.995 → 0.995 |
+| | (1,10,100,100) | 0.162 → 0.164 | 0.988 → 0.986 |
+| E4 (p=4) | (1,0,100,100) | 0.0009 → 0.0009 | 0.930 → 0.863 |
+
+Further observations from the logs:
+* E1n, (1,0,0,100): P(optimum) now rises almost monotonically
+  (0.028, 0.035, 0.042, 0.047, 0.046 for p=1…5) instead of dropping at p=4.
+* E4n: best of 1 000 samples is the optimum at p=1 and p=4, rank 6 at p=2, rank 2 at p=3
+  (E4: rank 9, 2, 1, 2). With P(optimum) ≈ 0.001 this is sampling luck (§5.4, F4).
+* Gap between optimum and second-best schedule on the $h$ scale (computed before the runs):
+  `small.json` 0.0002 → 0.0009–0.0013; SimBench 0.0001 → 0.0001.
+  Schedules with $h < -0.99$: `small.json` (1,0,100,100) 4 → 2; SimBench 109 → 90.
+
+### 6.3 Finding F6 – normalisation alone does not remove the near-degeneracy
+
+Normalising the terms separately changes P(optimum) by at most ±0.03 on
+`small.json` and not at all on SimBench; with the X mixer it even lowers P(feasible)
+(E2n). The reason is the weights: after normalisation every term lies in [0, 1],
+but $\lambda_D = 100$ vs. $\mu_C = 1$ still lets $\tilde D$ span 0–100 in $F$ while
+$\tilde C$ spans only 0–1. The schedules with small $D$ therefore stay within about
+1 % of each other on the $h$ scale, and the mechanism of F4 (cluster that QAOA cannot
+resolve at $\gamma = O(1)$) remains. The near-degeneracy is caused by the
+**ratio of the weights**, not only by the raw units of the terms.
+
+Consequence for the study: with weights of the form (1, ·, 100, 100), IF-QAOA mainly
+optimises $D$ (and $O$) and treats $C$ as a tie-breaker it can barely see. Whether this
+is acceptable is a modelling decision (priorities of the multi-objective problem,
+task 3), not a property of IF-QAOA. Options to test next: weights of comparable size on
+the normalised terms, or a rank/log transform of $F$ on the feasible set.
+
+## 7. Equal weights and rank transform (E1w, E4w, E1r, E4r)
+
+### 7.1 Motivation and method
+
+F6 showed that the *weight ratio* causes the near-degeneracy. Two remedies were tested,
+each on the reference instance (E1 setting) and on SimBench (E4 setting), with
+everything else unchanged ($p$, optimiser, seed, one-hot ansatz, ramp in the indicator):
+
+| Run | Change | What it tests |
+|---|---|---|
+| E1w, E4w | `--norm terms --weights 1 1 1 1` | weights of equal size on the normalised terms |
+| E1r, E4r | `--norm rank` (instance weights) | replace $F$ by its rank among the feasible schedules |
+
+**Rank transform** (new option, `dense_rank` in `if_qaoa.py`): the raw weighted
+objective $F$ is replaced by its dense rank on the feasible set,
+$r(z) \in \{0, 1, \dots, R\}$, 0 = optimum, equal values share a rank
+(relative tolerance $10^{-9}$). Then $h(z) = \mathbb 1(z)\,(r(z) - R)/R$.
+The transform is order-preserving, so the optimum and the whole ordering of feasible
+schedules are unchanged; only the *distances* change: neighbouring values are
+exactly $1/R$ apart on the $h$ scale, however close their raw values are.
+
+New diagnostics printed and stored per case (all runs from now on):
+number of feasible schedules with $h<-0.99$, and the gap on the $h$ scale between
+the optimum and the next value.
+
+Regression check after the code change: `--norm none` and `--norm terms` reproduced the
+earlier values exactly (`small.json`, (1,0,100,100), p=2: P(optimum) 0.0565 and 0.0885).
+
+```bash
+python if_qaoa.py legacy/instances/small.json --p 5 --norm terms --weights 1 1 1 1 --output ../docs/results/if_qaoa/E1w_small_onehot_norm_equalw.json
+python if_qaoa.py legacy/instances/simbench_seed7_T2.json --p 4 --norm terms --weights 1 1 1 1 --output ../docs/results/if_qaoa/E4w_simbench7_onehot_norm_equalw.json
+python if_qaoa.py legacy/instances/small.json --p 5 --norm rank --output ../docs/results/if_qaoa/E1r_small_onehot_rank.json
+python if_qaoa.py legacy/instances/simbench_seed7_T2.json --p 4 --norm rank --output ../docs/results/if_qaoa/E4r_simbench7_onehot_rank.json
+```
+
+Run time (single thread): E1w 4 s, E4w 17 s, E1r 13 s, E4r 15 s.
+
+### 7.2 Results: rank transform (same problem, same optimum)
+
+$h$-scale structure (gap optimum → next value; schedules with $h<-0.99$):
+
+| Instance, weights | raw (E) | terms (En) | rank (Er) |
+|---|---|---|---|
+| small, (1,0,100,100) | 0.00015; 4 | 0.0009; 2 | 0.026; 1 |
+| small, (1,0,0,100) | – ; 4 | 0.0013; 4 | 0.029; 1 |
+| SimBench, (1,0,100,100) | 0.0001; 109 | 0.0001; 90 | 0.0005; 22 |
+
+(E values from the pre-run check in §6.2 and A1; Er values from the logs.)
+
+P(optimum) and P(feasible) at the largest depth:
+
+| Run | weights | P(optimum) raw / terms / **rank** | P(feasible) raw / terms / **rank** |
+|---|---|---|---|
+| E1 (p=5) | (1,0,0,100) | 0.038 / 0.046 / **0.153** | 0.997 / 0.998 / **0.995** |
+| | (1,0,100,100) | 0.192 / 0.196 / **0.352** | 0.998 / 0.998 / **0.996** |
+| | (1,10,100,100) | 0.192 / 0.165 / **0.298** | 0.998 / 0.991 / **0.987** |
+| E4 (p=4) | (1,0,100,100) | 0.0009 / 0.0009 / **0.0028** | 0.930 / 0.863 / **0.805** |
+
+P(optimum) for E1r rises monotonically with $p$ in all three cases
+(e.g. (1,0,100,100): 0.063, 0.125, 0.190, 0.284, 0.352 for p=1…5).
+E4r: P(optimum) 0.0002, 0.0008, 0.0017, 0.0028 for p=1…4 (uniform: 0.000064, i.e. 44× at p=4);
+best of 1 000 samples is the optimum at p=3 and p=4 (rank 19 and 4 at p=1 and p=2).
+
+### 7.3 Results: equal weights (1,1,1,1) on normalised terms (different problem)
+
+**The optimum changes**, so these runs solve a *different* problem and their
+P(optimum) is not comparable with E1/E4:
+
+| Instance | optimum with (1,1,1,1) | raw C, W, O, D | optimum with instance weights | raw C, W, O, D |
+|---|---|---|---|---|
+| small | (1,0,1,0) | 20, 0, 0, 500 | (1,1,1,2) | 110, 10, 0, 0 |
+| SimBench | (1,4,0,1,4,0) | 61 284, 0, 0, 725 675 | (3,4,1,3,3,0) | 131 510, 545, 0, 254 |
+
+With equal weights the cheapest schedule accepts a demand mismatch
+(D = 500 on `small.json`, i.e. the demand is no longer met), while the
+instance weights enforce $D \approx 0$.
+
+| Run | gap; # $h<-0.99$ | P(optimum) at max p | P(feasible) at max p |
+|---|---|---|---|
+| E1w (p=5) | 0.032; 1 | 0.195 (0.203 at p=4) | 0.990 |
+| E4w (p=4) | 0.0006; 6 | 0.0011 | 0.882 |
+
+### 7.4 Findings
+
+**F7 – The rank transform removes the near-degeneracy without changing the problem.**
+On `small.json` it raises P(optimum) at p=5 by a factor 1.6–4 (0.038→0.153,
+0.192→0.352, 0.192→0.298) and makes it monotone in $p$. On SimBench P(optimum)
+triples (0.0009→0.0028) and the optimum is sampled at p=3 and p=4. The gain is
+smaller there because 2 197 feasible schedules share the $h$ range: the gap per rank
+is only $1/2183 \approx 0.0005$.
+
+**F8 – Trade-off: less pressure towards feasibility.** With the rank transform
+P(feasible) is slightly lower (SimBench 0.93 → 0.81 at p=4). Reason: under the raw
+objective most feasible schedules have $h$ close to −1 (initial ratio 0.84), so
+leaving the infeasible set ($h=0$) is strongly rewarded; under the rank transform
+feasible values are spread uniformly over $[-1, 0]$ (initial ratio 0.50), so the
+average reward for being feasible is smaller.
+
+**F9 – Equal weights are a modelling decision, not a fix.** They spread the $h$
+values on `small.json` (gap 0.032), but change the optimum to a schedule that does
+not meet demand. On SimBench they still leave a narrow gap (0.0006). Which weights
+are right belongs to the multi-objective part (task 3).
+
+**Limitation of the rank transform.** Computing $r(z)$ requires the values of *all*
+feasible schedules, i.e. full enumeration. It is therefore a diagnostic in simulation,
+showing that the spacing of the cost values limits IF-QAOA here, and not a method that
+can be compiled into a circuit for large instances. A pointwise monotone transform
+(e.g. $\log(F - F_{lb} + \varepsilon)$ with an analytic lower bound $F_{lb}$) could be
+computed per state and is the natural next candidate.

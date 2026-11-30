@@ -1,0 +1,268 @@
+{
+  "command": "if_qaoa.py legacy/instances/small.json --p 5 --norm terms --weights 1 1 1 1 --output ../docs/results/if_qaoa/E1w_small_onehot_norm_equalw.json",
+  "args": {
+    "input": "legacy/instances/small.json",
+    "simbench": false,
+    "seed": null,
+    "gens": 2,
+    "states": 3,
+    "T": 2,
+    "weights": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+    ],
+    "ansatz": "onehot",
+    "hard_lines": false,
+    "norm": "terms",
+    "p": 5,
+    "restarts": 5,
+    "shots": 1000,
+    "max_dim": 1048576,
+    "output": "../docs/results/if_qaoa/E1w_small_onehot_norm_equalw.json"
+  },
+  "versions": {
+    "python": "3.13.18",
+    "numpy": "2.5.3",
+    "scipy": "1.18.1"
+  },
+  "instance": {
+    "outputs": [
+      [
+        0,
+        10,
+        20
+      ],
+      [
+        0,
+        10,
+        20
+      ]
+    ],
+    "unit_costs": [
+      1,
+      3
+    ],
+    "demand": [
+      20,
+      30
+    ],
+    "sensitivity": [
+      [
+        1.0,
+        0.2
+      ]
+    ],
+    "limits": [
+      [
+        19,
+        19
+      ]
+    ],
+    "switch_factor": 1
+  },
+  "n_qubits": 12,
+  "sim_dimension": 81,
+  "cases": [
+    {
+      "name": "Custom weights",
+      "weights": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "hard_lines": false,
+      "norm": "terms",
+      "term_lo": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "term_hi": [
+        160.0,
+        20.0,
+        2.0,
+        1300.0
+      ],
+      "optimal_terms_raw": [
+        [
+          20.0,
+          0.0,
+          0.0,
+          500.0
+        ]
+      ],
+      "n_schedules": 81,
+      "n_feasible": 49,
+      "n_h_below_minus_099": 1,
+      "h_gap_opt_next": 0.03167420814479649,
+      "F_min": 0.5096153846153846,
+      "F_ub": 2.6346153846153846,
+      "optimal_states": [
+        [
+          1,
+          0,
+          1,
+          0
+        ]
+      ],
+      "results": [
+        {
+          "p": 0,
+          "energy": -0.2917155466175074,
+          "P_feasible": 0.6049382716049383,
+          "P_optimum": 0.012345679012345678,
+          "P_outside_onehot": 0.0,
+          "E_F_feasible": 1.6098901098901097,
+          "ratio": 0.482223658694247,
+          "best_sample": [
+            1,
+            0,
+            1,
+            0
+          ],
+          "best_sample_F": 0.5096153846153846,
+          "best_sample_rank": 1
+        },
+        {
+          "p": 1,
+          "energy": -0.5740550925880841,
+          "P_feasible": 0.8808275900164786,
+          "P_optimum": 0.05553958235004319,
+          "P_outside_onehot": 0.0,
+          "E_F_feasible": 1.2497052324176579,
+          "ratio": 0.6517224245636362,
+          "best_sample": [
+            1,
+            0,
+            1,
+            0
+          ],
+          "best_sample_F": 0.5096153846153846,
+          "best_sample_rank": 1,
+          "gammas": [
+            2.900063419904828
+          ],
+          "betas": [
+            8.11520116089242
+          ]
+        },
+        {
+          "p": 2,
+          "energy": -0.7445477492454071,
+          "P_feasible": 0.9572801421636122,
+          "P_optimum": 0.12767235600899757,
+          "P_outside_onehot": 0.0,
+          "E_F_feasible": 0.9818453150613069,
+          "ratio": 0.7777741503783895,
+          "best_sample": [
+            1,
+            0,
+            1,
+            0
+          ],
+          "best_sample_F": 0.5096153846153846,
+          "best_sample_rank": 1,
+          "gammas": [
+            -2.353307235203401,
+            -3.150075042610876
+          ],
+          "betas": [
+            0.3099007723710043,
+            2.293930295575276
+          ]
+        },
+        {
+          "p": 3,
+          "energy": -0.827305276769329,
+          "P_feasible": 0.9843629879620931,
+          "P_optimum": 0.17272152159866708,
+          "P_outside_onehot": 0.0,
+          "E_F_feasible": 0.8486647397476562,
+          "ratio": 0.8404473622906956,
+          "best_sample": [
+            1,
+            0,
+            1,
+            0
+          ],
+          "best_sample_F": 0.5096153846153846,
+          "best_sample_rank": 1,
+          "gammas": [
+            -1.7125848776113195,
+            -2.962954317368673,
+            -3.769719368370192
+          ],
+          "betas": [
+            0.34550479302776577,
+            0.2613172529214019,
+            2.2610301679262035
+          ]
+        },
+        {
+          "p": 4,
+          "energy": -0.863419738857534,
+          "P_feasible": 0.9854829561838198,
+          "P_optimum": 0.20331984136131756,
+          "P_outside_onehot": 0.0,
+          "E_F_feasible": 0.7728206843019426,
+          "ratio": 0.8761386825004434,
+          "best_sample": [
+            1,
+            0,
+            1,
+            0
+          ],
+          "best_sample_F": 0.5096153846153846,
+          "best_sample_rank": 1,
+          "gammas": [
+            -1.8925411184705263,
+            -3.314028674098869,
+            -1.189126870825844,
+            -3.7135783064469656
+          ],
+          "betas": [
+            4.527973277970129,
+            -0.8441464587847131,
+            -3.0628571848361816,
+            16.9066131454251
+          ]
+        },
+        {
+          "p": 5,
+          "energy": -0.915017343327696,
+          "P_feasible": 0.9902569488805882,
+          "P_optimum": 0.19459145714883333,
+          "P_outside_onehot": 0.0,
+          "E_F_feasible": 0.6710726326363482,
+          "ratio": 0.92402011857837,
+          "best_sample": [
+            1,
+            0,
+            1,
+            0
+          ],
+          "best_sample_F": 0.5096153846153846,
+          "best_sample_rank": 1,
+          "gammas": [
+            -1.1783378823770343,
+            -1.96715353602604,
+            -2.9386240844571283,
+            -3.961768752122728,
+            -4.568633735665724
+          ],
+          "betas": [
+            4.574587800383941,
+            0.3583467265434657,
+            -1.7835011825562426,
+            2.2962770101182417,
+            16.900791733218828
+          ]
+        }
+      ]
+    }
+  ]
+}
