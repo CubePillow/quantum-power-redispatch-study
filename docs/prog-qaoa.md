@@ -173,7 +173,7 @@ mit allen Ancillas am Ende wieder in |0⟩. Er wirkt also auf dem Datenregister 
 | ---------------------------------------------- | -------------------------------------------------------- |
 | ![Schicht X](figures/prog_qaoa/01_layer_x.png) | ![O-Programm](figures/prog_qaoa/07_overload_O_t0_l0.png) |
 
-Weitere Diagramme in `docs/figures/prog_qaoa/`: `03_eq_flag`, `04_cost_C`, `05_switch_W`, `06_weighted_sum_O_t0_l0`, `08_demand_D_t0`, `09_square_phase`, `10_ramp`, `11_domain`.
+Weitere Diagramme in `docs/figures/prog_qaoa/`: `03_eq_flag`, `04_cost_C`, `05_switch_W` (Variante Grover, nur Nachbarpaare), `05b_switch_W_x` (Variante X, alle Paare i ≠ j), `06_weighted_sum_O_t0_l0`, `08_demand_D_t0`, `09_square_phase`, `10_ramp`, `11_domain`.
 
 ---
 

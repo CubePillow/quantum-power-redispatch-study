@@ -22,4 +22,4 @@ __pycache__/
 .venv/
 
 # Podcast (scripts, slides, audio, video) stays local
-/docs/podcast/
+/docs/tmp/

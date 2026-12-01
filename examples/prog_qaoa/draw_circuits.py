@@ -58,7 +58,8 @@ def draw_all(inst, weights):
     # building blocks
     save('03_eq_flag', lambda: eq_flag(reg00, 2, FLAG), reg00 + [FLAG])
     save('04_cost_C', cost_fn(px), wires, 0.5)
-    save('05_switch_W', switch_fn(pg), wires, 0.5)
+    save('05_switch_W', switch_fn(pg), wires, 0.5)  # Grover: adjacent pairs only
+    save('05b_switch_W_x', switch_fn(px), wires, 0.5)  # X: all pairs i != j
     fps = px.overload[(0, 0)]
     save('06_weighted_sum_O_t0_l0',
          lambda: weighted_sum(fps, time_slice_wires(lay, 0), acc[-fps.m:], FLAG),

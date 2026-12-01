@@ -78,7 +78,7 @@ Pro Wert gibt es ein Gatter: Das Ziel-Qubit ist `z[0]`, gesteuert durch `z[1]`. 
 
 ![Kosten C](figures/prog_qaoa/04_cost_C.png)
 
-W funktioniert genauso, nur auf zwei Registern (z_{0,a}, z_{1,a}) zugleich, also 4 Steuer-Qubits. Gefeuert wird auf dem Paar (i, j) mit dem Wert sf·|p_j − p_i|. In der Grover-Variante reichen die Nachbarpaare (0,1), (1,0), (1,2), (2,1), weil andere Paare nie Amplitude haben (`05_switch_W.png`).
+W funktioniert genauso, nur auf zwei Registern (z_{0,a}, z_{1,a}) zugleich, also 4 Steuer-Qubits. Gefeuert wird auf dem Paar (i, j) mit dem Wert sf·|p_j − p_i|. In der Grover-Variante reichen die Nachbarpaare (0,1), (1,0), (1,2), (2,1), weil andere Paare nie Amplitude haben (`05_switch_W.png`, 4 Phasen je Generator). Variante X braucht alle Paare i ≠ j, also auch (0,2) und (2,0) (`05b_switch_W_x.png`, 6 Phasen je Generator).
 
 ---
 
