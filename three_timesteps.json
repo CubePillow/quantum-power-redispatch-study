@@ -1,0 +1,16 @@
+{
+  "description": "2 generators, 3 time steps, 3 states each (18 qubits). Demand rises then falls (10, 30, 10 MW), which forces real switching and gives a genuine cost/switching trade-off, unlike the hand example where the switching cost is constant across the Pareto front.",
+  "instance": {
+    "outputs": [[0, 10, 20], [0, 10, 20]],
+    "unit_costs": [1, 3],
+    "demand": [10, 30, 10],
+    "sensitivity": [[1.0, 0.2]],
+    "limits": [[19, 19, 19]],
+    "switch_factor": 1.0
+  },
+  "weights": {
+    "Cost": [1, 0, 0, 100],
+    "Avoid overloads": [1, 0, 100, 100],
+    "Switching": [1, 10, 100, 100]
+  }
+}
