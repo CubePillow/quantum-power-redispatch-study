@@ -110,6 +110,7 @@ python make_benchmarks.py                       # 50 instances -> benchmarks/n2_
 
 `benchmarks/compare_solvers.ipynb` solves all instances with Z enumeration, MILP, QUBO exact / tabu / aexp
 and runs the three QAOA variants (X mixer + penalty, GM-QAOA, IF-QAOA) for p = 1 … 3.
+The QAOA simulations use the GPU if `cupy` is installed (`pip install cupy-cuda12x`), otherwise numpy.
 
 ### `print_data.py` – preview of the data used by the model
 
