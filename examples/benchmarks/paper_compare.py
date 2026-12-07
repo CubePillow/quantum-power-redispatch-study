@@ -48,7 +48,7 @@ import if_qaoa as ifq  # noqa: E402
 
 try:
     import cupy as xp
-    xp.zeros(1)
+    float(xp.full(4, 0.5j).sum().real)          # compiles a kernel: fails without CUDA headers
     to_np = xp.asnumpy
     BACKEND = 'GPU (cupy)'
 except Exception:
