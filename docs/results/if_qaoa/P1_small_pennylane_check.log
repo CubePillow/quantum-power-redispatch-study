@@ -1,0 +1,48 @@
+2 generators, 2 time steps, 3 states -> 12 qubits; ansatz=onehot, mixer=exact, device=default.qubit
+
+Cost priority; weights (C,W,O,D)=[1, 0, 0, 100]; circuit at p=5: {'num_gates': 1010, 'depth': 854, 'gate_types': {'PauliX': 4, 'CRY': 8, 'CNOT': 8, 'MultiRZ': 970, 'QubitUnitary': 20}, 'cost_terms_per_layer': 194, 'max_term_weight': 4, 'cost_cnots_per_layer': 724}
+  p=0: <H>=-0.4519  P(feasible)=0.605  P(optimum)=0.0123  E[F|feasible]=3.294e+04  ratio=0.747  best of 1000 shots: (2, 0, 2, 1) F=70 (rank 1)
+       |PennyLane - numpy|: energy=1.11e-16  P_feasible=0.00e+00  P_optimum=0.00e+00  ratio=1.11e-16
+  p=1: <H>=-0.7644  P(feasible)=0.926  P(optimum)=0.0282  E[F|feasible]=2.277e+04  ratio=0.825  best of 1000 shots: (2, 0, 2, 1) F=70 (rank 1)
+       |PennyLane - numpy|: energy=2.22e-16  P_feasible=2.22e-16  P_optimum=2.08e-17  ratio=1.11e-16
+  p=2: <H>=-0.8621  P(feasible)=0.985  P(optimum)=0.0344  E[F|feasible]=1.629e+04  ratio=0.875  best of 1000 shots: (2, 0, 2, 1) F=70 (rank 1)
+       |PennyLane - numpy|: energy=4.44e-16  P_feasible=6.66e-16  P_optimum=2.08e-17  ratio=1.11e-16
+  p=3: <H>=-0.9094  P(feasible)=0.990  P(optimum)=0.0418  E[F|feasible]=1.071e+04  ratio=0.918  best of 1000 shots: (2, 0, 2, 1) F=70 (rank 1)
+       |PennyLane - numpy|: energy=1.67e-15  P_feasible=1.78e-15  P_optimum=1.18e-16  ratio=0.00e+00
+  p=4: <H>=-0.9212  P(feasible)=0.994  P(optimum)=0.0326  E[F|feasible]=9573  ratio=0.927  best of 1000 shots: (2, 0, 2, 1) F=70 (rank 1)
+       |PennyLane - numpy|: energy=1.55e-15  P_feasible=1.55e-15  P_optimum=3.47e-17  ratio=0.00e+00
+  p=5: <H>=-0.9327  P(feasible)=0.997  P(optimum)=0.0377  E[F|feasible]=8491  ratio=0.935  best of 1000 shots: (2, 0, 2, 1) F=70 (rank 1)
+       |PennyLane - numpy|: energy=6.55e-15  P_feasible=6.88e-15  P_optimum=1.67e-16  ratio=0.00e+00
+  max |difference| over all depths and metrics: 6.88e-15
+
+Overload priority; weights (C,W,O,D)=[1, 0, 100, 100]; circuit at p=5: {'num_gates': 1010, 'depth': 854, 'gate_types': {'PauliX': 4, 'CRY': 8, 'CNOT': 8, 'MultiRZ': 970, 'QubitUnitary': 20}, 'cost_terms_per_layer': 194, 'max_term_weight': 4, 'cost_cnots_per_layer': 724}
+  p=0: <H>=-0.4518  P(feasible)=0.605  P(optimum)=0.0123  E[F|feasible]=3.299e+04  ratio=0.747  best of 1000 shots: (1, 1, 1, 2) F=110 (rank 1)
+       |PennyLane - numpy|: energy=1.67e-16  P_feasible=0.00e+00  P_optimum=5.20e-18  ratio=0.00e+00
+  p=1: <H>=-0.7642  P(feasible)=0.926  P(optimum)=0.0301  E[F|feasible]=2.283e+04  ratio=0.825  best of 1000 shots: (1, 1, 1, 2) F=110 (rank 1)
+       |PennyLane - numpy|: energy=3.11e-15  P_feasible=3.89e-15  P_optimum=8.67e-17  ratio=1.11e-16
+  p=2: <H>=-0.8619  P(feasible)=0.985  P(optimum)=0.0565  E[F|feasible]=1.635e+04  ratio=0.875  best of 1000 shots: (1, 1, 1, 2) F=110 (rank 1)
+       |PennyLane - numpy|: energy=1.44e-15  P_feasible=1.55e-15  P_optimum=1.67e-16  ratio=1.11e-16
+  p=3: <H>=-0.9092  P(feasible)=0.990  P(optimum)=0.1042  E[F|feasible]=1.077e+04  ratio=0.918  best of 1000 shots: (1, 1, 1, 2) F=110 (rank 1)
+       |PennyLane - numpy|: energy=7.77e-16  P_feasible=7.77e-16  P_optimum=5.69e-16  ratio=0.00e+00
+  p=4: <H>=-0.9323  P(feasible)=0.997  P(optimum)=0.1428  E[F|feasible]=8542  ratio=0.935  best of 1000 shots: (1, 1, 1, 2) F=110 (rank 1)
+       |PennyLane - numpy|: energy=2.78e-15  P_feasible=2.78e-15  P_optimum=6.38e-16  ratio=1.11e-16
+  p=5: <H>=-0.9445  P(feasible)=0.998  P(optimum)=0.1919  E[F|feasible]=7074  ratio=0.946  best of 1000 shots: (1, 1, 1, 2) F=110 (rank 1)
+       |PennyLane - numpy|: energy=6.66e-16  P_feasible=6.66e-16  P_optimum=5.83e-16  ratio=1.11e-16
+  max |difference| over all depths and metrics: 3.89e-15
+
+Switching priority; weights (C,W,O,D)=[1, 10, 100, 100]; circuit at p=5: {'num_gates': 1010, 'depth': 854, 'gate_types': {'PauliX': 4, 'CRY': 8, 'CNOT': 8, 'MultiRZ': 970, 'QubitUnitary': 20}, 'cost_terms_per_layer': 194, 'max_term_weight': 4, 'cost_cnots_per_layer': 724}
+  p=0: <H>=-0.4516  P(feasible)=0.605  P(optimum)=0.0123  E[F|feasible]=3.311e+04  ratio=0.747  best of 1000 shots: (1, 1, 1, 2) F=210 (rank 1)
+       |PennyLane - numpy|: energy=1.11e-16  P_feasible=0.00e+00  P_optimum=5.20e-18  ratio=1.11e-16
+  p=1: <H>=-0.7640  P(feasible)=0.926  P(optimum)=0.0302  E[F|feasible]=2.293e+04  ratio=0.825  best of 1000 shots: (1, 1, 1, 2) F=210 (rank 1)
+       |PennyLane - numpy|: energy=1.55e-15  P_feasible=2.11e-15  P_optimum=5.55e-17  ratio=0.00e+00
+  p=2: <H>=-0.8618  P(feasible)=0.985  P(optimum)=0.0565  E[F|feasible]=1.645e+04  ratio=0.875  best of 1000 shots: (1, 1, 1, 2) F=210 (rank 1)
+       |PennyLane - numpy|: energy=0.00e+00  P_feasible=3.33e-16  P_optimum=4.16e-17  ratio=0.00e+00
+  p=3: <H>=-0.9092  P(feasible)=0.990  P(optimum)=0.1043  E[F|feasible]=1.086e+04  ratio=0.918  best of 1000 shots: (1, 1, 1, 2) F=210 (rank 1)
+       |PennyLane - numpy|: energy=1.44e-15  P_feasible=1.55e-15  P_optimum=1.80e-16  ratio=1.11e-16
+  p=4: <H>=-0.9323  P(feasible)=0.997  P(optimum)=0.1429  E[F|feasible]=8636  ratio=0.935  best of 1000 shots: (1, 1, 1, 2) F=210 (rank 1)
+       |PennyLane - numpy|: energy=3.33e-16  P_feasible=2.22e-16  P_optimum=3.89e-16  ratio=1.11e-16
+  p=5: <H>=-0.9446  P(feasible)=0.998  P(optimum)=0.1921  E[F|feasible]=7162  ratio=0.946  best of 1000 shots: (1, 1, 1, 2) F=210 (rank 1)
+       |PennyLane - numpy|: energy=2.22e-15  P_feasible=2.11e-15  P_optimum=3.89e-16  ratio=0.00e+00
+  max |difference| over all depths and metrics: 2.22e-15
+
+Saved: ../docs/results/if_qaoa/P1_small_pennylane_check.json

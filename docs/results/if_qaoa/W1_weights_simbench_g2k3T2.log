@@ -1,0 +1,93 @@
+30 instances: 15 train, 15 test; grid a_O=[1.0, 0.3, 0.1] a_D=[1.0, 0.9, 0.8, 0.7, 0.5, 0.3, 0.1, 0.01, 0.001]; p=3
+
+=== Cost priority, base weights [1, 0, 0, 100]: 9 grid points ===
+  lambda_D interval keeping the optimum (base lambda_D=100): lower bound median 0.161, max 76.4; upper bound min 103
+  a_O=1      a_D=1       train: valid 1.00 P(opt) median 0.0544 | test: valid 1.00 P(opt) median 0.0825
+  a_O=1      a_D=0.9     train: valid 1.00 P(opt) median 0.0544 | test: valid 1.00 P(opt) median 0.0825
+  a_O=1      a_D=0.8     train: valid 1.00 P(opt) median 0.0544 | test: valid 1.00 P(opt) median 0.0825
+  a_O=1      a_D=0.7     train: valid 1.00 P(opt) median 0.0544 | test: valid 0.93 P(opt) median 0.0685
+  a_O=1      a_D=0.5     train: valid 1.00 P(opt) median 0.0544 | test: valid 0.93 P(opt) median 0.0685
+  a_O=1      a_D=0.3     train: valid 1.00 P(opt) median 0.0545 | test: valid 0.93 P(opt) median 0.0686
+  a_O=1      a_D=0.1     train: valid 1.00 P(opt) median 0.0547 | test: valid 0.93 P(opt) median 0.0688
+  a_O=1      a_D=0.01    train: valid 0.73 P(opt) median 0.0613 | test: valid 0.87 P(opt) median 0.0741
+  a_O=1      a_D=0.001   train: valid 0.33 P(opt) median 0.1421 | test: valid 0.40 P(opt) median 0.1404
+  -> chosen on train: a_O=1.0, a_D=0.1 (weights [1, 0, 0.0, 10.0])
+     train: base P(opt) median 0.0544, chosen 0.0547 (optimum unchanged on 100% of instances), rank transform 0.0890
+     test: base P(opt) median 0.0825, chosen 0.0688 (optimum unchanged on 93% of instances), rank transform 0.1428
+     paired gain P(opt) chosen / base, median over test: 1.00
+     oracle lambda_D per instance (train): P(opt) median 0.0561, paired gain 0.99, optimum unchanged on 100%
+     oracle lambda_D per instance (test): P(opt) median 0.0805, paired gain 0.98, optimum unchanged on 100%
+
+=== Overload priority, base weights [1, 0, 100, 100]: 27 grid points ===
+  lambda_D interval keeping the optimum (base lambda_D=100): lower bound median 0.161, max 76.8; upper bound min 103
+  a_O=1      a_D=1       train: valid 1.00 P(opt) median 0.0544 | test: valid 1.00 P(opt) median 0.0825
+  a_O=1      a_D=0.9     train: valid 1.00 P(opt) median 0.0544 | test: valid 1.00 P(opt) median 0.0825
+  a_O=1      a_D=0.8     train: valid 1.00 P(opt) median 0.0544 | test: valid 1.00 P(opt) median 0.0825
+  a_O=1      a_D=0.7     train: valid 1.00 P(opt) median 0.0544 | test: valid 0.93 P(opt) median 0.0685
+  a_O=1      a_D=0.5     train: valid 1.00 P(opt) median 0.0544 | test: valid 0.93 P(opt) median 0.0685
+  a_O=1      a_D=0.3     train: valid 1.00 P(opt) median 0.0545 | test: valid 0.93 P(opt) median 0.0686
+  a_O=1      a_D=0.1     train: valid 1.00 P(opt) median 0.0547 | test: valid 0.93 P(opt) median 0.0688
+  a_O=1      a_D=0.01    train: valid 0.73 P(opt) median 0.0423 | test: valid 0.87 P(opt) median 0.0601
+  a_O=1      a_D=0.001   train: valid 0.33 P(opt) median 0.1421 | test: valid 0.40 P(opt) median 0.1404
+  a_O=0.3    a_D=1       train: valid 1.00 P(opt) median 0.0544 | test: valid 1.00 P(opt) median 0.0825
+  a_O=0.3    a_D=0.9     train: valid 1.00 P(opt) median 0.0544 | test: valid 1.00 P(opt) median 0.0825
+  a_O=0.3    a_D=0.8     train: valid 1.00 P(opt) median 0.0544 | test: valid 1.00 P(opt) median 0.0825
+  a_O=0.3    a_D=0.7     train: valid 1.00 P(opt) median 0.0544 | test: valid 0.93 P(opt) median 0.0685
+  a_O=0.3    a_D=0.5     train: valid 1.00 P(opt) median 0.0544 | test: valid 0.93 P(opt) median 0.0685
+  a_O=0.3    a_D=0.3     train: valid 1.00 P(opt) median 0.0545 | test: valid 0.93 P(opt) median 0.0546
+  a_O=0.3    a_D=0.1     train: valid 1.00 P(opt) median 0.0547 | test: valid 0.93 P(opt) median 0.0688
+  a_O=0.3    a_D=0.01    train: valid 0.73 P(opt) median 0.0613 | test: valid 0.87 P(opt) median 0.0601
+  a_O=0.3    a_D=0.001   train: valid 0.33 P(opt) median 0.1421 | test: valid 0.40 P(opt) median 0.1404
+  a_O=0.1    a_D=1       train: valid 1.00 P(opt) median 0.0544 | test: valid 1.00 P(opt) median 0.0825
+  a_O=0.1    a_D=0.9     train: valid 1.00 P(opt) median 0.0544 | test: valid 1.00 P(opt) median 0.0825
+  a_O=0.1    a_D=0.8     train: valid 1.00 P(opt) median 0.0544 | test: valid 1.00 P(opt) median 0.0825
+  a_O=0.1    a_D=0.7     train: valid 1.00 P(opt) median 0.0544 | test: valid 0.93 P(opt) median 0.0685
+  a_O=0.1    a_D=0.5     train: valid 1.00 P(opt) median 0.0544 | test: valid 0.93 P(opt) median 0.0685
+  a_O=0.1    a_D=0.3     train: valid 1.00 P(opt) median 0.0545 | test: valid 0.93 P(opt) median 0.0546
+  a_O=0.1    a_D=0.1     train: valid 1.00 P(opt) median 0.0547 | test: valid 0.93 P(opt) median 0.0688
+  a_O=0.1    a_D=0.01    train: valid 0.73 P(opt) median 0.0613 | test: valid 0.87 P(opt) median 0.0599
+  a_O=0.1    a_D=0.001   train: valid 0.33 P(opt) median 0.1421 | test: valid 0.40 P(opt) median 0.1404
+  -> chosen on train: a_O=1.0, a_D=0.1 (weights [1, 0, 100.0, 10.0])
+     train: base P(opt) median 0.0544, chosen 0.0547 (optimum unchanged on 100% of instances), rank transform 0.0810
+     test: base P(opt) median 0.0825, chosen 0.0688 (optimum unchanged on 93% of instances), rank transform 0.1428
+     paired gain P(opt) chosen / base, median over test: 1.00
+     oracle lambda_D per instance (train): P(opt) median 0.0561, paired gain 0.99, optimum unchanged on 100%
+     oracle lambda_D per instance (test): P(opt) median 0.0805, paired gain 0.98, optimum unchanged on 100%
+
+=== Switching priority, base weights [1, 10, 100, 100]: 27 grid points ===
+  lambda_D interval keeping the optimum (base lambda_D=100): lower bound median 0.172, max 58.3; upper bound min 107
+  a_O=1      a_D=1       train: valid 1.00 P(opt) median 0.0544 | test: valid 1.00 P(opt) median 0.0825
+  a_O=1      a_D=0.9     train: valid 1.00 P(opt) median 0.0544 | test: valid 1.00 P(opt) median 0.0825
+  a_O=1      a_D=0.8     train: valid 1.00 P(opt) median 0.0544 | test: valid 1.00 P(opt) median 0.0825
+  a_O=1      a_D=0.7     train: valid 1.00 P(opt) median 0.0544 | test: valid 1.00 P(opt) median 0.0825
+  a_O=1      a_D=0.5     train: valid 1.00 P(opt) median 0.0545 | test: valid 0.93 P(opt) median 0.0825
+  a_O=1      a_D=0.3     train: valid 1.00 P(opt) median 0.0546 | test: valid 0.87 P(opt) median 0.0826
+  a_O=1      a_D=0.1     train: valid 1.00 P(opt) median 0.0547 | test: valid 0.87 P(opt) median 0.0826
+  a_O=1      a_D=0.01    train: valid 0.73 P(opt) median 0.0619 | test: valid 0.80 P(opt) median 0.0720
+  a_O=1      a_D=0.001   train: valid 0.27 P(opt) median 0.1548 | test: valid 0.40 P(opt) median 0.1507
+  a_O=0.3    a_D=1       train: valid 1.00 P(opt) median 0.0544 | test: valid 1.00 P(opt) median 0.0825
+  a_O=0.3    a_D=0.9     train: valid 1.00 P(opt) median 0.0544 | test: valid 1.00 P(opt) median 0.0825
+  a_O=0.3    a_D=0.8     train: valid 1.00 P(opt) median 0.0544 | test: valid 1.00 P(opt) median 0.0825
+  a_O=0.3    a_D=0.7     train: valid 1.00 P(opt) median 0.0544 | test: valid 1.00 P(opt) median 0.0825
+  a_O=0.3    a_D=0.5     train: valid 1.00 P(opt) median 0.0545 | test: valid 0.93 P(opt) median 0.0825
+  a_O=0.3    a_D=0.3     train: valid 1.00 P(opt) median 0.0545 | test: valid 0.87 P(opt) median 0.0826
+  a_O=0.3    a_D=0.1     train: valid 1.00 P(opt) median 0.0547 | test: valid 0.87 P(opt) median 0.0826
+  a_O=0.3    a_D=0.01    train: valid 0.73 P(opt) median 0.0517 | test: valid 0.80 P(opt) median 0.0720
+  a_O=0.3    a_D=0.001   train: valid 0.27 P(opt) median 0.1548 | test: valid 0.40 P(opt) median 0.1507
+  a_O=0.1    a_D=1       train: valid 1.00 P(opt) median 0.0544 | test: valid 1.00 P(opt) median 0.0825
+  a_O=0.1    a_D=0.9     train: valid 1.00 P(opt) median 0.0544 | test: valid 1.00 P(opt) median 0.0825
+  a_O=0.1    a_D=0.8     train: valid 1.00 P(opt) median 0.0544 | test: valid 1.00 P(opt) median 0.0825
+  a_O=0.1    a_D=0.7     train: valid 1.00 P(opt) median 0.0544 | test: valid 1.00 P(opt) median 0.0825
+  a_O=0.1    a_D=0.5     train: valid 1.00 P(opt) median 0.0545 | test: valid 0.93 P(opt) median 0.0825
+  a_O=0.1    a_D=0.3     train: valid 1.00 P(opt) median 0.0545 | test: valid 0.87 P(opt) median 0.0826
+  a_O=0.1    a_D=0.1     train: valid 1.00 P(opt) median 0.0547 | test: valid 0.87 P(opt) median 0.0826
+  a_O=0.1    a_D=0.01    train: valid 0.73 P(opt) median 0.0619 | test: valid 0.80 P(opt) median 0.0720
+  a_O=0.1    a_D=0.001   train: valid 0.27 P(opt) median 0.1548 | test: valid 0.40 P(opt) median 0.1507
+  -> chosen on train: a_O=1.0, a_D=0.1 (weights [1, 10, 100.0, 10.0])
+     train: base P(opt) median 0.0544, chosen 0.0547 (optimum unchanged on 100% of instances), rank transform 0.0837
+     test: base P(opt) median 0.0825, chosen 0.0826 (optimum unchanged on 87% of instances), rank transform 0.1428
+     paired gain P(opt) chosen / base, median over test: 1.00
+     oracle lambda_D per instance (train): P(opt) median 0.0564, paired gain 0.96, optimum unchanged on 100%
+     oracle lambda_D per instance (test): P(opt) median 0.0824, paired gain 1.00, optimum unchanged on 100%
+
+Saved: ../docs/results/if_qaoa/W1_weights_simbench_g2k3T2.json (575 s)

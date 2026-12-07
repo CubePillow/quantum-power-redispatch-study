@@ -9,7 +9,7 @@ and compare constraint-aware QAOA variants on them.
 | Task | Goal | Where |
 |---|---|---|
 | 1 · Reproduce | Model (C, W, O, D + one-hot / ramp), small instances, exact optimum | `examples/` (enumeration), `package/.../reduce.py` (instances), `redispatch_stats.py` (evaluation) |
-| 2 · QAOA variants | Baseline (penalties), GM-QAOA, IF-QAOA | QUBO: `package/.../qubo.py`, `examples/qubo_adapter.py` · IF-QAOA: `examples/if_qaoa.py` · baseline/GM-QAOA: *to do* |
+| 2 · QAOA variants | Baseline (penalties), GM-QAOA, IF-QAOA | QUBO: `package/.../qubo.py`, `examples/qubo_adapter.py` · baseline (X mixer): `examples/qaoa_xmixer/` · GM-QAOA: `examples/gm_qaoa.py` (+ `gm_qaoa_qiskit_check.py`, `gm_state_prep.py`) · IF-QAOA: `examples/if_qaoa.py` (+ `if_qaoa_pennylane.py`, `if_qaoa_batch.py`, `if_qaoa_weights.py`, `if_qaoa_benchmark.py`) |
 | 3 · Multi-objective | Weights μ, non-dominated samples → Pareto front, Kotil et al. | *to do* (paper's weight search: `package/quantum_energy/moo.py`) |
 | 4 · Benchmark | Quality, feasibility, hypervolume, resources vs. classical / α-expansion | `examples/make_benchmarks.py` (50 instances) · `examples/benchmarks/compare_solvers.ipynb` |
 
@@ -93,8 +93,80 @@ python if_qaoa.py --simbench --seed 1 --gens 2 --states 3 --T 2 --hard-lines
 | `--p` | max. depth; optimised layer by layer (L-BFGS-B, interpolation warm start) | 3 |
 | `--restarts` | random starts per depth | 5 |
 | `--shots` | samples for "best of shots" | 1000 |
+| `--backend` | `numpy` (CPU) · `cupy` (CUDA GPU, needs `cupy`) | `numpy` |
 
 Output per depth: ⟨H⟩, P(feasible), P(optimum), E[F | feasible], approximation ratio, best sampled schedule. `--output` saves everything as JSON. Method, experiments and findings: [docs/if-qaoa.md](docs/if-qaoa.md).
+Extra packages for the IF-QAOA scripts: `pip install -r examples/requirements-if-qaoa.txt`.
+
+### `if_qaoa_pennylane.py` – the same IF-QAOA as a PennyLane gate circuit
+
+W states (X + CRY/CNOT), cost layer as MultiRZ gates of the Pauli-Z expansion of the
+hard-coded diagonal (exact on all one-hot strings, ≤ (k+1)^(nT) terms), XY ring mixer exact
+or Trotterised with IsingXY gates. `--check` reruns the numpy optimiser and compares the
+distributions at the same angles; without it the circuit is optimised directly.
+
+```bash
+python if_qaoa_pennylane.py legacy/instances/small.json --check --p 5
+python if_qaoa_pennylane.py legacy/instances/small.json --p 5 --mixer trotter --trotter-steps 4 --device lightning.qubit
+```
+
+| Option | Meaning | Default |
+|---|---|---|
+| `--device` | `default.qubit` · `lightning.qubit` · `lightning.gpu` (CUDA) | `default.qubit` |
+| `--mixer`, `--trotter-steps` | XY ring `exact` or `trotter` with r steps | `exact`, 1 |
+| `--cost` | `pauli` (MultiRZ gates) · `diag` (one DiagonalQubitUnitary; dense, small N only) | `pauli` |
+| `--check` | compare with the numpy simulator at its optimal angles | off |
+
+Output also lists the gate counts (`qml.specs`), number of cost terms and a CNOT estimate per layer.
+
+### `if_qaoa_batch.py` – many instances, CPU processes or GPU
+
+```bash
+python if_qaoa_batch.py make --seeds 1-30 --gens 2 --states 3 --T 2 --out instances/simbench_g2_k3_T2
+python if_qaoa_batch.py run instances/simbench_g2_k3_T2/*.json --norm none rank --p 5 --jobs 4 --out B1.jsonl
+python if_qaoa_batch.py run instances/simbench_g2_k3_T2/*.json --backend cupy --out B1_gpu.jsonl   # CUDA GPU
+python if_qaoa_batch.py summary B1.jsonl --csv B1_summary.csv
+```
+
+`make` stores each SimBench instance as JSON (`examples/instances/`), `run` appends one JSON line
+per (instance, ansatz, norm, weight case) and skips lines already present (resumable), `summary`
+gives median / IQR of P(feasible), P(optimum), ratio, gain over p = 0 (uniform guessing) and runtime.
+
+### `if_qaoa_weights.py` – penalty-weight tuning with train/test split
+
+Scales λ_O and λ_D by factors ≤ 1, keeps only weights that leave the optimum unchanged, picks
+the best factors on the train instances and evaluates them on the test instances; also reports
+the exact λ_D interval per instance and an oracle reference (λ_D just above the instance's own bound).
+
+```bash
+python if_qaoa_weights.py instances/simbench_g2_k3_T2/seed{1..30}.json --train 15 --p 3 --jobs 4 --out W1.json
+```
+
+### `if_qaoa_benchmark.py` – runtime over problem size
+
+Time of the brute-force diagonal (hard-coding), of one energy evaluation with numpy / cupy and
+with PennyLane devices, for sizes `n x T x k`.
+
+```bash
+python if_qaoa_benchmark.py --sizes 2x2x3 2x3x3 3x2x5 --devices default.qubit lightning.qubit --out R1.json
+python if_qaoa_benchmark.py --sizes 3x2x5 2x5x3 --cupy --devices lightning.gpu --out R1_gpu.json   # CUDA GPU
+```
+
+### `gm_qaoa.py`, `gm_state_prep.py` – GM-QAOA (Grover mixer)
+
+The state never leaves the feasible set: initial state |F⟩ = uniform superposition of all feasible
+schedules, Grover mixer exp(-iβ|F⟩⟨F|), same cost diagonal and metrics as `if_qaoa.py`.
+`gm_qaoa.py` simulates on the feasible set only; `gm_state_prep.py` builds the PennyLane circuit
+(path-counting state preparation, cost layer as local Pauli-Z terms without indicator, Grover mixer),
+checks it against `gm_qaoa.py` and counts gates.
+
+```bash
+python gm_qaoa.py legacy/instances/small.json --p 5 --check-fair
+python gm_state_prep.py --check
+python gm_state_prep.py --layer benchmarks/n3_k3_T2/seed_001.json
+```
+
+Options, method, results and findings: [docs/gm-qaoa.md](docs/gm-qaoa.md).
 
 ### `make_benchmarks.py` – small benchmark instances
 

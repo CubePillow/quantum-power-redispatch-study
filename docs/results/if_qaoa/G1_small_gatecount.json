@@ -1,0 +1,586 @@
+{
+  "command": "if_qaoa_pennylane.py legacy/instances/small.json --mixer trotter --decompose --resources-only --p 5 --output ../docs/results/if_qaoa/G1_small_gatecount.json",
+  "args": {
+    "input": "legacy/instances/small.json",
+    "weights": null,
+    "ansatz": "onehot",
+    "mixer": "trotter",
+    "trotter_steps": 1,
+    "cost": "pauli",
+    "hard_lines": false,
+    "norm": "none",
+    "device": "default.qubit",
+    "decompose": true,
+    "resources_only": true,
+    "check": false,
+    "p": 5,
+    "restarts": 5,
+    "shots": 1000,
+    "seed": 0,
+    "max_qubits": 24,
+    "output": "../docs/results/if_qaoa/G1_small_gatecount.json"
+  },
+  "versions": {
+    "python": "3.13.18",
+    "numpy": "2.4.6",
+    "scipy": "1.18.1",
+    "pennylane": "0.45.1"
+  },
+  "instance": {
+    "outputs": [
+      [
+        0,
+        10,
+        20
+      ],
+      [
+        0,
+        10,
+        20
+      ]
+    ],
+    "unit_costs": [
+      1,
+      3
+    ],
+    "demand": [
+      20,
+      30
+    ],
+    "sensitivity": [
+      [
+        1.0,
+        0.2
+      ]
+    ],
+    "limits": [
+      [
+        19,
+        19
+      ]
+    ],
+    "switch_factor": 1
+  },
+  "n_qubits": 12,
+  "cases": [
+    {
+      "name": "Cost priority",
+      "weights": [
+        1,
+        0,
+        0,
+        100
+      ],
+      "resources_at_p": {
+        "num_gates": 1050,
+        "depth": 859,
+        "gate_types": {
+          "PauliX": 4,
+          "CRY": 8,
+          "CNOT": 8,
+          "MultiRZ": 970,
+          "IsingXY": 60
+        },
+        "decomposed": {
+          "num_gates": 5474,
+          "depth": 4248,
+          "gate_types": {
+            "PauliX": 4,
+            "RY": 316,
+            "CNOT": 3884,
+            "RZ": 970,
+            "Hadamard": 120,
+            "PhaseShift": 120,
+            "RX": 60
+          }
+        },
+        "cost_terms_per_layer": 194,
+        "max_term_weight": 4,
+        "cost_cnots_per_layer": 724
+      },
+      "resources_by_p": {
+        "1": {
+          "num_gates": 226,
+          "depth": 175,
+          "gate_types": {
+            "PauliX": 4,
+            "CRY": 8,
+            "CNOT": 8,
+            "MultiRZ": 194,
+            "IsingXY": 12
+          },
+          "decomposed": {
+            "num_gates": 1130,
+            "depth": 856,
+            "gate_types": {
+              "PauliX": 4,
+              "RY": 76,
+              "CNOT": 796,
+              "RZ": 194,
+              "Hadamard": 24,
+              "PhaseShift": 24,
+              "RX": 12
+            }
+          },
+          "cost_terms_per_layer": 194,
+          "max_term_weight": 4,
+          "cost_cnots_per_layer": 724
+        },
+        "2": {
+          "num_gates": 432,
+          "depth": 346,
+          "gate_types": {
+            "PauliX": 4,
+            "CRY": 8,
+            "CNOT": 8,
+            "MultiRZ": 388,
+            "IsingXY": 24
+          },
+          "decomposed": {
+            "num_gates": 2216,
+            "depth": 1704,
+            "gate_types": {
+              "PauliX": 4,
+              "RY": 136,
+              "CNOT": 1568,
+              "RZ": 388,
+              "Hadamard": 48,
+              "PhaseShift": 48,
+              "RX": 24
+            }
+          },
+          "cost_terms_per_layer": 194,
+          "max_term_weight": 4,
+          "cost_cnots_per_layer": 724
+        },
+        "3": {
+          "num_gates": 638,
+          "depth": 517,
+          "gate_types": {
+            "PauliX": 4,
+            "CRY": 8,
+            "CNOT": 8,
+            "MultiRZ": 582,
+            "IsingXY": 36
+          },
+          "decomposed": {
+            "num_gates": 3302,
+            "depth": 2552,
+            "gate_types": {
+              "PauliX": 4,
+              "RY": 196,
+              "CNOT": 2340,
+              "RZ": 582,
+              "Hadamard": 72,
+              "PhaseShift": 72,
+              "RX": 36
+            }
+          },
+          "cost_terms_per_layer": 194,
+          "max_term_weight": 4,
+          "cost_cnots_per_layer": 724
+        },
+        "4": {
+          "num_gates": 844,
+          "depth": 688,
+          "gate_types": {
+            "PauliX": 4,
+            "CRY": 8,
+            "CNOT": 8,
+            "MultiRZ": 776,
+            "IsingXY": 48
+          },
+          "decomposed": {
+            "num_gates": 4388,
+            "depth": 3400,
+            "gate_types": {
+              "PauliX": 4,
+              "RY": 256,
+              "CNOT": 3112,
+              "RZ": 776,
+              "Hadamard": 96,
+              "PhaseShift": 96,
+              "RX": 48
+            }
+          },
+          "cost_terms_per_layer": 194,
+          "max_term_weight": 4,
+          "cost_cnots_per_layer": 724
+        },
+        "5": {
+          "num_gates": 1050,
+          "depth": 859,
+          "gate_types": {
+            "PauliX": 4,
+            "CRY": 8,
+            "CNOT": 8,
+            "MultiRZ": 970,
+            "IsingXY": 60
+          },
+          "decomposed": {
+            "num_gates": 5474,
+            "depth": 4248,
+            "gate_types": {
+              "PauliX": 4,
+              "RY": 316,
+              "CNOT": 3884,
+              "RZ": 970,
+              "Hadamard": 120,
+              "PhaseShift": 120,
+              "RX": 60
+            }
+          },
+          "cost_terms_per_layer": 194,
+          "max_term_weight": 4,
+          "cost_cnots_per_layer": 724
+        }
+      }
+    },
+    {
+      "name": "Overload priority",
+      "weights": [
+        1,
+        0,
+        100,
+        100
+      ],
+      "resources_at_p": {
+        "num_gates": 1050,
+        "depth": 859,
+        "gate_types": {
+          "PauliX": 4,
+          "CRY": 8,
+          "CNOT": 8,
+          "MultiRZ": 970,
+          "IsingXY": 60
+        },
+        "decomposed": {
+          "num_gates": 5474,
+          "depth": 4248,
+          "gate_types": {
+            "PauliX": 4,
+            "RY": 316,
+            "CNOT": 3884,
+            "RZ": 970,
+            "Hadamard": 120,
+            "PhaseShift": 120,
+            "RX": 60
+          }
+        },
+        "cost_terms_per_layer": 194,
+        "max_term_weight": 4,
+        "cost_cnots_per_layer": 724
+      },
+      "resources_by_p": {
+        "1": {
+          "num_gates": 226,
+          "depth": 175,
+          "gate_types": {
+            "PauliX": 4,
+            "CRY": 8,
+            "CNOT": 8,
+            "MultiRZ": 194,
+            "IsingXY": 12
+          },
+          "decomposed": {
+            "num_gates": 1130,
+            "depth": 856,
+            "gate_types": {
+              "PauliX": 4,
+              "RY": 76,
+              "CNOT": 796,
+              "RZ": 194,
+              "Hadamard": 24,
+              "PhaseShift": 24,
+              "RX": 12
+            }
+          },
+          "cost_terms_per_layer": 194,
+          "max_term_weight": 4,
+          "cost_cnots_per_layer": 724
+        },
+        "2": {
+          "num_gates": 432,
+          "depth": 346,
+          "gate_types": {
+            "PauliX": 4,
+            "CRY": 8,
+            "CNOT": 8,
+            "MultiRZ": 388,
+            "IsingXY": 24
+          },
+          "decomposed": {
+            "num_gates": 2216,
+            "depth": 1704,
+            "gate_types": {
+              "PauliX": 4,
+              "RY": 136,
+              "CNOT": 1568,
+              "RZ": 388,
+              "Hadamard": 48,
+              "PhaseShift": 48,
+              "RX": 24
+            }
+          },
+          "cost_terms_per_layer": 194,
+          "max_term_weight": 4,
+          "cost_cnots_per_layer": 724
+        },
+        "3": {
+          "num_gates": 638,
+          "depth": 517,
+          "gate_types": {
+            "PauliX": 4,
+            "CRY": 8,
+            "CNOT": 8,
+            "MultiRZ": 582,
+            "IsingXY": 36
+          },
+          "decomposed": {
+            "num_gates": 3302,
+            "depth": 2552,
+            "gate_types": {
+              "PauliX": 4,
+              "RY": 196,
+              "CNOT": 2340,
+              "RZ": 582,
+              "Hadamard": 72,
+              "PhaseShift": 72,
+              "RX": 36
+            }
+          },
+          "cost_terms_per_layer": 194,
+          "max_term_weight": 4,
+          "cost_cnots_per_layer": 724
+        },
+        "4": {
+          "num_gates": 844,
+          "depth": 688,
+          "gate_types": {
+            "PauliX": 4,
+            "CRY": 8,
+            "CNOT": 8,
+            "MultiRZ": 776,
+            "IsingXY": 48
+          },
+          "decomposed": {
+            "num_gates": 4388,
+            "depth": 3400,
+            "gate_types": {
+              "PauliX": 4,
+              "RY": 256,
+              "CNOT": 3112,
+              "RZ": 776,
+              "Hadamard": 96,
+              "PhaseShift": 96,
+              "RX": 48
+            }
+          },
+          "cost_terms_per_layer": 194,
+          "max_term_weight": 4,
+          "cost_cnots_per_layer": 724
+        },
+        "5": {
+          "num_gates": 1050,
+          "depth": 859,
+          "gate_types": {
+            "PauliX": 4,
+            "CRY": 8,
+            "CNOT": 8,
+            "MultiRZ": 970,
+            "IsingXY": 60
+          },
+          "decomposed": {
+            "num_gates": 5474,
+            "depth": 4248,
+            "gate_types": {
+              "PauliX": 4,
+              "RY": 316,
+              "CNOT": 3884,
+              "RZ": 970,
+              "Hadamard": 120,
+              "PhaseShift": 120,
+              "RX": 60
+            }
+          },
+          "cost_terms_per_layer": 194,
+          "max_term_weight": 4,
+          "cost_cnots_per_layer": 724
+        }
+      }
+    },
+    {
+      "name": "Switching priority",
+      "weights": [
+        1,
+        10,
+        100,
+        100
+      ],
+      "resources_at_p": {
+        "num_gates": 1050,
+        "depth": 859,
+        "gate_types": {
+          "PauliX": 4,
+          "CRY": 8,
+          "CNOT": 8,
+          "MultiRZ": 970,
+          "IsingXY": 60
+        },
+        "decomposed": {
+          "num_gates": 5474,
+          "depth": 4248,
+          "gate_types": {
+            "PauliX": 4,
+            "RY": 316,
+            "CNOT": 3884,
+            "RZ": 970,
+            "Hadamard": 120,
+            "PhaseShift": 120,
+            "RX": 60
+          }
+        },
+        "cost_terms_per_layer": 194,
+        "max_term_weight": 4,
+        "cost_cnots_per_layer": 724
+      },
+      "resources_by_p": {
+        "1": {
+          "num_gates": 226,
+          "depth": 175,
+          "gate_types": {
+            "PauliX": 4,
+            "CRY": 8,
+            "CNOT": 8,
+            "MultiRZ": 194,
+            "IsingXY": 12
+          },
+          "decomposed": {
+            "num_gates": 1130,
+            "depth": 856,
+            "gate_types": {
+              "PauliX": 4,
+              "RY": 76,
+              "CNOT": 796,
+              "RZ": 194,
+              "Hadamard": 24,
+              "PhaseShift": 24,
+              "RX": 12
+            }
+          },
+          "cost_terms_per_layer": 194,
+          "max_term_weight": 4,
+          "cost_cnots_per_layer": 724
+        },
+        "2": {
+          "num_gates": 432,
+          "depth": 346,
+          "gate_types": {
+            "PauliX": 4,
+            "CRY": 8,
+            "CNOT": 8,
+            "MultiRZ": 388,
+            "IsingXY": 24
+          },
+          "decomposed": {
+            "num_gates": 2216,
+            "depth": 1704,
+            "gate_types": {
+              "PauliX": 4,
+              "RY": 136,
+              "CNOT": 1568,
+              "RZ": 388,
+              "Hadamard": 48,
+              "PhaseShift": 48,
+              "RX": 24
+            }
+          },
+          "cost_terms_per_layer": 194,
+          "max_term_weight": 4,
+          "cost_cnots_per_layer": 724
+        },
+        "3": {
+          "num_gates": 638,
+          "depth": 517,
+          "gate_types": {
+            "PauliX": 4,
+            "CRY": 8,
+            "CNOT": 8,
+            "MultiRZ": 582,
+            "IsingXY": 36
+          },
+          "decomposed": {
+            "num_gates": 3302,
+            "depth": 2552,
+            "gate_types": {
+              "PauliX": 4,
+              "RY": 196,
+              "CNOT": 2340,
+              "RZ": 582,
+              "Hadamard": 72,
+              "PhaseShift": 72,
+              "RX": 36
+            }
+          },
+          "cost_terms_per_layer": 194,
+          "max_term_weight": 4,
+          "cost_cnots_per_layer": 724
+        },
+        "4": {
+          "num_gates": 844,
+          "depth": 688,
+          "gate_types": {
+            "PauliX": 4,
+            "CRY": 8,
+            "CNOT": 8,
+            "MultiRZ": 776,
+            "IsingXY": 48
+          },
+          "decomposed": {
+            "num_gates": 4388,
+            "depth": 3400,
+            "gate_types": {
+              "PauliX": 4,
+              "RY": 256,
+              "CNOT": 3112,
+              "RZ": 776,
+              "Hadamard": 96,
+              "PhaseShift": 96,
+              "RX": 48
+            }
+          },
+          "cost_terms_per_layer": 194,
+          "max_term_weight": 4,
+          "cost_cnots_per_layer": 724
+        },
+        "5": {
+          "num_gates": 1050,
+          "depth": 859,
+          "gate_types": {
+            "PauliX": 4,
+            "CRY": 8,
+            "CNOT": 8,
+            "MultiRZ": 970,
+            "IsingXY": 60
+          },
+          "decomposed": {
+            "num_gates": 5474,
+            "depth": 4248,
+            "gate_types": {
+              "PauliX": 4,
+              "RY": 316,
+              "CNOT": 3884,
+              "RZ": 970,
+              "Hadamard": 120,
+              "PhaseShift": 120,
+              "RX": 60
+            }
+          },
+          "cost_terms_per_layer": 194,
+          "max_term_weight": 4,
+          "cost_cnots_per_layer": 724
+        }
+      }
+    }
+  ]
+}

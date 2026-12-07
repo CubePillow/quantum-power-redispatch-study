@@ -1,0 +1,109 @@
+{
+  "instance": {
+    "outputs": [
+      [
+        0.0,
+        50.0,
+        465.0
+      ],
+      [
+        0.0,
+        686.855,
+        1373.71
+      ]
+    ],
+    "unit_costs": [
+      66.10372409881636,
+      70.75938500707917
+    ],
+    "demand": [
+      851.9543574429999,
+      576.4544124429999
+    ],
+    "sensitivity": [
+      [
+        0.0014271126128733158,
+        0.892953097820282
+      ]
+    ],
+    "limits": [
+      [
+        621.2814331054688,
+        610.453369140625
+      ]
+    ],
+    "switch_factor": 1.0
+  },
+  "metadata": {
+    "source": "SimBench power flow (run_and_record_profiles) + S.npy of the original repository",
+    "grid": "1-EHV-mixed--0-sw",
+    "seed": 25,
+    "time_step_indices": [
+      0,
+      8
+    ],
+    "profile_step_hours": 0.25,
+    "generators": [
+      {
+        "id": 37,
+        "name": "EHV Gen 38",
+        "type": "lignite",
+        "min_p_mw": 50.0,
+        "max_p_mw": 465.0
+      },
+      {
+        "id": 315,
+        "name": "EHV Gen 316",
+        "type": "imp0",
+        "min_p_mw": 0.0,
+        "max_p_mw": 1373.71
+      }
+    ],
+    "baseline_outputs_mw": [
+      [
+        325.5,
+        526.4543574429999
+      ],
+      [
+        50.000054999999996,
+        526.4543574429999
+      ]
+    ],
+    "line_ids": [
+      315
+    ],
+    "physical_line_count": 1,
+    "selection": "seed picks line 315 among 8 switchable lines; its 2 most influential generators; all lines they can switch are monitored",
+    "fixed_line_contribution_mw": [
+      [
+        158.8838394570259
+      ],
+      [
+        159.7527210149608
+      ]
+    ],
+    "cost_source": "RedispatchModel: uniform samples from paper Table II",
+    "demand_definition": "Selected generator output from the power flow; all other resources fixed",
+    "command": "if_qaoa_batch.py make --seeds 1-30 --gens 2 --states 3 --T 2 --out instances/simbench_g2_k3_T2"
+  },
+  "weights": {
+    "Cost priority": [
+      1,
+      0,
+      0,
+      100
+    ],
+    "Overload priority": [
+      1,
+      0,
+      100,
+      100
+    ],
+    "Switching priority": [
+      1,
+      10,
+      100,
+      100
+    ]
+  }
+}

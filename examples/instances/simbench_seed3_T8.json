@@ -1,0 +1,184 @@
+{
+  "instance": {
+    "outputs": [
+      [
+        0.0,
+        50.0,
+        292.66666666666663,
+        535.3333333333333,
+        778.0
+      ],
+      [
+        0.0,
+        50.0,
+        136.66666666666669,
+        223.33333333333334,
+        310.0
+      ],
+      [
+        0.0,
+        217.1185,
+        434.237,
+        651.3555,
+        868.474
+      ]
+    ],
+    "unit_costs": [
+      72.03191610298302,
+      78.32591290472419,
+      50.3633317239061
+    ],
+    "demand": [
+      332.830532825,
+      332.830532825,
+      332.830532825,
+      877.4305328249999,
+      1094.4305328249998,
+      1094.4305328249998,
+      877.4305328249999,
+      0.0
+    ],
+    "sensitivity": [
+      [
+        0.012946415692567825,
+        0.016011634841561317,
+        0.9436893463134766
+      ]
+    ],
+    "limits": [
+      [
+        557.29833984375,
+        554.5413818359375,
+        556.6223754882812,
+        565.3551635742188,
+        568.7045288085938,
+        566.50830078125,
+        564.205078125,
+        244.4075469970703
+      ]
+    ],
+    "switch_factor": 1.0
+  },
+  "metadata": {
+    "source": "SimBench power flow (run_and_record_profiles) + S.npy of the original repository",
+    "grid": "1-EHV-mixed--0-sw",
+    "seed": 3,
+    "time_step_indices": [
+      0,
+      8,
+      16,
+      24,
+      32,
+      40,
+      48,
+      56
+    ],
+    "profile_step_hours": 0.25,
+    "generators": [
+      {
+        "id": 74,
+        "name": "EHV Gen 75",
+        "type": "hard coal",
+        "min_p_mw": 50.0,
+        "max_p_mw": 778.0
+      },
+      {
+        "id": 103,
+        "name": "EHV Gen 104",
+        "type": "hard coal",
+        "min_p_mw": 50.0,
+        "max_p_mw": 310.0
+      },
+      {
+        "id": 329,
+        "name": "EHV Gen 330",
+        "type": "imp0",
+        "min_p_mw": 0.0,
+        "max_p_mw": 868.474
+      }
+    ],
+    "baseline_outputs_mw": [
+      [
+        0.0,
+        0.0,
+        332.830532825
+      ],
+      [
+        0.0,
+        0.0,
+        332.830532825
+      ],
+      [
+        0.0,
+        0.0,
+        332.830532825
+      ],
+      [
+        544.5999999999999,
+        0.0,
+        332.830532825
+      ],
+      [
+        544.5999999999999,
+        217.0,
+        332.830532825
+      ],
+      [
+        544.5999999999999,
+        217.0,
+        332.830532825
+      ],
+      [
+        544.5999999999999,
+        0.0,
+        332.830532825
+      ],
+      [
+        0.0,
+        0.0,
+        0.0
+      ]
+    ],
+    "line_ids": [
+      329
+    ],
+    "physical_line_count": 1,
+    "selection": "seed picks line 329 among 7 switchable lines; its 3 most influential generators; all lines they can switch are monitored",
+    "fixed_line_contribution_mw": [
+      [
+        66.747409962637
+      ],
+      [
+        65.74809078322227
+      ],
+      [
+        65.96056758356592
+      ],
+      [
+        101.49888948732135
+      ],
+      [
+        116.21807878399326
+      ],
+      [
+        115.52821670901936
+      ],
+      [
+        99.61538802966541
+      ],
+      [
+        73.9509339765539
+      ]
+    ],
+    "cost_source": "RedispatchModel: uniform samples from paper Table II",
+    "demand_definition": "Selected generator output from the power flow; all other resources fixed"
+  },
+  "weights": {
+    "Illustrative fixed weights": [
+      1,
+      0,
+      100,
+      100
+    ]
+  }
+}
