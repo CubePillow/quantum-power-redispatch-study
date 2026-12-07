@@ -1,0 +1,119 @@
+{
+  "instance": {
+    "outputs": [
+      [
+        0.0,
+        50.0,
+        1060.0
+      ],
+      [
+        0.0,
+        434.237,
+        868.474
+      ]
+    ],
+    "unit_costs": [
+      49.23804857874913,
+      66.35740355137105
+    ],
+    "demand": [
+      1074.8305328249999,
+      1074.8305328249999,
+      1074.8305328249999
+    ],
+    "sensitivity": [
+      [
+        0.005291796289384365,
+        0.9436893463134766
+      ]
+    ],
+    "limits": [
+      [
+        561.224853515625,
+        558.4678955078125,
+        560.5488891601562
+      ]
+    ],
+    "switch_factor": 1.0
+  },
+  "metadata": {
+    "source": "SimBench power flow (run_and_record_profiles) + S.npy of the original repository",
+    "grid": "1-EHV-mixed--0-sw",
+    "seed": 26,
+    "time_step_indices": [
+      0,
+      8,
+      16
+    ],
+    "profile_step_hours": 0.25,
+    "generators": [
+      {
+        "id": 21,
+        "name": "EHV Gen 22",
+        "type": "lignite",
+        "min_p_mw": 50.0,
+        "max_p_mw": 1060.0
+      },
+      {
+        "id": 329,
+        "name": "EHV Gen 330",
+        "type": "imp0",
+        "min_p_mw": 0.0,
+        "max_p_mw": 868.474
+      }
+    ],
+    "baseline_outputs_mw": [
+      [
+        742.0,
+        332.830532825
+      ],
+      [
+        742.0,
+        332.830532825
+      ],
+      [
+        742.0,
+        332.830532825
+      ]
+    ],
+    "line_ids": [
+      329
+    ],
+    "physical_line_count": 1,
+    "selection": "seed picks line 329 among 8 switchable lines; its 2 most influential generators; all lines they can switch are monitored",
+    "fixed_line_contribution_mw": [
+      [
+        62.82089711591379
+      ],
+      [
+        61.821577936499075
+      ],
+      [
+        62.03405473684272
+      ]
+    ],
+    "cost_source": "RedispatchModel: uniform samples from paper Table II",
+    "demand_definition": "Selected generator output from the power flow; all other resources fixed",
+    "command": "if_qaoa_batch.py make --seeds 1-30 --gens 2 --states 3 --T 3 --out instances/simbench_g2_k3_T3"
+  },
+  "weights": {
+    "Cost priority": [
+      1,
+      0,
+      0,
+      100
+    ],
+    "Overload priority": [
+      1,
+      0,
+      100,
+      100
+    ],
+    "Switching priority": [
+      1,
+      10,
+      100,
+      100
+    ]
+  }
+}

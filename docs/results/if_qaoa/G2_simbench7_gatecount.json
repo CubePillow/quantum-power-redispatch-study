@@ -1,0 +1,208 @@
+{
+  "command": "if_qaoa_pennylane.py legacy/instances/simbench_seed7_T2.json --mixer trotter --decompose --resources-only --p 3 --output ../docs/results/if_qaoa/G2_simbench7_gatecount.json",
+  "args": {
+    "input": "legacy/instances/simbench_seed7_T2.json",
+    "weights": null,
+    "ansatz": "onehot",
+    "mixer": "trotter",
+    "trotter_steps": 1,
+    "cost": "pauli",
+    "hard_lines": false,
+    "norm": "none",
+    "device": "default.qubit",
+    "decompose": true,
+    "resources_only": true,
+    "check": false,
+    "p": 3,
+    "restarts": 5,
+    "shots": 1000,
+    "seed": 0,
+    "max_qubits": 24,
+    "output": "../docs/results/if_qaoa/G2_simbench7_gatecount.json"
+  },
+  "versions": {
+    "python": "3.13.18",
+    "numpy": "2.4.6",
+    "scipy": "1.18.1",
+    "pennylane": "0.45.1"
+  },
+  "instance": {
+    "outputs": [
+      [
+        0.0,
+        50.0,
+        283.33333333333337,
+        516.6666666666667,
+        750.0
+      ],
+      [
+        0.0,
+        50.0,
+        252.0,
+        454.0,
+        656.0
+      ],
+      [
+        0.0,
+        343.4275,
+        686.855,
+        1030.2825,
+        1373.71
+      ]
+    ],
+    "unit_costs": [
+      59.528034191195616,
+      42.17308860002628,
+      67.51174030146825
+    ],
+    "demand": [
+      1510.654357443,
+      985.654357443
+    ],
+    "sensitivity": [
+      [
+        0.00694373779062131,
+        0.9163455102326555,
+        0.0026509133544834326
+      ],
+      [
+        0.0009029186044199316,
+        0.0001818460367808525,
+        0.8929531177644371
+      ]
+    ],
+    "limits": [
+      [
+        1202.1815849191146,
+        1179.292009431588
+      ],
+      [
+        621.5384986235533,
+        610.6339057640537
+      ]
+    ],
+    "switch_factor": 1.0
+  },
+  "n_qubits": 30,
+  "cases": [
+    {
+      "name": "Illustrative fixed weights",
+      "weights": [
+        1,
+        0,
+        100,
+        100
+      ],
+      "resources_at_p": {
+        "num_gates": 41610,
+        "depth": 41142,
+        "gate_types": {
+          "PauliX": 6,
+          "CRY": 24,
+          "CNOT": 24,
+          "MultiRZ": 41466,
+          "IsingXY": 90
+        },
+        "decomposed": {
+          "num_gates": 333132,
+          "depth": 320836,
+          "gate_types": {
+            "PauliX": 6,
+            "RY": 498,
+            "CNOT": 290712,
+            "RZ": 41466,
+            "Hadamard": 180,
+            "PhaseShift": 180,
+            "RX": 90
+          }
+        },
+        "cost_terms_per_layer": 13822,
+        "max_term_weight": 6,
+        "cost_cnots_per_layer": 96760
+      },
+      "resources_by_p": {
+        "1": {
+          "num_gates": 13906,
+          "depth": 13718,
+          "gate_types": {
+            "PauliX": 6,
+            "CRY": 24,
+            "CNOT": 24,
+            "MultiRZ": 13822,
+            "IsingXY": 30
+          },
+          "decomposed": {
+            "num_gates": 111128,
+            "depth": 106952,
+            "gate_types": {
+              "PauliX": 6,
+              "RY": 198,
+              "CNOT": 96952,
+              "RZ": 13822,
+              "Hadamard": 60,
+              "PhaseShift": 60,
+              "RX": 30
+            }
+          },
+          "cost_terms_per_layer": 13822,
+          "max_term_weight": 6,
+          "cost_cnots_per_layer": 96760
+        },
+        "2": {
+          "num_gates": 27758,
+          "depth": 27430,
+          "gate_types": {
+            "PauliX": 6,
+            "CRY": 24,
+            "CNOT": 24,
+            "MultiRZ": 27644,
+            "IsingXY": 60
+          },
+          "decomposed": {
+            "num_gates": 222130,
+            "depth": 213894,
+            "gate_types": {
+              "PauliX": 6,
+              "RY": 348,
+              "CNOT": 193832,
+              "RZ": 27644,
+              "Hadamard": 120,
+              "PhaseShift": 120,
+              "RX": 60
+            }
+          },
+          "cost_terms_per_layer": 13822,
+          "max_term_weight": 6,
+          "cost_cnots_per_layer": 96760
+        },
+        "3": {
+          "num_gates": 41610,
+          "depth": 41142,
+          "gate_types": {
+            "PauliX": 6,
+            "CRY": 24,
+            "CNOT": 24,
+            "MultiRZ": 41466,
+            "IsingXY": 90
+          },
+          "decomposed": {
+            "num_gates": 333132,
+            "depth": 320836,
+            "gate_types": {
+              "PauliX": 6,
+              "RY": 498,
+              "CNOT": 290712,
+              "RZ": 41466,
+              "Hadamard": 180,
+              "PhaseShift": 180,
+              "RX": 90
+            }
+          },
+          "cost_terms_per_layer": 13822,
+          "max_term_weight": 6,
+          "cost_cnots_per_layer": 96760
+        }
+      }
+    }
+  ]
+}
