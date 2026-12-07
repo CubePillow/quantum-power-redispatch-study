@@ -1,0 +1,16 @@
+{
+  "description": "3 generators, 2 time steps, 3 states each (18 qubits). Designed to be a larger benchmark instance than the hand example, still fully enumerable. Values chosen to need all three generators to meet demand.",
+  "instance": {
+    "outputs": [[0, 10, 20], [0, 10, 20], [0, 10, 20]],
+    "unit_costs": [1, 2, 3],
+    "demand": [30, 40],
+    "sensitivity": [[1.0, 0.5, 0.2]],
+    "limits": [[25, 25]],
+    "switch_factor": 1.0
+  },
+  "weights": {
+    "Cost": [1, 0, 0, 100],
+    "Avoid overloads": [1, 0, 100, 100],
+    "Switching": [1, 10, 100, 100]
+  }
+}
