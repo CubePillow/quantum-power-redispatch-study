@@ -10,7 +10,9 @@ sites, N = m*k qubits):
                   subspace simulator (QAOASim, dimension k^m), CPU
   cupy_eval_s     the same on a CUDA GPU (only if cupy and a GPU exist)
   <device>_eval_s one evaluation of the PennyLane circuit (if_qaoa_pennylane,
-                  exact XY mixer) on the full 2^N state, for every device in
+                  exact XY mixer, cost layer as MultiRZ gates) on the full 2^N state
+  pauli_expansion_s, cost_terms  time and size of the Pauli-Z expansion of
+                  the cost diagonal (classical pre-processing for the circuit), for every device in
                   --devices that is installed and for N <= --max-qubits
 
 Instances are random but valid RedispatchInstance objects (seeded), since
@@ -104,11 +106,14 @@ def main():
                 row['cupy_eval_s'] = None
                 row['cupy_error'] = repr(exc)
         if N <= args.max_qubits and args.devices:
-            from if_qaoa_pennylane import PennyLaneSim
+            from if_qaoa_pennylane import PennyLaneSim, onehot_z_terms
             h_full, _ = full_space_diagonal(inst, d)
+            t0 = time.perf_counter()
+            row['cost_terms'] = len(onehot_z_terms(d.h, k, m)[1])
+            row['pauli_expansion_s'] = time.perf_counter() - t0
             for dev in args.devices:
                 try:
-                    psim = PennyLaneSim(h_full, m, k, 'onehot', dev)
+                    psim = PennyLaneSim(h_full, m, k, 'onehot', dev, cost='pauli', h_sched=d.h)
                     row[f'{dev}_eval_s'] = timed(lambda: psim.energy(angles), args.repeats)
                     if abs(psim.energy(angles) - sim.energy(angles)) > 1e-8:
                         row[f'{dev}_mismatch'] = True
