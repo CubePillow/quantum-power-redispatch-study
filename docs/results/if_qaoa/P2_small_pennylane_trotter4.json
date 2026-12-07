@@ -1,0 +1,604 @@
+{
+  "command": "if_qaoa_pennylane.py legacy/instances/small.json --p 5 --mixer trotter --trotter-steps 4 --device lightning.qubit --output ../docs/results/if_qaoa/P2_small_pennylane_trotter4.json",
+  "args": {
+    "input": "legacy/instances/small.json",
+    "weights": null,
+    "ansatz": "onehot",
+    "mixer": "trotter",
+    "trotter_steps": 4,
+    "cost": "pauli",
+    "hard_lines": false,
+    "norm": "none",
+    "device": "lightning.qubit",
+    "decompose": false,
+    "resources_only": false,
+    "check": false,
+    "p": 5,
+    "restarts": 5,
+    "shots": 1000,
+    "seed": 0,
+    "max_qubits": 24,
+    "output": "../docs/results/if_qaoa/P2_small_pennylane_trotter4.json"
+  },
+  "versions": {
+    "python": "3.13.18",
+    "numpy": "2.4.6",
+    "scipy": "1.18.1",
+    "pennylane": "0.45.1"
+  },
+  "instance": {
+    "outputs": [
+      [
+        0,
+        10,
+        20
+      ],
+      [
+        0,
+        10,
+        20
+      ]
+    ],
+    "unit_costs": [
+      1,
+      3
+    ],
+    "demand": [
+      20,
+      30
+    ],
+    "sensitivity": [
+      [
+        1.0,
+        0.2
+      ]
+    ],
+    "limits": [
+      [
+        19,
+        19
+      ]
+    ],
+    "switch_factor": 1
+  },
+  "n_qubits": 12,
+  "cases": [
+    {
+      "name": "Cost priority",
+      "weights": [
+        1,
+        0,
+        0,
+        100
+      ],
+      "resources_at_p": {
+        "num_gates": 1230,
+        "depth": 904,
+        "gate_types": {
+          "PauliX": 4,
+          "CRY": 8,
+          "CNOT": 8,
+          "MultiRZ": 970,
+          "IsingXY": 240
+        },
+        "cost_terms_per_layer": 194,
+        "max_term_weight": 4,
+        "cost_cnots_per_layer": 724
+      },
+      "runtime_s": 457.19430443100003,
+      "circuit_evaluations": 18127,
+      "results": [
+        {
+          "p": 0,
+          "energy": -0.45191285335978637,
+          "P_feasible": 0.6049382716049383,
+          "P_optimum": 0.012345679012345678,
+          "P_outside_onehot": 0.0,
+          "E_F_feasible": 32937.14285714286,
+          "ratio": 0.7470396147376058,
+          "best_sample": [
+            2,
+            0,
+            2,
+            1
+          ],
+          "best_sample_F": 70.0,
+          "best_sample_rank": 1
+        },
+        {
+          "p": 1,
+          "energy": -0.7548567628319693,
+          "P_feasible": 0.9039029790716923,
+          "P_optimum": 0.05320582743158975,
+          "P_outside_onehot": 0.0,
+          "E_F_feasible": 21494.39545438344,
+          "ratio": 0.8351081701348153,
+          "best_sample": [
+            2,
+            0,
+            2,
+            1
+          ],
+          "best_sample_F": 70.0,
+          "best_sample_rank": 1,
+          "gammas": [
+            2.13081066107752
+          ],
+          "betas": [
+            1.8783048581115938
+          ]
+        },
+        {
+          "p": 2,
+          "energy": -0.866431866877323,
+          "P_feasible": 0.9861490563662095,
+          "P_optimum": 0.08302492464985711,
+          "P_outside_onehot": 0.0,
+          "E_F_feasible": 15843.329934125812,
+          "ratio": 0.8786013242967304,
+          "best_sample": [
+            2,
+            0,
+            2,
+            1
+          ],
+          "best_sample_F": 70.0,
+          "best_sample_rank": 1,
+          "gammas": [
+            1.495984262134717,
+            2.5378931356739356
+          ],
+          "betas": [
+            1.792477256798016,
+            1.9392786554313801
+          ]
+        },
+        {
+          "p": 3,
+          "energy": -0.9080130284364866,
+          "P_feasible": 0.9906611909812167,
+          "P_optimum": 0.04267975375146925,
+          "P_outside_onehot": 0.0,
+          "E_F_feasible": 10909.70570079635,
+          "ratio": 0.9165727260771466,
+          "best_sample": [
+            2,
+            0,
+            2,
+            1
+          ],
+          "best_sample_F": 70.0,
+          "best_sample_rank": 1,
+          "gammas": [
+            1.300524813817925,
+            2.044152670089544,
+            3.162086880126024
+          ],
+          "betas": [
+            1.7763256983249827,
+            -0.25892956827979985,
+            -0.12879815864342078
+          ]
+        },
+        {
+          "p": 4,
+          "energy": -0.9308710709800376,
+          "P_feasible": 0.9984662515442565,
+          "P_optimum": 0.0002697075654468335,
+          "P_outside_onehot": 0.0,
+          "E_F_feasible": 8866.132865908556,
+          "ratio": 0.9323009861778762,
+          "best_sample": [
+            2,
+            0,
+            2,
+            1
+          ],
+          "best_sample_F": 70.0,
+          "best_sample_rank": 1,
+          "gammas": [
+            0.08934572388955267,
+            0.19350385499218786,
+            -0.03901317771064132,
+            4.537358059154693
+          ],
+          "betas": [
+            3.1080453484483272,
+            -4.769600379254332,
+            1.8649586742532218,
+            4.022340965396613
+          ]
+        },
+        {
+          "p": 5,
+          "energy": -0.9349661594529095,
+          "P_feasible": 0.9957873092783807,
+          "P_optimum": 0.10420435714511309,
+          "P_outside_onehot": 0.0,
+          "E_F_feasible": 8005.923588492192,
+          "ratio": 0.938921545536118,
+          "best_sample": [
+            2,
+            0,
+            2,
+            1
+          ],
+          "best_sample_F": 70.0,
+          "best_sample_rank": 1,
+          "gammas": [
+            -1.4025806096363602,
+            1.0756772301576758,
+            3.63344469958588,
+            3.6124728174428156,
+            3.767533973777464
+          ],
+          "betas": [
+            0.30997100183956156,
+            -0.2414676716158703,
+            1.854118264657499,
+            -0.14325612285506167,
+            -0.1066677888086876
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Overload priority",
+      "weights": [
+        1,
+        0,
+        100,
+        100
+      ],
+      "resources_at_p": {
+        "num_gates": 1230,
+        "depth": 904,
+        "gate_types": {
+          "PauliX": 4,
+          "CRY": 8,
+          "CNOT": 8,
+          "MultiRZ": 970,
+          "IsingXY": 240
+        },
+        "cost_terms_per_layer": 194,
+        "max_term_weight": 4,
+        "cost_cnots_per_layer": 724
+      },
+      "runtime_s": 458.1021266889999,
+      "circuit_evaluations": 17949,
+      "results": [
+        {
+          "p": 0,
+          "energy": -0.4517858891046461,
+          "P_feasible": 0.6049382716049383,
+          "P_optimum": 0.012345679012345684,
+          "P_outside_onehot": 0.0,
+          "E_F_feasible": 32994.28571428572,
+          "ratio": 0.7468297350505373,
+          "best_sample": [
+            1,
+            1,
+            1,
+            2
+          ],
+          "best_sample_F": 110.0,
+          "best_sample_rank": 1
+        },
+        {
+          "p": 1,
+          "energy": -0.7545789843558244,
+          "P_feasible": 0.9039076244575589,
+          "P_optimum": 0.018270255829856592,
+          "P_outside_onehot": 0.0,
+          "E_F_feasible": 21568.27354255823,
+          "ratio": 0.834796569847115,
+          "best_sample": [
+            1,
+            1,
+            1,
+            2
+          ],
+          "best_sample_F": 110.0,
+          "best_sample_rank": 1,
+          "gammas": [
+            2.131713585948528
+          ],
+          "betas": [
+            1.8782852413085904
+          ]
+        },
+        {
+          "p": 2,
+          "energy": -0.8661003770351754,
+          "P_feasible": 0.9861492872197877,
+          "P_optimum": 0.027739250649546847,
+          "P_outside_onehot": 0.0,
+          "E_F_feasible": 15922.162667419721,
+          "ratio": 0.8782649729200114,
+          "best_sample": [
+            1,
+            1,
+            1,
+            2
+          ],
+          "best_sample_F": 110.0,
+          "best_sample_rank": 1,
+          "gammas": [
+            1.4967393999478817,
+            2.5390272680563224
+          ],
+          "betas": [
+            1.7924584005159032,
+            1.9392274900191522
+          ]
+        },
+        {
+          "p": 3,
+          "energy": -0.9091397747030057,
+          "P_feasible": 0.9890547113199939,
+          "P_optimum": 0.08121720816036537,
+          "P_outside_onehot": 0.0,
+          "E_F_feasible": 10605.022164473812,
+          "ratio": 0.9192006916277327,
+          "best_sample": [
+            1,
+            1,
+            1,
+            2
+          ],
+          "best_sample_F": 110.0,
+          "best_sample_rank": 1,
+          "gammas": [
+            1.186709836188043,
+            1.9725019568543354,
+            3.404681248547169
+          ],
+          "betas": [
+            1.7737140418156245,
+            -0.2524909130483601,
+            1.9881254062854015
+          ]
+        },
+        {
+          "p": 4,
+          "energy": -0.9294445239821092,
+          "P_feasible": 0.9920635458536995,
+          "P_optimum": 0.18849554860370507,
+          "P_outside_onehot": 0.0,
+          "E_F_feasible": 8308.652984372759,
+          "ratio": 0.9368800293758353,
+          "best_sample": [
+            1,
+            1,
+            1,
+            2
+          ],
+          "best_sample_F": 110.0,
+          "best_sample_rank": 1,
+          "gammas": [
+            -0.10459668723768441,
+            1.433820002832952,
+            0.41261829813620765,
+            3.908736791926428
+          ],
+          "betas": [
+            3.1344258612735687,
+            0.4940182772397919,
+            1.388805547581158,
+            1.9780148947367362
+          ]
+        },
+        {
+          "p": 5,
+          "energy": -0.9368243512454536,
+          "P_feasible": 0.992132926355329,
+          "P_optimum": 0.23789726148175902,
+          "P_outside_onehot": 0.0,
+          "E_F_feasible": 7350.996271953987,
+          "ratio": 0.9442528580186774,
+          "best_sample": [
+            1,
+            1,
+            1,
+            2
+          ],
+          "best_sample_F": 110.0,
+          "best_sample_rank": 1,
+          "gammas": [
+            -0.2249122791781241,
+            0.8573085668175803,
+            0.2955015320129245,
+            0.2715023942360456,
+            8.7011476135884
+          ],
+          "betas": [
+            3.149678087461389,
+            0.824219394125572,
+            1.7354976055380535,
+            1.323105246714738,
+            1.982963267064013
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Switching priority",
+      "weights": [
+        1,
+        10,
+        100,
+        100
+      ],
+      "resources_at_p": {
+        "num_gates": 1230,
+        "depth": 904,
+        "gate_types": {
+          "PauliX": 4,
+          "CRY": 8,
+          "CNOT": 8,
+          "MultiRZ": 970,
+          "IsingXY": 240
+        },
+        "cost_terms_per_layer": 194,
+        "max_term_weight": 4,
+        "cost_cnots_per_layer": 724
+      },
+      "runtime_s": 467.479238422,
+      "circuit_evaluations": 16608,
+      "results": [
+        {
+          "p": 0,
+          "energy": -0.4516013046716492,
+          "P_feasible": 0.6049382716049383,
+          "P_optimum": 0.012345679012345684,
+          "P_outside_onehot": 0.0,
+          "E_F_feasible": 33108.571428571435,
+          "ratio": 0.7465246056817055,
+          "best_sample": [
+            1,
+            1,
+            1,
+            2
+          ],
+          "best_sample_F": 210.0,
+          "best_sample_rank": 1
+        },
+        {
+          "p": 1,
+          "energy": -0.7544686571587877,
+          "P_feasible": 0.9038889757967954,
+          "P_optimum": 0.01829988255191426,
+          "P_outside_onehot": 0.0,
+          "E_F_feasible": 21665.35975691205,
+          "ratio": 0.8346917346720699,
+          "best_sample": [
+            1,
+            1,
+            1,
+            2
+          ],
+          "best_sample_F": 210.0,
+          "best_sample_rank": 1,
+          "gammas": [
+            2.1323244794231297
+          ],
+          "betas": [
+            1.878239527292069
+          ]
+        },
+        {
+          "p": 2,
+          "energy": -0.8659921599153169,
+          "P_feasible": 0.9861410384324205,
+          "P_optimum": 0.027739082471297992,
+          "P_outside_onehot": 0.0,
+          "E_F_feasible": 16023.278562591291,
+          "ratio": 0.878162581380759,
+          "best_sample": [
+            1,
+            1,
+            1,
+            2
+          ],
+          "best_sample_F": 210.0,
+          "best_sample_rank": 1,
+          "gammas": [
+            1.4967379997374184,
+            2.538791258066776
+          ],
+          "betas": [
+            1.7924858912470047,
+            1.9392568327967281
+          ]
+        },
+        {
+          "p": 3,
+          "energy": -0.9078101190076583,
+          "P_feasible": 0.9906446392262802,
+          "P_optimum": 0.10434399460958896,
+          "P_outside_onehot": 0.0,
+          "E_F_feasible": 11062.622578740056,
+          "ratio": 0.9163832145871018,
+          "best_sample": [
+            1,
+            1,
+            1,
+            2
+          ],
+          "best_sample_F": 210.0,
+          "best_sample_rank": 1,
+          "gammas": [
+            1.301387277720732,
+            2.0455195271286066,
+            3.1637287048735927
+          ],
+          "betas": [
+            1.7761951262368023,
+            -0.25905798031804017,
+            -0.1289583686881047
+          ]
+        },
+        {
+          "p": 4,
+          "energy": -0.9262003480444179,
+          "P_feasible": 0.9967087761586304,
+          "P_optimum": 0.11718241223633816,
+          "P_outside_onehot": 0.0,
+          "E_F_feasible": 9391.50728060528,
+          "ratio": 0.929258746585983,
+          "best_sample": [
+            1,
+            1,
+            1,
+            2
+          ],
+          "best_sample_F": 210.0,
+          "best_sample_rank": 1,
+          "gammas": [
+            0.3101426178941513,
+            0.22026999611463732,
+            -0.10019459250762697,
+            4.41324601648515
+          ],
+          "betas": [
+            4.211382148737271,
+            -4.785523121029203,
+            1.5606201250672627,
+            4.01199131436741
+          ]
+        },
+        {
+          "p": 5,
+          "energy": -0.9346921400647384,
+          "P_feasible": 0.99580323093827,
+          "P_optimum": 0.10744396383316422,
+          "P_outside_onehot": 0.0,
+          "E_F_feasible": 8175.035900719365,
+          "ratio": 0.9386313591130336,
+          "best_sample": [
+            1,
+            1,
+            1,
+            2
+          ],
+          "best_sample_F": 210.0,
+          "best_sample_rank": 1,
+          "gammas": [
+            -1.400965114034213,
+            1.0788102496108072,
+            3.6274723824844237,
+            3.6124687367222457,
+            3.769590721411554
+          ],
+          "betas": [
+            0.3086504256532436,
+            -0.24117482622777914,
+            1.853465065135204,
+            -0.14380211313700125,
+            -0.10684221532406364
+          ]
+        }
+      ]
+    }
+  ]
+}

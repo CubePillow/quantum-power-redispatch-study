@@ -1,7 +1,27 @@
 # IF-QAOA (Indicator-Function QAOA) for the Redispatch Problem
 
-Status: first implementation and first experiments (2026-11-28). Python 3, numpy 2.5.3, scipy 1.18.1 (stored per run in the JSON files).
-Code: `examples/if_qaoa.py` · Raw results: `docs/results/if_qaoa/` · Branch: `IF-QAOA`.
+Status: §1–7 first implementation and experiments (2026-11-28 to 2026-12-01); §8–13
+PennyLane circuit, many instances, weight tuning, CVaR / log transform, runtime (2026-12-07).
+Library versions are stored per run in the JSON files (numpy 2.5.3 for §5–7, numpy 2.4.6
+for §8–13; E1, E1r and E2 were rerun with 2.4.6 and are bit-identical).
+Code: `examples/if_qaoa*.py` · Raw results: `docs/results/if_qaoa/` · Branch: `IF-QAOA`.
+
+**Version history.** Earlier sections are never rewritten; later findings refer back to
+them. Every result can be traced to the commit that produced it:
+
+| Sections | Content | Commit |
+|---|---|---|
+| §1–5 | method, E1–E4, A1, findings F1–F5 | `36531fa` |
+| §6 | per-term normalisation E1n–E4n, F6 | `204f215` |
+| §7 | rank transform, equal weights, F7–F9 | `6b8d47e` |
+| §8 | PennyLane circuit P1/P2, gate counts G1/G2, F10–F11 | `1b366b5`, `6c1fcac` |
+| §9 | many instances B1/B2, F12 | `60489fe`, `835c9a9` |
+| §10 | penalty-weight tuning W1, F13 | `7194593` |
+| §11 | CVaR and log transform E1c/E1l/E1m, B3–B5, F14–F15 | `507e0c2`, `70797f4`, `46e0220` |
+| §12 | runtime R1, F16 | this commit (see `git log docs/results/if_qaoa/R1_runtime.json`) |
+
+(Git tags such as `ifqaoa-v1-E1-E4` can be set on these commits locally; this
+environment cannot push tags.)
 
 This note documents *what* was built, *why* it is built this way, *how* the
 experiments were run, and *what* was found, so that every step can be
@@ -557,3 +577,373 @@ showing that the spacing of the cost values limits IF-QAOA here, and not a metho
 can be compiled into a circuit for large instances. A pointwise monotone transform
 (e.g. $\log(F - F_{lb} + \varepsilon)$ with an analytic lower bound $F_{lb}$) could be
 computed per state and is the natural next candidate.
+
+
+---
+
+## 8. Gate-level implementation in PennyLane (P1, P2, G1, G2)
+
+### 8.1 Motivation and method
+
+`if_qaoa.py` simulates the one-hot subspace with a hand-written statevector
+code (`QAOASim`). Two questions remained: (a) is that simulator correct, checked
+by an independent framework, and (b) what does the circuit cost when it is
+written with real gates, in particular the hard-coded cost operator?
+`examples/if_qaoa_pennylane.py` builds the same algorithm on all $N = nkT$ qubits:
+
+| Part | Gates |
+|---|---|
+| start state | per block: X, then a cascade CRY($2\arccos\sqrt{1/(k-i)}$) + CNOT → W state |
+| cost layer | $e^{-i\gamma H_{IF}}$ as MultiRZ gates of the Pauli-Z expansion of $H_{IF}$ (below) |
+| mixer | per block $e^{-i\beta\sum_{ring}(XX+YY)/2}$: exact (QubitUnitary) or $r$ Trotter steps of IsingXY($-2\beta/r$) |
+
+**Cost layer from the hard-coded diagonal.** A diagonal operator is a sum of
+Pauli-Z strings, $H = c_0 + \sum_S c_S Z_S$, and $e^{-i\gamma H}$ is a product of
+commuting MultiRZ($2\gamma c_S$) gates. On all $2^N$ bit strings this needs up to
+$2^N$ terms (Walsh–Hadamard transform). The one-hot ansatz never leaves the one-hot
+subspace, so the diagonal only has to be right there. Writing
+$h(l) = \sum_{l'} h(l')\prod_j x_{j,l'_j}$ with level indicators $x_{j,l} = (1-Z_{j,l})/2$,
+every site contributes either $1/2$ or $-Z_{j,q}/2$ for one level $q$, so at most
+$(k+1)^{nT}$ strings occur (function `onehot_z_terms`). For `small.json`: 194 instead of
+4 095 terms. Checked numerically: exact on every one-hot string (instances 2×2×3, 2×3×3,
+3×2×2). PennyLane's `DiagonalQubitUnitary` is not used for this, because PennyLane turns it
+into a dense $2^N\times 2^N$ matrix (out of memory at 18 qubits).
+
+Further checks: W state = uniform over the $k$ one-hot states; exact mixer = ring adjacency
+of `QAOASim`; Trotter mixer never leaves the one-hot subspace (leakage < $10^{-15}$); fidelity
+to the exact mixer at $\beta=0.7$, $k=3$: 0.880 (1 step), 0.993 (4), 0.9996 (16); for $k=2$
+exact already with 1 step (a single term).
+
+### 8.2 Runs
+
+```bash
+cd examples
+python if_qaoa_pennylane.py legacy/instances/small.json --check --p 5 --output ../docs/results/if_qaoa/P1_small_pennylane_check.json
+python if_qaoa_pennylane.py legacy/instances/small.json --p 5 --mixer trotter --trotter-steps 1 --device lightning.qubit --output ../docs/results/if_qaoa/P2_small_pennylane_trotter1.json
+python if_qaoa_pennylane.py legacy/instances/small.json --p 5 --mixer trotter --trotter-steps 4 --device lightning.qubit --output ../docs/results/if_qaoa/P2_small_pennylane_trotter4.json
+python if_qaoa_pennylane.py legacy/instances/small.json --mixer trotter --decompose --resources-only --p 5 --output ../docs/results/if_qaoa/G1_small_gatecount.json
+python if_qaoa_pennylane.py legacy/instances/simbench_seed7_T2.json --mixer trotter --decompose --resources-only --p 3 --output ../docs/results/if_qaoa/G2_simbench7_gatecount.json
+```
+
+P1 takes the optimal angles of the numpy optimiser (same seed and settings as E1) and
+evaluates the PennyLane circuit (exact mixer) at them. P2 optimises directly on the
+PennyLane circuit with the Trotter mixer (the circuit a device would run), with the same
+layer-wise procedure (`optimise`). G1/G2 count gates after decomposition into CNOT and
+single-qubit rotations (`qml.transforms.decompose`, gate set {CNOT, RX, RY, RZ, X, H,
+PhaseShift}); no circuit optimisation pass.
+
+### 8.3 Results
+
+**P1.** Largest absolute difference between PennyLane and `QAOASim` over all three weight
+cases, all depths $p=0..5$ and the metrics ⟨H⟩, P(feasible), P(optimum), ratio:
+$7.4\times10^{-15}$ (`default.qubit`); the same on `lightning.qubit`.
+
+**P2** (p = 5, `lightning.qubit`, ≈ 460 s and ≈ 17 000 circuit evaluations per case):
+
+| | ⟨H⟩ cost / overload / switching | P(optimum) cost / overload / switching |
+|---|---|---|
+| E1 (exact mixer, numpy) | −0.933 / −0.945 / −0.945 | 0.038 / 0.192 / 0.192 |
+| Trotter, 1 step | −0.935 / −0.925 / −0.931 | 0.0003 / 0.132 / 0.142 |
+| Trotter, 4 steps | −0.935 / −0.937 / −0.935 | 0.104 / 0.238 / 0.107 |
+
+P(feasible) is 0.992–0.999 in all P2 runs.
+
+**G1/G2** (one-hot ansatz, Trotter mixer with 1 step):
+
+| Instance | qubits | cost terms per layer | CNOT per layer | CNOT at p = 3 | depth at p = 3 |
+|---|---|---|---|---|---|
+| `small.json` (n=2, k=3, T=2) | 12 | 194 (max weight 4) | 772 | 2 340 | 2 552 |
+| `simbench_seed7_T2.json` (n=3, k=5, T=2) | 30 | 13 822 | 96 880 | 290 712 | 320 836 |
+
+The start state adds 24 (small) and 72 (SimBench) CNOT. For comparison, the GM-QAOA branch
+reported ≈ 42 189 CNOT (depth 81 609) for `small.json` at p = 3 with generic preparation of
+the feasible start state (other compiler, so only the order of magnitude is comparable).
+
+### 8.4 Findings
+
+**F10 – The hand-written simulator is confirmed, and IF-QAOA can be written with
+standard gates.** PennyLane reproduces all results of E1 to machine precision. The
+hard-coded cost operator becomes $(k+1)^{nT}$ MultiRZ terms at most; for `small.json` the
+whole circuit needs about 18× fewer CNOT than the GM-QAOA circuit, because no feasible
+start state has to be prepared. But the term count grows exponentially with $nT$ (30 qubits:
+≈ 97 000 CNOT per layer). This is the gate-level price of hard-coding an *arbitrary*
+diagonal; a scalable circuit needs the cost and indicator computed by arithmetic
+(adders, comparators), which is still open (§5.6, item 3).
+
+**F11 – ⟨H⟩ does not control P(optimum).** All P2 runs reach almost the same ⟨H⟩
+(−0.925 … −0.945) but P(optimum) between 0.0003 and 0.24, depending on the mixer and
+on which of many near-equivalent angle sets the optimiser finds. The cost-priority case
+with 1 Trotter step is not a Trotter failure: with 4 steps the same case is better than
+with the exact mixer. This strengthens F5: as long as the near-optimal schedules have
+almost the same $h$, minimising ⟨H⟩ leaves P(optimum) to chance.
+
+## 9. Many instances (B1, B2)
+
+### 9.1 Method
+
+`examples/if_qaoa_batch.py make` builds SimBench instances with `from_simbench`
+for seeds 1–30 and stores them as JSON in `examples/instances/` (inputs are versioned, so
+later runs use exactly the same data). The SimBench power flow is cached per grid inside
+one process; a check showed that the cached call returns exactly the same instance as the
+uncached code (seed 7, n=3, k=5). Note: the 30 seeds select only 8 different lines (the
+seed picks a line among 8 switchable ones); the instances are nevertheless all different
+(different random costs). The stored file `simbench_seed7_T2.json` of E4 was built with an
+older pipeline and is not reproduced exactly by the current `from_simbench` (with or
+without cache), so E4 and the new instance sets are not mixed.
+
+```bash
+cd examples
+python if_qaoa_batch.py make --seeds 1-30 --gens 2 --states 3 --T 2 --out instances/simbench_g2_k3_T2
+python if_qaoa_batch.py make --seeds 1-30 --gens 2 --states 3 --T 3 --out instances/simbench_g2_k3_T3
+python if_qaoa_batch.py run instances/simbench_g2_k3_T2/seed{1..30}.json --ansatz onehot --norm none rank --p 5 --jobs 2 --out ../docs/results/if_qaoa/B1_simbench_g2k3T2.jsonl
+python if_qaoa_batch.py run instances/simbench_g2_k3_T3/seed{1..30}.json --ansatz onehot --norm none rank --p 4 --jobs 4 --out ../docs/results/if_qaoa/B2_simbench_g2k3T3.jsonl
+python if_qaoa_batch.py summary ../docs/results/if_qaoa/B1_simbench_g2k3T2.jsonl --csv ../docs/results/if_qaoa/B1_simbench_g2k3T2_summary.csv
+```
+
+Every instance is run with the three weight cases of `small.json`, seed 0, 5 random
+restarts per depth, 1 000 shots. Parallel processes are single-threaded (see §5.1). B2 was
+interrupted by a container restart after 145 of 180 runs and resumed; the runner skips
+finished lines, and every line is an independent run with its own seed, so the result does
+not depend on the interruption. Reported: median over the 30 instances and the
+interquartile range (q25–q75). "Gain" is P(optimum) at depth p divided by P(optimum) at
+p = 0, i.e. of the uniform one-hot state (= random guessing).
+
+### 9.2 Results
+
+B1: n=2, k=3, T=2 (12 qubits, 81 schedules, 49 feasible), p = 5:
+
+| norm | case | P(feasible) | P(optimum) median [q25, q75] | gain | best of 1000 = optimum |
+|---|---|---|---|---|---|
+| none | cost | 0.997 | 0.100 [0.030, 0.137] | 8.1 | 30/30 |
+| none | overload | 0.997 | 0.100 [0.049, 0.137] | 8.1 | 30/30 |
+| none | switching | 0.997 | 0.111 [0.028, 0.137] | 9.0 | 30/30 |
+| rank | cost | 0.994 | 0.129 [0.113, 0.249] | 10.4 | 30/30 |
+| rank | overload | 0.994 | 0.126 [0.084, 0.249] | 10.2 | 30/30 |
+| rank | switching | 0.994 | 0.168 [0.082, 0.247] | 13.6 | 30/30 |
+
+B2: n=2, k=3, T=3 (18 qubits, 729 schedules), p = 4:
+
+| norm | case | P(feasible) | P(optimum) median [q25, q75] | gain | best of 1000 = optimum |
+|---|---|---|---|---|---|
+| none | cost | 0.980 | 0.0097 [0.0061, 0.024] | 7.0 | 30/30 |
+| none | overload | 0.980 | 0.0089 [0.0062, 0.025] | 6.5 | 30/30 |
+| none | switching | 0.980 | 0.0134 [0.0071, 0.027] | 9.7 | 30/30 |
+| rank | cost | 0.977 | 0.0170 [0.011, 0.036] | 12.4 | 30/30 |
+| rank | overload | 0.978 | 0.0186 [0.0099, 0.036] | 13.6 | 30/30 |
+| rank | switching | 0.977 | 0.0238 [0.015, 0.040] | 17.4 | 30/30 |
+
+At p = 0 (uniform guessing) P(feasible) is 0.605 (B1) and 0.396 (B2), and the best of
+1 000 samples is the optimum on 25 of 30 B2 instances.
+
+### 9.3 Finding
+
+**F12 – The small-instance findings hold on 60 SimBench instances.** P(feasible) ≈ 1
+(F1), the optimum is always among 1 000 samples, and the gain over random guessing is
+6.5–10× with raw costs. P(optimum) itself falls with the number of schedules
+(≈ 0.10 at 81, ≈ 0.01 at 729). The rank transform helps on all sizes (median ×1.3–1.7
+on B1, ×1.7–2.0 on B2) and mainly lifts the weak instances (B1 cost case: q25 from 0.03
+to 0.11), with only a small loss in P(feasible) (F8).
+
+## 10. Penalty-weight tuning (W1)
+
+### 10.1 Method
+
+Question: can smaller penalty weights $\lambda_O, \lambda_D$ spread the $h$ values and raise
+P(optimum) *without changing the problem*? $\mu_C, \mu_W$ define the objective and stay fixed;
+$\lambda_O, \lambda_D$ are multiplied by factors $a_O \in \{1, 0.3, 0.1\}$,
+$a_D \in \{1, 0.9, 0.8, 0.7, 0.5, 0.3, 0.1, 0.01, 0.001\}$ ($\lambda_O = 0$ stays 0).
+A grid point is *valid* on an instance if the set of optimal schedules is unchanged.
+
+To avoid tuning on the evaluation data, the B1 instances are split: seeds 1–15 train,
+16–30 test. Per weight case, the grid point with the highest median P(optimum) among those
+valid on *all* train instances is chosen and then evaluated on the test instances.
+In addition, for every instance the exact interval of $\lambda_D$ on which its optimum stays
+the same is computed by brute force ($G(s) + \lambda D(s) \ge G(s^*) + \lambda D(s^*)$ for
+all feasible $s$), and an *oracle* reference uses $\lambda_D$ = 1.1 × the instance's own
+lower bound (needs the optimum, so it is not a usable method). QAOA: p = 3, 3 random restarts.
+
+```bash
+cd examples
+python if_qaoa_weights.py instances/simbench_g2_k3_T2/seed{1..30}.json --train 15 --p 3 \
+  --factors-o 1 0.3 0.1 --factors-d 1 0.9 0.8 0.7 0.5 0.3 0.1 0.01 0.001 --jobs 4 \
+  --out ../docs/results/if_qaoa/W1_weights_simbench_g2k3T2.json
+```
+
+### 10.2 Results
+
+Interval of $\lambda_D$ that keeps the optimum (base $\lambda_D = 100$), over the 30 instances:
+lower bound median 0.16–0.17, maximum 58–77; upper bound minimum 103–107 (on some instances
+already $\lambda_D \approx 103$ would change the optimum). On `small.json`: lower bound 0.3
+(cost, overload) and 1.3 (switching).
+
+Test instances (p = 3, median P(optimum)):
+
+| case | base weights | chosen on train | optimum unchanged on test | oracle $\lambda_D$ | rank transform |
+|---|---|---|---|---|---|
+| cost | 0.083 | 0.069 ($a_D$ = 0.1) | 93 % | 0.080 | 0.143 |
+| overload | 0.083 | 0.069 ($a_D$ = 0.1) | 93 % | 0.080 | 0.143 |
+| switching | 0.083 | 0.083 ($a_D$ = 0.1) | 87 % | 0.082 | 0.143 |
+
+Paired per-instance gain chosen / base on the test set: median 1.00 in all three cases;
+oracle: 0.98, 0.98, 1.00. On `small.json` alone (scratch run, not stored) the oracle gave
+×1.03–1.18.
+
+### 10.3 Finding
+
+**F13 – Lowering the penalty weights does not help and can change the problem.** Even the
+oracle, which knows each instance's optimum, gains nothing. A weight chosen on train
+instances changes the optimum on 7–13 % of the test instances, because the admissible range
+of $\lambda_D$ differs by three orders of magnitude between instances. The near-degeneracy
+(F4/F5) is not caused by an unlucky penalty weight that could be tuned away; a transform of
+the objective (rank, log) works where weights do not. The three weight cases give almost
+the same numbers here because $D$ (up to ~$10^5$ MW²) dominates $O$ and $W$ on these instances.
+
+## 11. CVaR objective and log transform (E1c, E1l, E1m, B3–B5)
+
+### 11.1 Method
+
+Two scalable candidates against the near-degeneracy (§5.6 item 1, §7.4):
+
+* **CVaR** (`--objective cvar --alpha 0.1`): the angles minimise
+  $\mathrm{CVaR}_\alpha = $ mean of $h$ over the best $\alpha$ fraction of the measurement
+  distribution instead of ⟨H⟩ (Barkoutsos et al., *Quantum* 4, 256 (2020)). Probability on
+  the very best schedules is rewarded, the rest is ignored. On hardware it only needs the
+  measured shots sorted by cost. $\alpha = 1$ gives ⟨H⟩ (checked: identical to $10^{-12}$).
+  The reported "energy" is always ⟨H⟩; the CVaR value is stored separately.
+* **Log transform** (`--norm log0`): $F \to \log(F - F_{lb} + \varepsilon)$ with the
+  analytic bound $F_{lb} = 0$ (all terms and weights are ≥ 0), then the usual IF shift and
+  scaling. Monotone, so the optimum is unchanged (checked for all weight cases); computable
+  per schedule, so it could be compiled. $\varepsilon = 10^{-6}(F_{ub} - F_{lb})$, chosen
+  once, below the relative gaps of ~$10^{-4}$ seen in E1/E4 (not tuned).
+* **Oracle reference** (`--norm logmin`): the same with $F_{lb} = F_{\min}$, the true optimum
+  value (unknown in practice). Shows how much a tighter lower bound would add. With
+  $F_{lb}=F_{\min}$ the result depends on $\varepsilon$, which was not varied.
+
+Effect on the $h$ scale of `small.json`: gap optimum → next value $1.5\times10^{-4}$ (raw)
+→ 0.014–0.033 (log0) → 0.37 (logmin); schedules with $h < -0.99$: 4 → 1.
+
+```bash
+cd examples
+python if_qaoa.py legacy/instances/small.json --p 5 --objective cvar --alpha 0.1 --output ../docs/results/if_qaoa/E1c_small_onehot_cvar.json
+python if_qaoa.py legacy/instances/small.json --p 5 --norm log0 --output ../docs/results/if_qaoa/E1l_small_onehot_log0.json
+python if_qaoa.py legacy/instances/small.json --p 5 --norm logmin --output ../docs/results/if_qaoa/E1m_small_onehot_logmin.json
+python if_qaoa_batch.py run instances/simbench_g2_k3_T2/seed{1..30}.json --norm none --objective cvar --alpha 0.1 --p 5 --jobs 4 --out ../docs/results/if_qaoa/B3_cvar_g2k3T2.jsonl
+python if_qaoa_batch.py run instances/simbench_g2_k3_T2/seed{1..30}.json --norm log0 --p 5 --jobs 4 --out ../docs/results/if_qaoa/B4_log0_g2k3T2.jsonl
+python if_qaoa_batch.py run instances/simbench_g2_k3_T2/seed{1..30}.json --norm logmin --p 5 --jobs 4 --out ../docs/results/if_qaoa/B5_logmin_g2k3T2.jsonl
+python if_qaoa_batch.py summary ../docs/results/if_qaoa/B1_simbench_g2k3T2.jsonl ../docs/results/if_qaoa/B3_cvar_g2k3T2.jsonl ../docs/results/if_qaoa/B4_log0_g2k3T2.jsonl ../docs/results/if_qaoa/B5_logmin_g2k3T2.jsonl --csv ../docs/results/if_qaoa/B1-B5_g2k3T2_summary.csv
+```
+
+Same settings as E1 and B1 (p = 5, seed 0, 5 restarts), so every number is directly
+comparable with E1/E1r and B1.
+
+### 11.2 Results
+
+`small.json`, p = 5, P(optimum) / P(feasible):
+
+| variant | cost | overload | switching |
+|---|---|---|---|
+| E1 raw | 0.038 / 0.997 | 0.192 / 0.998 | 0.192 / 0.998 |
+| E1r rank (not scalable) | 0.153 / 0.995 | 0.352 / 0.996 | 0.298 / 0.987 |
+| E1c CVaR α = 0.1 | 0.101 / 0.756 | 0.158 / 0.785 | 0.128 / 0.907 |
+| **E1l log, $F_{lb}=0$** | **0.195 / 0.998** | **0.319 / 0.997** | **0.337 / 0.998** |
+| E1m log, $F_{lb}=F_{\min}$ (oracle) | 0.199 / 0.994 | 0.521 / 0.904 | 0.701 / 0.898 |
+
+30 SimBench instances (B1 set), p = 5, median P(optimum) [q25, q75] and median P(feasible):
+
+| variant | cost | overload | switching | P(feasible) |
+|---|---|---|---|---|
+| B1 raw | 0.100 [0.030, 0.137] | 0.100 [0.049, 0.137] | 0.111 [0.028, 0.137] | 0.997 |
+| B1 rank | 0.129 [0.113, 0.249] | 0.126 [0.084, 0.249] | 0.168 [0.082, 0.247] | 0.994 |
+| B3 CVaR α = 0.1 | 0.108 [0.103, 0.117] | 0.109 [0.106, 0.125] | 0.108 [0.103, 0.115] | 0.85–0.89 |
+| **B4 log, $F_{lb}=0$** | **0.183 [0.141, 0.300]** | **0.183 [0.155, 0.300]** | **0.184 [0.155, 0.300]** | **0.990** |
+| B5 log, $F_{lb}=F_{\min}$ | 0.582 [0.384, 0.716] | 0.699 [0.386, 0.716] | 0.459 [0.380, 0.712] | 0.95 |
+
+Paired comparison per (instance, weight case), 90 pairs:
+
+| variant | median P(opt) / raw | share of pairs better than raw | median P(opt) / rank |
+|---|---|---|---|
+| B3 CVaR | 1.00 | 46 % | 0.63 |
+| B4 log0 | 2.19 | 99 % | 1.00 |
+| B5 logmin | 5.68 | 100 % | 3.18 |
+
+In all variants the best of 1 000 samples is the optimum on 30/30 instances.
+
+### 11.3 Findings
+
+**F14 – The pointwise log transform is the first scalable fix that works.** With only the
+trivial bound $F_{lb} = 0$ it doubles P(optimum) (median ×2.2, better on 89 of 90 pairs),
+matches the rank transform, and keeps P(feasible) at 0.99. Unlike the rank, it needs no
+enumeration: $\log F(z)$ can be computed for each schedule on its own, so it is the variant
+that could in principle be built into a cost circuit. The oracle bound $F_{lb} = F_{\min}$
+gives another ×2.6 on top (B5), at the cost of P(feasible) ≈ 0.95 (same trade-off as F8):
+the better the lower bound, the larger the gain. Cheap lower bounds (e.g. from an LP
+relaxation) are therefore worth studying.
+
+**F15 – CVaR (α = 0.1) does not help here.** On `small.json` it helps only the cost case
+(0.038 → 0.101) and is worse in the other two; on SimBench the median gain is 1.00 (better on
+46 % of the pairs). P(optimum) becomes very uniform (IQR 0.10–0.12), and P(feasible) drops to
+0.76–0.91, because only the best 10 % of the distribution enter the objective and the rest,
+including infeasible schedules, is no longer penalised. The near-degeneracy is a property of
+the cost values; changing the objective of the angle optimiser does not remove it. Other
+values of α were not tested.
+
+### 11.4 Updated next steps
+
+1. Lower bound $F_{lb}$ for the log transform that is computable without enumeration
+   (analytic or LP relaxation), and a circuit for $\log F$ (or a piecewise approximation).
+2. Arithmetic circuits for cost and indicator instead of hard-coding (F10).
+3. Penalty baseline and GM-QAOA on the same 30 + 30 instances and metrics.
+
+## 12. Runtime over problem size (R1)
+
+### 12.1 Method
+
+`examples/if_qaoa_benchmark.py` times, for random but valid instances of size
+$n \times T \times k$ (seed 0; runtimes depend only on the size):
+the brute-force construction of the IF diagonal (hard-coding, `build_if_diagonal`),
+one QAOA energy evaluation at p = 3 with the one-hot subspace simulator (`QAOASim`, numpy),
+the Pauli-Z expansion of the diagonal for the circuit (`onehot_z_terms`), and one
+evaluation of the PennyLane circuit (exact mixer, MultiRZ cost layer) on `default.qubit` and
+`lightning.qubit` for $N \le 20$ qubits. Median of 5 repetitions after one warm-up, run alone
+on the machine (4-core x86_64 cloud container, Linux, single-threaded BLAS). `--cupy` was
+requested, but no GPU/cupy is available here, so the GPU column is empty.
+
+```bash
+cd examples
+OMP_NUM_THREADS=1 python if_qaoa_benchmark.py --sizes 2x2x3 2x3x3 3x2x3 2x2x5 2x4x3 3x3x3 3x2x5 2x5x3 3x4x3 \
+  --devices default.qubit lightning.qubit --max-qubits 20 --max-dim 600000 --repeats 5 --cupy \
+  --out ../docs/results/if_qaoa/R1_runtime.json
+```
+
+(A first R1 run had all PennyLane timings missing because the benchmark did not pass the
+one-hot diagonal to the gate-level cost layer; it was deleted, the script fixed in `d0a43d9`
+and the run repeated.)
+
+### 12.2 Results
+
+| n×T×k | qubits | schedules $k^{nT}$ | feasible | brute force [s] | numpy eval [s] | cost terms | default.qubit eval [s] | lightning.qubit eval [s] |
+|---|---|---|---|---|---|---|---|---|
+| 2×2×3 | 12 | 81 | 49 | 0.0007 | 0.00015 | 194 | 0.086 | 0.015 |
+| 2×3×3 | 18 | 729 | 289 | 0.0079 | 0.00039 | 2 498 | 20.5 | 3.33 |
+| 3×2×3 | 18 | 729 | 343 | 0.0063 | 0.00034 | 2 742 | 23.3 | 3.60 |
+| 2×2×5 | 20 | 625 | 169 | 0.0049 | 0.00027 | 574 | 14.9 | 3.53 |
+| 2×4×3 | 24 | 6 561 | 1 681 | 0.071 | 0.0011 | – | – | – |
+| 3×3×3 | 27 | 19 683 | 4 913 | 0.21 | 0.0033 | – | – | – |
+| 3×2×5 | 30 | 15 625 | 2 197 | 0.14 | 0.0021 | – | – | – |
+| 2×5×3 | 30 | 59 049 | 9 801 | 0.77 | 0.014 | – | – | – |
+| 3×4×3 | 36 | 531 441 | 68 921 | 7.7 | 0.12 | – | – | – |
+
+The Pauli expansion takes ≤ 5 ms in all measured cases.
+
+### 12.3 Finding
+
+**F16 – Simulation cost is dominated by the state dimension; the one-hot subspace is
+what makes the study feasible.** Brute force costs ≈ 14 µs per schedule and grows like
+$k^{nT}$ (7.7 s for 531 441 schedules); it is not the bottleneck at these sizes, but it is
+exponential. One evaluation in the one-hot subspace is $10^4$ times faster than the
+gate-level PennyLane circuit at 18 qubits (0.0004 s vs 3.3 s on `lightning.qubit`), because
+PennyLane simulates all $2^N$ amplitudes and thousands of MultiRZ gates. PennyLane is therefore
+used for verification (P1) and gate counts (G1/G2), and the subspace simulator for the
+statistics. A full optimisation needs ≈ $2\cdot10^4$ evaluations, i.e. ≈ 40 min at 36 qubits
+(531 441 schedules) on one CPU core; that is where a GPU (`--backend cupy`) would pay off.
+GPU timings are not measured in this study.
