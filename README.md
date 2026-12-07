@@ -152,6 +152,22 @@ python if_qaoa_benchmark.py --sizes 2x2x3 2x3x3 3x2x5 --devices default.qubit li
 python if_qaoa_benchmark.py --sizes 3x2x5 2x5x3 --cupy --devices lightning.gpu --out R1_gpu.json   # CUDA GPU
 ```
 
+### `gm_qaoa.py`, `gm_state_prep.py` – GM-QAOA (Grover mixer)
+
+The state never leaves the feasible set: initial state |F⟩ = uniform superposition of all feasible
+schedules, Grover mixer exp(-iβ|F⟩⟨F|), same cost diagonal and metrics as `if_qaoa.py`.
+`gm_qaoa.py` simulates on the feasible set only; `gm_state_prep.py` builds the PennyLane circuit
+(path-counting state preparation, cost layer as local Pauli-Z terms without indicator, Grover mixer),
+checks it against `gm_qaoa.py` and counts gates.
+
+```bash
+python gm_qaoa.py legacy/instances/small.json --p 5 --check-fair
+python gm_state_prep.py --check
+python gm_state_prep.py --layer benchmarks/n3_k3_T2/seed_001.json
+```
+
+Options, method, results and findings: [docs/gm-qaoa.md](docs/gm-qaoa.md).
+
 ### `make_benchmarks.py` – small benchmark instances
 
 ```bash
