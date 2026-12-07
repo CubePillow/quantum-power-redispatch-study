@@ -2,7 +2,10 @@
 from dataclasses import dataclass
 from math import isfinite
 
-
+# SimBench net + power-flow result per grid; the power flow is the slow part
+# of from_simbench and does not depend on the seed. Deep copies are handed
+# out so that later steps cannot change the cached objects.
+_SIMBENCH_CACHE = {}
 
 
 @dataclass
@@ -56,6 +59,7 @@ class RedispatchInstance:
         is monitored, the rest is fixed -> RedispatchModel (levels, costs,
         tau, M). `seed` picks the line among all candidates and the costs.
         """
+        import copy
         import random
         import sys
         from pathlib import Path
@@ -78,10 +82,13 @@ class RedispatchInstance:
             raise ValueError('states must be an integer >= 3 (off + min + max)')
         if seed is None:
             seed = random.SystemRandom().randrange(2**32)
-        net = sb.get_simbench_net(grid)
-        add_line_capacity_to_net(net)
-        all_res = run_and_record_profiles(net, 0)
-        S = np.load(root / 'experiments/data/sensitivity/S.npy').astype('float32')
+        if grid not in _SIMBENCH_CACHE:
+            net = sb.get_simbench_net(grid)
+            add_line_capacity_to_net(net)
+            all_res = run_and_record_profiles(net, 0)
+            S = np.load(root / 'experiments/data/sensitivity/S.npy').astype('float32')
+            _SIMBENCH_CACHE[grid] = (net, all_res, S)
+        net, all_res, S = copy.deepcopy(_SIMBENCH_CACHE[grid])
         sim_res = get_even_first_T_time_points(all_res, len(time_steps), 2)
         Rd = create_line_aware_subset(sim_res, S, k=states, n_lines=None,
                                       n_gen=gens, seed=seed % 2**32,

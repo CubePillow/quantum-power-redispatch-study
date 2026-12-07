@@ -1,0 +1,14 @@
+# IF-QAOA scripts (examples/if_qaoa*.py); versions used for docs/results/if_qaoa
+# install: pip install -r examples/requirements-if-qaoa.txt
+numpy==2.4.6
+scipy==1.18.1
+pennylane==0.45.1            # if_qaoa_pennylane.py, if_qaoa_benchmark.py
+pennylane-lightning==0.45.0  # device lightning.qubit
+# only for building new SimBench instances (if_qaoa_batch.py make, --simbench):
+simbench==1.6.3
+pandapower==3.5.6
+numba==0.68.1
+dimod==0.12.24
+# GPU (CUDA machine only, not used for the results in this repository):
+#   cupy-cuda12x              -> --backend cupy (if_qaoa.py, if_qaoa_batch.py)
+#   pennylane-lightning-gpu   -> --device lightning.gpu (if_qaoa_pennylane.py)

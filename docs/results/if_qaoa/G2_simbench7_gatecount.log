@@ -1,0 +1,8 @@
+3 generators, 2 time steps, 5 states -> 30 qubits; ansatz=onehot, mixer=trotter (1 Trotter steps), device=default.qubit
+
+Illustrative fixed weights; weights (C,W,O,D)=[1, 0, 100, 100]; circuit at p=3: {'num_gates': 41610, 'depth': 41142, 'gate_types': {'PauliX': 6, 'CRY': 24, 'CNOT': 24, 'MultiRZ': 41466, 'IsingXY': 90}, 'decomposed': {'num_gates': 333132, 'depth': 320836, 'gate_types': {'PauliX': 6, 'RY': 498, 'CNOT': 290712, 'RZ': 41466, 'Hadamard': 180, 'PhaseShift': 180, 'RX': 90}}, 'cost_terms_per_layer': 13822, 'max_term_weight': 6, 'cost_cnots_per_layer': 96760}
+  p=1: 13906 gates; decomposed: 96952 CNOT, 111128 gates, depth 106952
+  p=2: 27758 gates; decomposed: 193832 CNOT, 222130 gates, depth 213894
+  p=3: 41610 gates; decomposed: 290712 CNOT, 333132 gates, depth 320836
+
+Saved: ../docs/results/if_qaoa/G2_simbench7_gatecount.json

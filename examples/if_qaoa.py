@@ -171,18 +171,26 @@ def ring_xy_generator(k):
 
 
 class QAOASim:
-    def __init__(self, h, local_dim, n_sites, mixer_generator):
-        self.h = h
+    """Statevector simulator for p-layer QAOA on m sites of local dimension d.
+
+    xp is the array module: numpy (CPU, default) or cupy (CUDA GPU). The
+    small d x d mixer unitary is computed on the CPU and copied over; the
+    state, the diagonal and all products stay on the device."""
+
+    def __init__(self, h, local_dim, n_sites, mixer_generator, xp=np):
+        self.xp = xp
+        self.h = xp.asarray(h)
         self.d = local_dim
         self.m = n_sites
         self.B = mixer_generator
-        self.psi0 = np.full(local_dim**n_sites, local_dim ** (-n_sites / 2), dtype=complex)
+        self.psi0 = xp.full(local_dim**n_sites, local_dim ** (-n_sites / 2), dtype=complex)
 
     def _mix(self, psi, beta):
-        U = expm(-1j * beta * self.B)
+        xp = self.xp
+        U = xp.asarray(expm(-1j * beta * self.B))
         psi = psi.reshape((self.d,) * self.m)
         for ax in range(self.m):   # same U on every site (blocks commute)
-            psi = np.moveaxis(np.tensordot(U, psi, axes=([1], [ax])), 0, ax)
+            psi = xp.moveaxis(xp.tensordot(U, psi, axes=([1], [ax])), 0, ax)
         return psi.reshape(-1)
 
     def state(self, angles):
@@ -190,12 +198,17 @@ class QAOASim:
         gammas, betas = angles[:p], angles[p:]
         psi = self.psi0.copy()
         for g, b in zip(gammas, betas):
-            psi = psi * np.exp(-1j * g * self.h)   # IF cost operator
-            psi = self._mix(psi, b)
+            psi = psi * self.xp.exp(-1j * float(g) * self.h)   # IF cost operator
+            psi = self._mix(psi, float(b))
         return psi
 
+    def probs(self, angles):
+        """|psi|^2 as a numpy array on the CPU."""
+        pr = self.xp.abs(self.state(angles)) ** 2
+        return pr.get() if hasattr(pr, 'get') else pr
+
     def energy(self, angles):
-        return float(np.real(np.abs(self.state(angles)) ** 2 @ self.h))
+        return float(self.xp.real(self.xp.abs(self.state(angles)) ** 2 @ self.h))
 
 
 def optimise(sim, p_max, restarts, rng):
@@ -223,7 +236,7 @@ def optimise(sim, p_max, restarts, rng):
 # --------------------------------------------------------------------------
 # Evaluation
 # --------------------------------------------------------------------------
-def report(p, energy, probs_sched, p_outside, d: IFDiagonal, rng, shots):
+def report(p, energy, probs_sched, p_outside, d: IFDiagonal, rng, shots, verbose=True):
     """Metrics of one QAOA state; printed and returned as a dict.
 
     energy     <H_IF> = sum_z P(z) h(z), the quantity the optimiser minimises
@@ -254,11 +267,90 @@ def report(p, energy, probs_sched, p_outside, d: IFDiagonal, rng, shots):
         best_txt = f'{tuple(row["best_sample"])} F={d.F[best]:g} (rank {rank})'
     else:
         best_txt = 'no feasible sample'
-    print(f'  p={p}: <H>={energy:.4f}  P(feasible)={p_feas:.3f}  P(optimum)={p_opt:.4f}  '
-          f'E[F|feasible]={exp_F:.4g}  ratio={ratio:.3f}  '
-          + (f'P(outside one-hot)={p_outside:.3f}  ' if p_outside else '')
-          + f'best of {shots} shots: {best_txt}')
+    if verbose:
+        print(f'  p={p}: <H>={energy:.4f}  P(feasible)={p_feas:.3f}  P(optimum)={p_opt:.4f}  '
+              f'E[F|feasible]={exp_F:.4g}  ratio={ratio:.3f}  '
+              + (f'P(outside one-hot)={p_outside:.3f}  ' if p_outside else '')
+              + f'best of {shots} shots: {best_txt}')
     return row
+
+
+def optimum_mask(d: IFDiagonal):
+    return d.feasible & np.isclose(d.F, d.F_min, rtol=1e-9, atol=1e-9)
+
+
+def run_case(inst, weights, *, ansatz='onehot', hard_lines=False, norm='none', p=3,
+             restarts=5, shots=1000, rng=None, xp=np, verbose=True, name='case'):
+    """Build the IF diagonal for one weight vector, optimise QAOA for
+    p = 1..p and return a dict with all diagnostics and per-depth metrics.
+    Shared by if_qaoa.py, if_qaoa_batch.py and if_qaoa_weights.py."""
+    rng = np.random.default_rng(0) if rng is None else rng
+    say = print if verbose else (lambda *a, **k: None)
+    m, k = inst.n * inst.T, inst.k
+    N = m * k
+    say(f'\n{name}; weights (C,W,O,D)={list(weights)}'
+        + ('; line limits hard' if hard_lines else '')
+        + {'none': '', 'terms': '; terms normalised', 'rank': '; rank transform'}[norm])
+    d = build_if_diagonal(inst, weights, hard_lines=hard_lines, norm=norm)
+    if norm == 'terms':
+        say('  term ranges over feasible set (C,W,O,D): lo='
+            f'{np.round(d.term_lo, 4).tolist()} hi={np.round(d.term_hi, 4).tolist()}')
+    n_feas = int(d.feasible.sum())
+    opt = np.flatnonzero(optimum_mask(d))
+    opt_states = [[int(v) for v in d.states[i]] for i in opt]
+    say(f'  indicator: {n_feas} of {len(d.F)} one-hot schedules feasible; '
+        f'optimum F={d.F_min:g} at {[tuple(s) for s in opt_states]}; F_ub={d.F_ub:g}; '
+        f'raw C,W,O,D of optimum: {d.terms[opt[0]].tolist()}')
+    near = int((d.feasible & (d.h < -0.99)).sum())
+    h_sorted = np.sort(d.h[d.feasible])
+    gap = float(h_sorted[np.searchsorted(h_sorted, h_sorted[0], side='right')] - h_sorted[0]) \
+        if (h_sorted > h_sorted[0]).any() else float('nan')
+    say(f'  h scale: {near} feasible schedules with h < -0.99; '
+        f'gap optimum -> next value {gap:.4g}')
+    same_as_raw = True
+    if norm != 'none':
+        raw = build_if_diagonal(inst, weights, hard_lines=hard_lines)
+        raw_opt = np.flatnonzero(optimum_mask(raw))
+        same_as_raw = set(opt.tolist()) == set(raw_opt.tolist())
+        say('  optimum is', 'the same as' if same_as_raw else 'DIFFERENT from',
+            'the optimum of the unnormalised objective')
+
+    if ansatz == 'onehot':
+        sim = QAOASim(d.h, k, m, ring_xy_generator(k), xp=xp)
+        to_sched = lambda pr: (pr, 0.0)  # noqa: E731
+    else:
+        h_full, sched_idx = full_space_diagonal(inst, d)
+        sim = QAOASim(h_full, 2, N, np.array([[0.0, 1.0], [1.0, 0.0]]), xp=xp)
+
+        def to_sched(pr):
+            valid = sched_idx >= 0
+            ps = np.bincount(sched_idx[valid], weights=pr[valid], minlength=len(d.F))
+            return ps, pr[~valid].sum()
+
+    ps, pin = to_sched(sim.probs(np.zeros(0)))
+    rows = [report(0, sim.energy(np.zeros(0)), ps, pin, d, rng, shots, verbose)]
+    for depth, fun, angles in optimise(sim, p, restarts, rng):
+        ps, pin = to_sched(sim.probs(angles))
+        row = report(depth, fun, ps, pin, d, rng, shots, verbose)
+        row.update(gammas=angles[:depth].tolist(), betas=angles[depth:].tolist())
+        rows.append(row)
+    return dict(name=name, weights=list(weights), hard_lines=hard_lines,
+                norm=norm, term_lo=d.term_lo.tolist(),
+                term_hi=d.term_hi.tolist(),
+                optimal_terms_raw=d.terms[opt].tolist(),
+                n_schedules=len(d.F), n_feasible=n_feas,
+                n_h_below_minus_099=near, h_gap_opt_next=gap,
+                F_min=float(d.F_min), F_ub=float(d.F_ub),
+                optimal_states=opt_states, optimum_same_as_raw=same_as_raw,
+                results=rows)
+
+
+def array_module(name):
+    """'numpy' (CPU) or 'cupy' (CUDA GPU, needs the cupy package)."""
+    if name == 'numpy':
+        return np
+    import cupy
+    return cupy
 
 
 def main():
@@ -283,8 +375,11 @@ def main():
     ap.add_argument('--shots', type=int, default=1000)
     ap.add_argument('--max-dim', type=int, default=2**20,
                     help='limit for the simulated state dimension')
+    ap.add_argument('--backend', choices=['numpy', 'cupy'], default='numpy',
+                    help='array backend of the simulator: numpy (CPU) or cupy (CUDA GPU)')
     ap.add_argument('--output', type=Path, help='save all results as JSON (no overwrite)')
     args = ap.parse_args()
+    xp = array_module(args.backend)
     if bool(args.input) == args.simbench:
         ap.error('Provide either a JSON path or --simbench')
     if args.output and args.output.exists():
@@ -318,60 +413,9 @@ def main():
                         'scipy': scipy.__version__},
            'instance': asdict(inst), 'n_qubits': N, 'sim_dimension': dim, 'cases': []}
     for name, weights in cases.items():
-        print(f'\n{name}; weights (C,W,O,D)={weights}'
-              + ('; line limits hard' if args.hard_lines else '')
-              + {'none': '', 'terms': '; terms normalised', 'rank': '; rank transform'}[args.norm])
-        d = build_if_diagonal(inst, weights, hard_lines=args.hard_lines, norm=args.norm)
-        if args.norm == 'terms':
-            print('  term ranges over feasible set (C,W,O,D): lo='
-                  f'{np.round(d.term_lo, 4).tolist()} hi={np.round(d.term_hi, 4).tolist()}')
-        n_feas = int(d.feasible.sum())
-        opt = np.flatnonzero(d.feasible & np.isclose(d.F, d.F_min))
-        opt_states = [[int(v) for v in d.states[i]] for i in opt]
-        print(f'  indicator: {n_feas} of {len(d.F)} one-hot schedules feasible; '
-              f'optimum F={d.F_min:g} at {[tuple(s) for s in opt_states]}; F_ub={d.F_ub:g}; '
-              f'raw C,W,O,D of optimum: {d.terms[opt[0]].tolist()}')
-        near = int((d.feasible & (d.h < -0.99)).sum())
-        h_sorted = np.sort(d.h[d.feasible])
-        gap = float(h_sorted[np.searchsorted(h_sorted, h_sorted[0], side='right')] - h_sorted[0]) \
-            if (h_sorted > h_sorted[0]).any() else float('nan')
-        print(f'  h scale: {near} feasible schedules with h < -0.99; '
-              f'gap optimum -> next value {gap:.4g}')
-        if args.norm != 'none':
-            raw = build_if_diagonal(inst, weights, hard_lines=args.hard_lines)
-            raw_opt = np.flatnonzero(raw.feasible & np.isclose(raw.F, raw.F_min))
-            same = set(opt.tolist()) == set(raw_opt.tolist())
-            print('  optimum is', 'the same as' if same else 'DIFFERENT from',
-                  'the optimum of the unnormalised objective')
-
-        if args.ansatz == 'onehot':
-            sim = QAOASim(d.h, k, m, ring_xy_generator(k))
-            to_sched = lambda psi: (np.abs(psi) ** 2, 0.0)  # noqa: E731
-        else:
-            h_full, sched_idx = full_space_diagonal(inst, d)
-            sim = QAOASim(h_full, 2, N, np.array([[0.0, 1.0], [1.0, 0.0]]))
-
-            def to_sched(psi):
-                pr = np.abs(psi) ** 2
-                valid = sched_idx >= 0
-                ps = np.bincount(sched_idx[valid], weights=pr[valid], minlength=len(d.F))
-                return ps, pr[~valid].sum()
-
-        ps, pin = to_sched(sim.psi0)
-        rows = [report(0, sim.energy(np.zeros(0)), ps, pin, d, rng, args.shots)]
-        for p, fun, angles in optimise(sim, args.p, args.restarts, rng):
-            ps, pin = to_sched(sim.state(angles))
-            row = report(p, fun, ps, pin, d, rng, args.shots)
-            row.update(gammas=angles[:p].tolist(), betas=angles[p:].tolist())
-            rows.append(row)
-        out['cases'].append(dict(name=name, weights=list(weights), hard_lines=args.hard_lines,
-                                 norm=args.norm, term_lo=d.term_lo.tolist(),
-                                 term_hi=d.term_hi.tolist(),
-                                 optimal_terms_raw=d.terms[opt].tolist(),
-                                 n_schedules=len(d.F), n_feasible=n_feas,
-                                 n_h_below_minus_099=near, h_gap_opt_next=gap,
-                                 F_min=float(d.F_min), F_ub=float(d.F_ub),
-                                 optimal_states=opt_states, results=rows))
+        out['cases'].append(run_case(
+            inst, weights, ansatz=args.ansatz, hard_lines=args.hard_lines, norm=args.norm,
+            p=args.p, restarts=args.restarts, shots=args.shots, rng=rng, xp=xp, name=name))
 
     if args.output:
         with args.output.open('x', encoding='utf-8') as stream:
