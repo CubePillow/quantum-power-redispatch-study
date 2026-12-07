@@ -1,0 +1,36 @@
+2 generators, 2 time steps, 3 states -> 12 qubits; ansatz=onehot, simulated dimension 81
+
+Cost priority; weights (C,W,O,D)=[1, 0, 0, 100]; log transform (F_lb = F_min)
+  indicator: 49 of 81 one-hot schedules feasible; optimum F=-2.04076 at [(2, 0, 2, 1)]; F_ub=11.7748; raw C,W,O,D of optimum: [70.0, 10.0, 2.0, 0.0]
+  h scale: 1 feasible schedules with h < -0.99; gap optimum -> next value 0.365
+  optimum is the same as the optimum of the unnormalised objective
+  p=0: <H>=-0.0987  P(feasible)=0.605  P(optimum)=0.0123  E[F|feasible]=9.521  ratio=0.163  best of 1000 shots: (2, 0, 2, 1) F=-2.04076 (rank 1)
+  p=1: <H>=-0.2412  P(feasible)=0.802  P(optimum)=0.0546  E[F|feasible]=7.619  ratio=0.301  best of 1000 shots: (2, 0, 2, 1) F=-2.04076 (rank 1)
+  p=2: <H>=-0.3950  P(feasible)=0.873  P(optimum)=0.1172  E[F|feasible]=5.523  ratio=0.453  best of 1000 shots: (2, 0, 2, 1) F=-2.04076 (rank 1)
+  p=3: <H>=-0.5080  P(feasible)=0.922  P(optimum)=0.1703  E[F|feasible]=4.167  ratio=0.551  best of 1000 shots: (2, 0, 2, 1) F=-2.04076 (rank 1)
+  p=4: <H>=-0.5935  P(feasible)=0.976  P(optimum)=0.1355  E[F|feasible]=3.372  ratio=0.608  best of 1000 shots: (2, 0, 2, 1) F=-2.04076 (rank 1)
+  p=5: <H>=-0.6511  P(feasible)=0.994  P(optimum)=0.1992  E[F|feasible]=2.725  ratio=0.655  best of 1000 shots: (2, 0, 2, 1) F=-2.04076 (rank 1)
+
+Overload priority; weights (C,W,O,D)=[1, 0, 100, 100]; log transform (F_lb = F_min)
+  indicator: 49 of 81 one-hot schedules feasible; optimum F=-2.04107 at [(1, 1, 1, 2)]; F_ub=11.7744; raw C,W,O,D of optimum: [110.0, 10.0, 0.0, 0.0]
+  h scale: 1 feasible schedules with h < -0.99; gap optimum -> next value 0.365
+  optimum is the same as the optimum of the unnormalised objective
+  p=0: <H>=-0.0971  P(feasible)=0.605  P(optimum)=0.0123  E[F|feasible]=9.556  ratio=0.161  best of 1000 shots: (1, 1, 1, 2) F=-2.04107 (rank 1)
+  p=1: <H>=-0.2376  P(feasible)=0.805  P(optimum)=0.0584  E[F|feasible]=7.697  ratio=0.295  best of 1000 shots: (1, 1, 1, 2) F=-2.04107 (rank 1)
+  p=2: <H>=-0.3955  P(feasible)=0.853  P(optimum)=0.1592  E[F|feasible]=5.371  ratio=0.464  best of 1000 shots: (1, 1, 1, 2) F=-2.04107 (rank 1)
+  p=3: <H>=-0.4273  P(feasible)=0.828  P(optimum)=0.1718  E[F|feasible]=4.642  ratio=0.516  best of 1000 shots: (1, 1, 1, 2) F=-2.04107 (rank 1)
+  p=4: <H>=-0.5587  P(feasible)=0.920  P(optimum)=0.3270  E[F|feasible]=3.388  ratio=0.607  best of 1000 shots: (1, 1, 1, 2) F=-2.04107 (rank 1)
+  p=5: <H>=-0.6215  P(feasible)=0.904  P(optimum)=0.5205  E[F|feasible]=2.277  ratio=0.687  best of 1000 shots: (1, 1, 1, 2) F=-2.04107 (rank 1)
+
+Switching priority; weights (C,W,O,D)=[1, 10, 100, 100]; log transform (F_lb = F_min)
+  indicator: 49 of 81 one-hot schedules feasible; optimum F=-2.04184 at [(1, 1, 1, 2)]; F_ub=11.7737; raw C,W,O,D of optimum: [110.0, 10.0, 0.0, 0.0]
+  h scale: 1 feasible schedules with h < -0.99; gap optimum -> next value 0.3651
+  optimum is the same as the optimum of the unnormalised objective
+  p=0: <H>=-0.0971  P(feasible)=0.605  P(optimum)=0.0123  E[F|feasible]=9.557  ratio=0.160  best of 1000 shots: (1, 1, 1, 2) F=-2.04184 (rank 1)
+  p=1: <H>=-0.2374  P(feasible)=0.805  P(optimum)=0.0583  E[F|feasible]=7.698  ratio=0.295  best of 1000 shots: (1, 1, 1, 2) F=-2.04184 (rank 1)
+  p=2: <H>=-0.3953  P(feasible)=0.853  P(optimum)=0.1590  E[F|feasible]=5.372  ratio=0.463  best of 1000 shots: (1, 1, 1, 2) F=-2.04184 (rank 1)
+  p=3: <H>=-0.5111  P(feasible)=0.883  P(optimum)=0.3031  E[F|feasible]=3.781  ratio=0.579  best of 1000 shots: (1, 1, 1, 2) F=-2.04184 (rank 1)
+  p=4: <H>=-0.6201  P(feasible)=0.909  P(optimum)=0.5228  E[F|feasible]=2.346  ratio=0.682  best of 1000 shots: (1, 1, 1, 2) F=-2.04184 (rank 1)
+  p=5: <H>=-0.7422  P(feasible)=0.898  P(optimum)=0.7015  E[F|feasible]=0.351  ratio=0.827  best of 1000 shots: (1, 1, 1, 2) F=-2.04184 (rank 1)
+
+Saved: ../docs/results/if_qaoa/E1m_small_onehot_logmin.json

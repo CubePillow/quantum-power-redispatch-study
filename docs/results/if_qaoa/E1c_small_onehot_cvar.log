@@ -1,0 +1,33 @@
+2 generators, 2 time steps, 3 states -> 12 qubits; ansatz=onehot, simulated dimension 81
+
+Cost priority; weights (C,W,O,D)=[1, 0, 0, 100]; objective CVaR alpha=0.1
+  indicator: 49 of 81 one-hot schedules feasible; optimum F=70 at [(2, 0, 2, 1)]; F_ub=130000; raw C,W,O,D of optimum: [70.0, 10.0, 2.0, 0.0]
+  h scale: 4 feasible schedules with h < -0.99; gap optimum -> next value 0.0001539
+  p=0: <H>=-0.4519  P(feasible)=0.605  P(optimum)=0.0123  E[F|feasible]=3.294e+04  ratio=0.747  best of 1000 shots: (2, 0, 2, 1) F=70 (rank 1)
+  p=1: <H>=-0.7249  P(feasible)=0.859  P(optimum)=0.0269  E[F|feasible]=2.033e+04  ratio=0.844  best of 1000 shots: (2, 0, 2, 1) F=70 (rank 1)
+  p=2: <H>=-0.6878  P(feasible)=0.847  P(optimum)=0.0764  E[F|feasible]=2.452e+04  ratio=0.812  best of 1000 shots: (2, 0, 2, 1) F=70 (rank 1)
+  p=3: <H>=-0.5357  P(feasible)=0.707  P(optimum)=0.1060  E[F|feasible]=3.155e+04  ratio=0.758  best of 1000 shots: (2, 0, 2, 1) F=70 (rank 1)
+  p=4: <H>=-0.5548  P(feasible)=0.679  P(optimum)=0.1017  E[F|feasible]=2.376e+04  ratio=0.818  best of 1000 shots: (2, 0, 2, 1) F=70 (rank 1)
+  p=5: <H>=-0.6116  P(feasible)=0.756  P(optimum)=0.1009  E[F|feasible]=2.483e+04  ratio=0.809  best of 1000 shots: (2, 0, 2, 1) F=70 (rank 1)
+
+Overload priority; weights (C,W,O,D)=[1, 0, 100, 100]; objective CVaR alpha=0.1
+  indicator: 49 of 81 one-hot schedules feasible; optimum F=110 at [(1, 1, 1, 2)]; F_ub=130000; raw C,W,O,D of optimum: [110.0, 10.0, 0.0, 0.0]
+  h scale: 4 feasible schedules with h < -0.99; gap optimum -> next value 0.000154
+  p=0: <H>=-0.4518  P(feasible)=0.605  P(optimum)=0.0123  E[F|feasible]=3.299e+04  ratio=0.747  best of 1000 shots: (1, 1, 1, 2) F=110 (rank 1)
+  p=1: <H>=-0.6723  P(feasible)=0.821  P(optimum)=0.0608  E[F|feasible]=2.36e+04  ratio=0.819  best of 1000 shots: (1, 1, 1, 2) F=110 (rank 1)
+  p=2: <H>=-0.6532  P(feasible)=0.754  P(optimum)=0.1114  E[F|feasible]=1.749e+04  ratio=0.866  best of 1000 shots: (1, 1, 1, 2) F=110 (rank 1)
+  p=3: <H>=-0.7715  P(feasible)=0.894  P(optimum)=0.1380  E[F|feasible]=1.79e+04  ratio=0.863  best of 1000 shots: (1, 1, 1, 2) F=110 (rank 1)
+  p=4: <H>=-0.7225  P(feasible)=0.814  P(optimum)=0.1325  E[F|feasible]=1.467e+04  ratio=0.888  best of 1000 shots: (1, 1, 1, 2) F=110 (rank 1)
+  p=5: <H>=-0.6944  P(feasible)=0.785  P(optimum)=0.1584  E[F|feasible]=1.504e+04  ratio=0.885  best of 1000 shots: (1, 1, 1, 2) F=110 (rank 1)
+
+Switching priority; weights (C,W,O,D)=[1, 10, 100, 100]; objective CVaR alpha=0.1
+  indicator: 49 of 81 one-hot schedules feasible; optimum F=210 at [(1, 1, 1, 2)]; F_ub=130000; raw C,W,O,D of optimum: [110.0, 10.0, 0.0, 0.0]
+  h scale: 4 feasible schedules with h < -0.99; gap optimum -> next value 0.0001541
+  p=0: <H>=-0.4516  P(feasible)=0.605  P(optimum)=0.0123  E[F|feasible]=3.311e+04  ratio=0.747  best of 1000 shots: (1, 1, 1, 2) F=210 (rank 1)
+  p=1: <H>=-0.6548  P(feasible)=0.765  P(optimum)=0.0401  E[F|feasible]=1.884e+04  ratio=0.856  best of 1000 shots: (1, 1, 1, 2) F=210 (rank 1)
+  p=2: <H>=-0.6967  P(feasible)=0.799  P(optimum)=0.0965  E[F|feasible]=1.683e+04  ratio=0.872  best of 1000 shots: (1, 1, 1, 2) F=210 (rank 1)
+  p=3: <H>=-0.7106  P(feasible)=0.854  P(optimum)=0.1008  E[F|feasible]=2.197e+04  ratio=0.832  best of 1000 shots: (1, 1, 1, 2) F=210 (rank 1)
+  p=4: <H>=-0.7464  P(feasible)=0.872  P(optimum)=0.1334  E[F|feasible]=1.885e+04  ratio=0.856  best of 1000 shots: (1, 1, 1, 2) F=210 (rank 1)
+  p=5: <H>=-0.7833  P(feasible)=0.907  P(optimum)=0.1284  E[F|feasible]=1.79e+04  ratio=0.864  best of 1000 shots: (1, 1, 1, 2) F=210 (rank 1)
+
+Saved: ../docs/results/if_qaoa/E1c_small_onehot_cvar.json
