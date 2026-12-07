@@ -1,0 +1,106 @@
+{
+  "instance": {
+    "outputs": [
+      [
+        0.0,
+        50.0,
+        750.0
+      ],
+      [
+        0.0,
+        686.855,
+        1373.71
+      ]
+    ],
+    "unit_costs": [
+      63.331072317214606,
+      46.62788540244386
+    ],
+    "demand": [
+      1051.454357443,
+      526.4543574429999,
+      637.965107443
+    ],
+    "sensitivity": [
+      [
+        0.013675541616976261,
+        0.892977237701416
+      ]
+    ],
+    "limits": [
+      [
+        924.7235717773438,
+        930.2333984375,
+        929.943603515625
+      ]
+    ],
+    "switch_factor": 1.0
+  },
+  "metadata": {
+    "source": "SimBench power flow (run_and_record_profiles) + S.npy of the original repository",
+    "grid": "1-EHV-mixed--0-sw",
+    "seed": 13,
+    "time_step_indices": [
+      0,
+      8,
+      16
+    ],
+    "profile_step_hours": 0.25,
+    "generators": [
+      {
+        "id": 41,
+        "name": "EHV Gen 42",
+        "type": "lignite",
+        "min_p_mw": 50.0,
+        "max_p_mw": 750.0
+      },
+      {
+        "id": 314,
+        "name": "EHV Gen 315",
+        "type": "imp0",
+        "min_p_mw": 0.0,
+        "max_p_mw": 1373.71
+      }
+    ],
+    "baseline_outputs_mw": [
+      [
+        525.0,
+        526.4543574429999
+      ],
+      [
+        0.0,
+        526.4543574429999
+      ],
+      [
+        111.51075,
+        526.4543574429999
+      ]
+    ],
+    "line_ids": [
+      314
+    ],
+    "physical_line_count": 1,
+    "selection": "seed picks line 314 among 8 switchable lines; its 2 most influential generators; all lines they can switch are monitored",
+    "fixed_line_contribution_mw": [
+      [
+        134.6780708152759
+      ],
+      [
+        122.47037988960814
+      ],
+      [
+        131.39634775766558
+      ]
+    ],
+    "cost_source": "RedispatchModel: uniform samples from paper Table II",
+    "demand_definition": "Selected generator output from the power flow; all other resources fixed"
+  },
+  "weights": {
+    "Illustrative fixed weights": [
+      1,
+      0,
+      100,
+      100
+    ]
+  }
+}
