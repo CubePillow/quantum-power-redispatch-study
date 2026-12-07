@@ -18,7 +18,7 @@ them. Every result can be traced to the commit that produced it:
 | §9 | many instances B1/B2, F12 | `60489fe`, `835c9a9` |
 | §10 | penalty-weight tuning W1, F13 | `7194593` |
 | §11 | CVaR and log transform E1c/E1l/E1m, B3–B5, F14–F15 | `507e0c2`, `70797f4`, `46e0220` |
-| §12 | runtime R1, F16 | see §12 |
+| §12 | runtime R1, F16 | this commit (see `git log docs/results/if_qaoa/R1_runtime.json`) |
 
 (Git tags such as `ifqaoa-v1-E1-E4` can be set on these commits locally; this
 environment cannot push tags.)
@@ -893,3 +893,57 @@ values of α were not tested.
    (analytic or LP relaxation), and a circuit for $\log F$ (or a piecewise approximation).
 2. Arithmetic circuits for cost and indicator instead of hard-coding (F10).
 3. Penalty baseline and GM-QAOA on the same 30 + 30 instances and metrics.
+
+## 12. Runtime over problem size (R1)
+
+### 12.1 Method
+
+`examples/if_qaoa_benchmark.py` times, for random but valid instances of size
+$n \times T \times k$ (seed 0; runtimes depend only on the size):
+the brute-force construction of the IF diagonal (hard-coding, `build_if_diagonal`),
+one QAOA energy evaluation at p = 3 with the one-hot subspace simulator (`QAOASim`, numpy),
+the Pauli-Z expansion of the diagonal for the circuit (`onehot_z_terms`), and one
+evaluation of the PennyLane circuit (exact mixer, MultiRZ cost layer) on `default.qubit` and
+`lightning.qubit` for $N \le 20$ qubits. Median of 5 repetitions after one warm-up, run alone
+on the machine (4-core x86_64 cloud container, Linux, single-threaded BLAS). `--cupy` was
+requested, but no GPU/cupy is available here, so the GPU column is empty.
+
+```bash
+cd examples
+OMP_NUM_THREADS=1 python if_qaoa_benchmark.py --sizes 2x2x3 2x3x3 3x2x3 2x2x5 2x4x3 3x3x3 3x2x5 2x5x3 3x4x3 \
+  --devices default.qubit lightning.qubit --max-qubits 20 --max-dim 600000 --repeats 5 --cupy \
+  --out ../docs/results/if_qaoa/R1_runtime.json
+```
+
+(A first R1 run had all PennyLane timings missing because the benchmark did not pass the
+one-hot diagonal to the gate-level cost layer; it was deleted, the script fixed in `d0a43d9`
+and the run repeated.)
+
+### 12.2 Results
+
+| n×T×k | qubits | schedules $k^{nT}$ | feasible | brute force [s] | numpy eval [s] | cost terms | default.qubit eval [s] | lightning.qubit eval [s] |
+|---|---|---|---|---|---|---|---|---|
+| 2×2×3 | 12 | 81 | 49 | 0.0007 | 0.00015 | 194 | 0.086 | 0.015 |
+| 2×3×3 | 18 | 729 | 289 | 0.0079 | 0.00039 | 2 498 | 20.5 | 3.33 |
+| 3×2×3 | 18 | 729 | 343 | 0.0063 | 0.00034 | 2 742 | 23.3 | 3.60 |
+| 2×2×5 | 20 | 625 | 169 | 0.0049 | 0.00027 | 574 | 14.9 | 3.53 |
+| 2×4×3 | 24 | 6 561 | 1 681 | 0.071 | 0.0011 | – | – | – |
+| 3×3×3 | 27 | 19 683 | 4 913 | 0.21 | 0.0033 | – | – | – |
+| 3×2×5 | 30 | 15 625 | 2 197 | 0.14 | 0.0021 | – | – | – |
+| 2×5×3 | 30 | 59 049 | 9 801 | 0.77 | 0.014 | – | – | – |
+| 3×4×3 | 36 | 531 441 | 68 921 | 7.7 | 0.12 | – | – | – |
+
+The Pauli expansion takes ≤ 5 ms in all measured cases.
+
+### 12.3 Finding
+
+**F16 – Simulation cost is dominated by the state dimension; the one-hot subspace is
+what makes the study feasible.** Brute force costs ≈ 14 µs per schedule and grows like
+$k^{nT}$ (7.7 s for 531 441 schedules); it is not the bottleneck at these sizes, but it is
+exponential. One evaluation in the one-hot subspace is $10^4$ times faster than the
+gate-level PennyLane circuit at 18 qubits (0.0004 s vs 3.3 s on `lightning.qubit`), because
+PennyLane simulates all $2^N$ amplitudes and thousands of MultiRZ gates. PennyLane is therefore
+used for verification (P1) and gate counts (G1/G2), and the subspace simulator for the
+statistics. A full optimisation needs ≈ $2\cdot10^4$ evaluations, i.e. ≈ 40 min at 36 qubits
+(531 441 schedules) on one CPU core; that is where a GPU (`--backend cupy`) would pay off.
+GPU timings are not measured in this study.

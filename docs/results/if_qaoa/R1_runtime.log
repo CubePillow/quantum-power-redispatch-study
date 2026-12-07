@@ -1,0 +1,10 @@
+n=2 T=2 k=3 sites=4 qubits=12 schedules=81 brute_force_s=0.000668 feasible=49 numpy_eval_s=0.000145 cupy_eval_s=None cost_terms=194 pauli_expansion_s=0.000391 default.qubit_eval_s=0.0857 lightning.qubit_eval_s=0.0152
+n=2 T=3 k=3 sites=6 qubits=18 schedules=729 brute_force_s=0.00785 feasible=289 numpy_eval_s=0.000391 cupy_eval_s=None cost_terms=2498 pauli_expansion_s=0.00391 default.qubit_eval_s=20.5 lightning.qubit_eval_s=3.33
+n=3 T=2 k=3 sites=6 qubits=18 schedules=729 brute_force_s=0.00628 feasible=343 numpy_eval_s=0.000335 cupy_eval_s=None cost_terms=2742 pauli_expansion_s=0.00452 default.qubit_eval_s=23.3 lightning.qubit_eval_s=3.6
+n=2 T=2 k=5 sites=4 qubits=20 schedules=625 brute_force_s=0.00493 feasible=169 numpy_eval_s=0.000273 cupy_eval_s=None cost_terms=574 pauli_expansion_s=0.000981 default.qubit_eval_s=14.9 lightning.qubit_eval_s=3.53
+n=2 T=4 k=3 sites=8 qubits=24 schedules=6561 brute_force_s=0.0709 feasible=1681 numpy_eval_s=0.00113 cupy_eval_s=None
+n=3 T=3 k=3 sites=9 qubits=27 schedules=19683 brute_force_s=0.209 feasible=4913 numpy_eval_s=0.00332 cupy_eval_s=None
+n=3 T=2 k=5 sites=6 qubits=30 schedules=15625 brute_force_s=0.137 feasible=2197 numpy_eval_s=0.0021 cupy_eval_s=None
+n=2 T=5 k=3 sites=10 qubits=30 schedules=59049 brute_force_s=0.771 feasible=9801 numpy_eval_s=0.0143 cupy_eval_s=None
+n=3 T=4 k=3 sites=12 qubits=36 schedules=531441 brute_force_s=7.72 feasible=68921 numpy_eval_s=0.12 cupy_eval_s=None
+Saved: ../docs/results/if_qaoa/R1_runtime.json
