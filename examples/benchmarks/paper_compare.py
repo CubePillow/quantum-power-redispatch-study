@@ -1,4 +1,4 @@
-"""Compare X mixer + penalty, GM-QAOA and IF-QAOA with the protocol of the
+"""Compare X mixer + penalty, GM-QAOA, IF-QAOA and Prog-QAOA (X / Grover) with the protocol of the
 IF-QAOA paper (Bucher et al., Sec. V and App. C).
 
 Per instance and method:
@@ -16,7 +16,13 @@ Per instance and method:
     TTS_p = L(p) * shots with L(p) = CNOTs of the circuit
     (paper: circuit layer operations; here CNOT count, see `resources`).
 
-All three methods use the one-hot encoding, so N = n*k*T qubits for all.
+X mixer, GM-QAOA and IF-QAOA use the one-hot encoding (n*k*T qubits);
+Prog-QAOA (examples/prog_qaoa) the binary encoding, n*T*ceil(log2 k) data
+qubits plus ancillas for the programs. N in the results is always the
+problem size n*k*T, the column `qubits` the data qubits of the circuit.
+Prog-QAOA (X): |+>, X mixer, ramp/domain violations as penalty programs
+(lambda by the same rule); Prog-QAOA (Grover): uniform superposition of
+the ramp-feasible schedules and Grover mixer.
 The statevector runs on the GPU when cupy is installed (xp = cupy).
 
 Usage (from examples/benchmarks/):
@@ -40,6 +46,7 @@ HERE = Path(__file__).resolve().parent
 EXAMPLES = HERE.parent
 sys.path.insert(0, str(EXAMPLES))
 sys.path.insert(0, str(EXAMPLES / 'qaoa_xmixer'))
+sys.path.insert(0, str(EXAMPLES / 'prog_qaoa'))
 
 from redispatch_instance import RedispatchInstance  # noqa: E402
 from qubo_adapter import build_qubo  # noqa: E402
@@ -57,8 +64,8 @@ except Exception:
     BACKEND = 'CPU (numpy)'
 
 P_LIST = [1, 2, 3, 4, 6, 8, 12, 16]
-METHODS = ['X mixer + penalty', 'GM-QAOA', 'IF-QAOA']
-FIELDS = ['size', 'N', 'instance', 'method', 'p', 'P_opt', 'P_feasible', 'RAAR',
+METHODS = ['X mixer + penalty', 'GM-QAOA', 'IF-QAOA', 'Prog-QAOA (X)', 'Prog-QAOA (Grover)']
+FIELDS = ['size', 'N', 'qubits', 'instance', 'method', 'p', 'P_opt', 'P_feasible', 'RAAR',
           'shots', 'L_init', 'L_layer', 'L', 'TTS', 'iterations', 'seconds']
 
 
@@ -204,6 +211,22 @@ def metrics(probs_sched, p_feasible, d, opt, h_rand):
 # ---------------------------------------------------------------------------
 # Methods
 # ---------------------------------------------------------------------------
+def paper_lambda(e_obj, e_pen, feasible, iters=60):
+    """Smallest lambda with min over infeasible of e_obj + lambda e_pen = second-lowest feasible e_obj."""
+    feas_e = np.unique(np.round(e_obj[feasible], 9))
+    target = feas_e[1] if len(feas_e) > 1 else feas_e[0] + 1.0
+    lo, hi = 0.0, 1.0
+    while (e_obj[~feasible] + hi * e_pen[~feasible]).min() < target:
+        hi *= 2
+    for _ in range(iters):                            # bisection on lambda
+        mid = (lo + hi) / 2
+        if (e_obj[~feasible] + mid * e_pen[~feasible]).min() < target:
+            lo = mid
+        else:
+            hi = mid
+    return hi
+
+
 def penalty_qubo(inst, w, iters=60):
     """QUBO with lambda as in the paper: lowest infeasible energy = second-lowest feasible."""
     N = inst.n * inst.k * inst.T
@@ -219,18 +242,7 @@ def penalty_qubo(inst, w, iters=60):
     assert np.ptp(shift) < 1e-9 * max(1.0, abs(shift).max()), 'penalty not constant on feasible set'
     e_pen = e_pen - shift[0]
     assert e_pen[~feasible].min() > 0, 'an infeasible bit string has no penalty'
-    feas_e = np.unique(np.round(e_obj[feasible], 9))
-    target = feas_e[1] if len(feas_e) > 1 else feas_e[0] + 1.0
-    lo, hi = 0.0, 1.0
-    while (e_obj[~feasible] + hi * e_pen[~feasible]).min() < target:
-        hi *= 2
-    for _ in range(iters):                            # bisection on lambda
-        mid = (lo + hi) / 2
-        if (e_obj[~feasible] + mid * e_pen[~feasible]).min() < target:
-            lo = mid
-        else:
-            hi = mid
-    lam = hi
+    lam = paper_lambda(e_obj, e_pen, feasible, iters)
     Q = Q_obj + lam * (rq.qubo_one_hot + ratio * rq.qubo_adjacent)
     return Q, e_obj + lam * e_pen, feasible, bits
 
@@ -280,7 +292,50 @@ def run_gm(inst, w, d, opt, h_rand, p_list):
         yield p, metrics(ps, float(ps[d.feasible].sum()), d, opt, h_rand), nit, sec
 
 
-RUNNERS = {'X mixer + penalty': run_xmixer, 'GM-QAOA': run_gm, 'IF-QAOA': run_if}
+def prog_setup(inst, w, variant):
+    """Prog-QAOA programs (binary encoding, examples/prog_qaoa) and, for every
+    data basis state, its schedule index in d (-1 if a register holds z >= k)."""
+    from programs import RedispatchPrograms
+    progs = RedispatchPrograms(inst, w, variant)
+    Z = progs.layout.all_registers()
+    valid = np.all(Z < inst.k, axis=1)
+    powers = inst.k ** np.arange(Z.shape[1] - 1, -1, -1)
+    sched_of = np.where(valid, np.where(valid[:, None], Z, 0) @ powers, -1)
+    return progs, Z, sched_of
+
+
+def run_prog_x(inst, w, d, opt, h_rand, p_list):
+    """|+> on the binary data qubits, X mixer, ramp/domain violations as penalty programs."""
+    progs, Z, sched_of = prog_setup(inst, w, 'x')
+    t = progs.terms(Z)
+    e_obj, viol = progs.objective(Z), t['ramp'] + t['domain']
+    feasible = viol == 0
+    assert np.array_equal(feasible, (sched_of >= 0) & d.feasible[np.maximum(sched_of, 0)])
+    lam = paper_lambda(e_obj, viol, feasible)
+    Nb = progs.layout.n_data
+    sim = XMixerSim(scale_to(e_obj + lam * viol, 2 * Nb), Nb)
+    valid = sched_of >= 0
+    for p, angles, nit, sec in optimise(sim, p_list):
+        pr = to_np(xp.abs(state(sim, angles)) ** 2)
+        ps = np.bincount(sched_of[valid], weights=pr[valid], minlength=len(d.F))
+        yield p, metrics(ps, float(ps[d.feasible].sum()), d, opt, h_rand), nit, sec
+
+
+def run_prog_grover(inst, w, d, opt, h_rand, p_list):
+    """Uniform superposition of ramp-feasible schedules (binary), Grover mixer."""
+    from mixers import feasible_state
+    progs, Z, sched_of = prog_setup(inst, w, 'grover')
+    idx = np.flatnonzero(np.abs(feasible_state(progs.layout)) > 1e-12)
+    assert np.array_equal(np.sort(sched_of[idx]), np.flatnonzero(d.feasible))
+    sim = GroverSim(scale_to(progs.objective(Z[idx]), 1.0))
+    for p, angles, nit, sec in optimise(sim, p_list):
+        ps = np.zeros(len(d.F))
+        ps[sched_of[idx]] = to_np(xp.abs(state(sim, angles)) ** 2)
+        yield p, metrics(ps, float(ps[d.feasible].sum()), d, opt, h_rand), nit, sec
+
+
+RUNNERS = {'X mixer + penalty': run_xmixer, 'GM-QAOA': run_gm, 'IF-QAOA': run_if,
+           'Prog-QAOA (X)': run_prog_x, 'Prog-QAOA (Grover)': run_prog_grover}
 
 
 # ---------------------------------------------------------------------------
@@ -296,13 +351,20 @@ def resources(method, inst, w, d, Q=None):
              mixer as one Trotter step (IsingXY = 2 CNOT per ring edge),
              W state per block (k-1 CRY + k-1 CNOT = 3(k-1) CNOT).
     GM-QAOA: gm_state_prep.py (path-counting state preparation A, Grover mixer
-             2A + multi-controlled phase, local cost terms without indicator)."""
+             2A + multi-controlled phase, local cost terms without indicator).
+    Prog-QAOA: examples/prog_qaoa/resources.py, full circuit incl. ancillas
+             (programs compute / phase / uncompute) decomposed by PennyLane."""
     n, k, T = inst.n, inst.k, inst.T
     m, N = n * T, n * k * T
     if method == 'X mixer + penalty':
         Qs = np.triu(Q + Q.T, 1)
         zz = int((np.abs(Qs) > 1e-12 * np.abs(Qs).max()).sum())
         return 0, 2 * zz
+    if method.startswith('Prog-QAOA'):
+        from programs import RedispatchPrograms
+        from resources import prog_resources
+        rows, _, _ = prog_resources(RedispatchPrograms(inst, w, 'x' if '(X)' in method else 'grover'))
+        return rows[0][2]['cnot'], rows[-1][2]['cnot']
     if method == 'IF-QAOA':
         from if_qaoa_pennylane import onehot_z_terms, cost_cnot_estimate, ring_pairs
         _, terms = onehot_z_terms(d.h, k, m)
@@ -317,6 +379,13 @@ def resources(method, inst, w, d, Q=None):
     a, mix = _GM_CACHE[key]
     terms, _ = gsp.gm_cost_terms(gsp.local_pieces(inst, w, d), k)
     return a, gsp.z_cnots(terms) + mix
+
+
+def qubits(method, inst):
+    """Qubits of the circuit: one-hot n k T, or binary n T ceil(log2 k) data qubits (Prog-QAOA)."""
+    if method.startswith('Prog-QAOA'):
+        return inst.n * inst.T * max(1, int(np.ceil(np.log2(inst.k))))
+    return inst.n * inst.k * inst.T
 
 
 # ---------------------------------------------------------------------------
@@ -334,7 +403,14 @@ def main():
     done = set()
     if args.output.exists():
         with args.output.open(encoding='utf-8') as f:
-            done = {(r['instance'], r['method']) for r in csv.DictReader(f)}
+            old = list(csv.DictReader(f))
+        done = {(r['instance'], r['method']) for r in old}
+        if old and set(old[0]) != set(FIELDS):       # file from an older version: add columns
+            with args.output.open('w', newline='', encoding='utf-8') as f:
+                wr = csv.DictWriter(f, fieldnames=FIELDS, restval='')
+                wr.writeheader()
+                wr.writerows({**{k: r.get(k, '') for k in FIELDS},       # old files: one-hot only
+                              'qubits': r.get('qubits') or r['N']} for r in old)
     new = not args.output.exists()
     with args.output.open('a', newline='', encoding='utf-8') as f:
         wr = csv.DictWriter(f, fieldnames=FIELDS)
@@ -355,13 +431,13 @@ def main():
                     rows = []
                     for p, met, nit, sec in RUNNERS[method](inst, w, d, opt, h_rand, args.p_list):
                         L = L0 + p * Ll
-                        rows.append(dict(size=size, N=N, instance=name, method=method, p=p,
+                        rows.append(dict(size=size, N=N, qubits=qubits(method, inst), instance=name, method=method, p=p,
                                          L_init=L0, L_layer=Ll, L=L, TTS=L * met['shots'],
                                          iterations=nit, seconds=round(sec, 3), **met))
                     wr.writerows(rows)                  # whole method at once: resumable
                     f.flush()
                     best = min(rows, key=lambda r: r['TTS'])
-                    print(f'{name:22s} {method:18s} P*(p={args.p_list[-1]})={rows[-1]["P_opt"]:.3f} '
+                    print(f'{name:22s} {method:19s} P*(p={args.p_list[-1]})={rows[-1]["P_opt"]:.3f} '
                           f'RAAR={rows[-1]["RAAR"]:.3f} TTS*={best["TTS"]:.3g} (p={best["p"]})',
                           flush=True)
 

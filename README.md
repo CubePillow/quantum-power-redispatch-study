@@ -188,7 +188,7 @@ python make_benchmarks.py                       # 50 instances -> benchmarks/n2_
 | `--gens`, `--states`, `--T`, `--grid` | as for `qubo_adapter.py` | 2, 3, 2 |
 | `--out` | folder | `benchmarks/n<gens>_k<states>_T<T>` |
 
-### `benchmarks/paper_compare.py` – X mixer vs. GM-QAOA vs. IF-QAOA (IF-QAOA paper protocol)
+### `benchmarks/paper_compare.py` – X mixer vs. GM-QAOA vs. IF-QAOA vs. Prog-QAOA (IF-QAOA paper protocol)
 
 ```bash
 python paper_compare.py n2_k3_T2 n2_k3_T3 n3_k3_T2 n2_k5_T2   # -> paper_results.csv (resumable)
@@ -196,6 +196,8 @@ python paper_compare.py n2_k3_T2 n2_k3_T3 n3_k3_T2 n2_k5_T2   # -> paper_results
 
 p = 1, 2, 3, 4, 6, 8, 12, 16 optimised in sequence (L-BFGS, adjoint gradients, start 0.1, interpolation),
 penalty λ as in the paper, metrics P\*, RAAR, TTS = CNOTs · log 0.01 / log(1 − P\*).
+Prog-QAOA runs in both variants (X mixer + penalty programs, Grover mixer) on its binary encoding;
+its CNOTs include the program ancillas (`prog_qaoa/resources.py`).
 Uses the GPU if `cupy` works, otherwise numpy. `paper_compare.ipynb` runs it on Google Colab
 (T4 GPU, results on Drive) and draws Fig. 4 (RAAR, P\* over p), Fig. 5b (TTS\* over N), Fig. 5c (TTS\* per instance).
 
