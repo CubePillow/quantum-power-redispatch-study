@@ -28,3 +28,4 @@ cartopy
 geopandas
 pyarrow==18.0.0
 pymoo
+pennylane

@@ -9,7 +9,7 @@ and compare constraint-aware QAOA variants on them.
 | Task | Goal | Where |
 |---|---|---|
 | 1 · Reproduce | Model (C, W, O, D + one-hot / ramp), small instances, exact optimum | `examples/` (enumeration), `package/.../reduce.py` (instances), `redispatch_stats.py` (evaluation) |
-| 2 · QAOA variants | Baseline (penalties), GM-QAOA, IF-QAOA | QUBO: `package/.../qubo.py`, `examples/qubo_adapter.py` · baseline (X mixer): `examples/qaoa_xmixer/` · GM-QAOA: `examples/gm_qaoa.py` (+ `gm_qaoa_qiskit_check.py`, `gm_state_prep.py`) · IF-QAOA: `examples/if_qaoa.py` (+ `if_qaoa_pennylane.py`, `if_qaoa_batch.py`, `if_qaoa_weights.py`, `if_qaoa_benchmark.py`) |
+| 2 · QAOA variants | Baseline (penalties), GM-QAOA, IF-QAOA, Prog-QAOA | QUBO: `package/.../qubo.py`, `examples/qubo_adapter.py` · baseline (X mixer): `examples/qaoa_xmixer/` · GM-QAOA: `examples/gm_qaoa.py` (+ `gm_qaoa_qiskit_check.py`, `gm_state_prep.py`) · IF-QAOA: `examples/if_qaoa.py` (+ `if_qaoa_pennylane.py`, `if_qaoa_batch.py`, `if_qaoa_weights.py`, `if_qaoa_benchmark.py`) · Prog-QAOA (X mixer + programs, Grover mixer): `examples/prog_qaoa/`, [docs/prog-qaoa.md](docs/prog-qaoa.md), [docs/prog-qaoa-schaltkreis.md](docs/prog-qaoa-schaltkreis.md) |
 | 3 · Multi-objective | Weights μ, non-dominated samples → Pareto front, Kotil et al. | *to do* (paper's weight search: `package/quantum_energy/moo.py`) |
 | 4 · Benchmark | Quality, feasibility, hypervolume, resources vs. classical / α-expansion | `examples/make_benchmarks.py` (50 instances) · `examples/benchmarks/compare_solvers.ipynb` |
 
@@ -30,7 +30,8 @@ experiments/
   data/sensitivity/S.npy         fitted sensitivity matrix S (lines x devices)
 examples/                        NEW: QUBO from SimBench, exact check (see "How to run")
   legacy/                        Z-enumeration CLI and JSON examples (see docs/build-instance.md)
-docs/                            notes on the small example and QUBO terms
+  prog_qaoa/                     NEW: Prog-QAOA (programs -> PennyLane circuits), tests, diagrams
+docs/                            notes on the small example, QUBO terms, Prog-QAOA (German)
 paper/                           LaTeX source of the paper
 ```
 
@@ -39,6 +40,13 @@ paper/                           LaTeX source of the paper
 Python ≥ 3.10.
 ```bash
 pip install numpy numba simbench pandapower dimod dwave-samplers dwave-hybrid
+```
+
+Prog-QAOA (`examples/prog_qaoa/`) additionally needs PennyLane. Tested with Python 3.12;
+SimBench power flow only converges with the pinned versions:
+```bash
+uv venv env --python 3.12
+VIRTUAL_ENV=env uv pip install "numpy<2" scipy pennylane "simbench==1.4.0" "pandapower<3" "pandas<2.2" numba tqdm dimod dwave-samplers pytest matplotlib
 ```
 
 ## How to run
@@ -197,6 +205,20 @@ python print_data.py --show flow instance --seed 2
 | `--rows` | rows per table | 3 |
 | `--T` | time points, 2 h apart | 2 |
 | `--seed`, `--gens`, `--states` | small instance shown in `instance` (same selection as `qubo_adapter.py`) | 1, 2, 3 |
+
+### `prog_qaoa/prog_qaoa.py` – Prog-QAOA (Bakó et al.)
+
+Run from `examples/prog_qaoa/`. Integer registers (log k qubits per variable), programs for C, W, O (exact),
+D compiled to compute / phase / uncompute circuits; X mixer + ramp programs or feasible initial state +
+Grover mixer. Details and results: [docs/prog-qaoa.md](docs/prog-qaoa.md); circuit walk-through:
+[docs/prog-qaoa-schaltkreis.md](docs/prog-qaoa-schaltkreis.md).
+
+```bash
+python prog_qaoa.py ../legacy/instances/small.json --variant both --p 3 --verify --resources
+python prog_qaoa.py --simbench --seed 1 --gens 2 --states 3 --T 2 --variant both --p 3
+python draw_circuits.py ../legacy/instances/small.json --trace     # diagrams -> docs/figures/prog_qaoa/
+python -m pytest -q
+```
 
 ## How the paper uses SimBench (and what we change)
 
