@@ -11,7 +11,7 @@ and compare constraint-aware QAOA variants on them.
 | 1 · Reproduce | Model (C, W, O, D + one-hot / ramp), small instances, exact optimum | `examples/` (enumeration), `package/.../reduce.py` (instances), `redispatch_stats.py` (evaluation) |
 | 2 · QAOA variants | Baseline (penalties), GM-QAOA, IF-QAOA, Prog-QAOA | QUBO: `package/.../qubo.py`, `examples/qubo_adapter.py` · baseline (X mixer): `examples/qaoa_xmixer/` · GM-QAOA: `examples/gm_qaoa.py` (+ `gm_qaoa_qiskit_check.py`, `gm_state_prep.py`) · IF-QAOA: `examples/if_qaoa.py` (+ `if_qaoa_pennylane.py`, `if_qaoa_batch.py`, `if_qaoa_weights.py`, `if_qaoa_benchmark.py`) · Prog-QAOA (X mixer + programs, Grover mixer): `examples/prog_qaoa/`, [docs/prog-qaoa.md](docs/prog-qaoa.md), [docs/prog-qaoa-schaltkreis.md](docs/prog-qaoa-schaltkreis.md) |
 | 3 · Multi-objective | Weights μ, non-dominated samples → Pareto front, Kotil et al. | *to do* (paper's weight search: `package/quantum_energy/moo.py`) |
-| 4 · Benchmark | Quality, feasibility, hypervolume, resources vs. classical / α-expansion | `examples/make_benchmarks.py` (50 instances) · `examples/benchmarks/compare_solvers.ipynb` |
+| 4 · Benchmark | Quality, feasibility, hypervolume, resources vs. classical / α-expansion | `examples/make_benchmarks.py` (50 instances) · `examples/benchmarks/paper_compare.py` + `paper_compare.ipynb` (IF-QAOA paper protocol, Colab) |
 
 ## Structure
 
@@ -188,9 +188,16 @@ python make_benchmarks.py                       # 50 instances -> benchmarks/n2_
 | `--gens`, `--states`, `--T`, `--grid` | as for `qubo_adapter.py` | 2, 3, 2 |
 | `--out` | folder | `benchmarks/n<gens>_k<states>_T<T>` |
 
-`benchmarks/compare_solvers.ipynb` solves all instances with Z enumeration, MILP, QUBO exact / tabu / aexp
-and runs the three QAOA variants (X mixer + penalty, GM-QAOA, IF-QAOA) for p = 1 … 3.
-The QAOA simulations use the GPU if `cupy` is installed (`pip install cupy-cuda12x`), otherwise numpy.
+### `benchmarks/paper_compare.py` – X mixer vs. GM-QAOA vs. IF-QAOA (IF-QAOA paper protocol)
+
+```bash
+python paper_compare.py n2_k3_T2 n2_k3_T3 n3_k3_T2 n2_k5_T2   # -> paper_results.csv (resumable)
+```
+
+p = 1, 2, 3, 4, 6, 8, 12, 16 optimised in sequence (L-BFGS, adjoint gradients, start 0.1, interpolation),
+penalty λ as in the paper, metrics P\*, RAAR, TTS = CNOTs · log 0.01 / log(1 − P\*).
+Uses the GPU if `cupy` works, otherwise numpy. `paper_compare.ipynb` runs it on Google Colab
+(T4 GPU, results on Drive) and draws Fig. 4 (RAAR, P\* over p), Fig. 5b (TTS\* over N), Fig. 5c (TTS\* per instance).
 
 ### `print_data.py` – preview of the data used by the model
 
