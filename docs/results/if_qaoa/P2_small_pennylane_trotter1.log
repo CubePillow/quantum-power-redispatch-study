@@ -1,0 +1,30 @@
+2 generators, 2 time steps, 3 states -> 12 qubits; ansatz=onehot, mixer=trotter (1 Trotter steps), device=lightning.qubit
+
+Cost priority; weights (C,W,O,D)=[1, 0, 0, 100]; circuit at p=5: {'num_gates': 1050, 'depth': 859, 'gate_types': {'PauliX': 4, 'CRY': 8, 'CNOT': 8, 'MultiRZ': 970, 'IsingXY': 60}, 'cost_terms_per_layer': 194, 'max_term_weight': 4, 'cost_cnots_per_layer': 724}
+  p=0: <H>=-0.4519  P(feasible)=0.605  P(optimum)=0.0123  E[F|feasible]=3.294e+04  ratio=0.747  best of 1000 shots: (2, 0, 2, 1) F=70 (rank 1)
+  p=1: <H>=-0.8566  P(feasible)=0.985  P(optimum)=0.0054  E[F|feasible]=1.706e+04  ratio=0.869  best of 1000 shots: (2, 0, 2, 1) F=70 (rank 1)
+  p=2: <H>=-0.8857  P(feasible)=0.998  P(optimum)=0.0025  E[F|feasible]=1.463e+04  ratio=0.888  best of 1000 shots: (2, 0, 2, 1) F=70 (rank 1)
+  p=3: <H>=-0.9234  P(feasible)=0.989  P(optimum)=0.0001  E[F|feasible]=8704  ratio=0.934  best of 1000 shots: (1, 1, 2, 1) F=90 (rank 2)
+  p=4: <H>=-0.9295  P(feasible)=0.988  P(optimum)=0.0005  E[F|feasible]=7815  ratio=0.940  best of 1000 shots: (1, 1, 2, 1) F=90 (rank 2)
+  p=5: <H>=-0.9354  P(feasible)=0.992  P(optimum)=0.0003  E[F|feasible]=7460  ratio=0.943  best of 1000 shots: (2, 0, 2, 1) F=70 (rank 1)
+  runtime 588.8 s, 17573 circuit evaluations
+
+Overload priority; weights (C,W,O,D)=[1, 0, 100, 100]; circuit at p=5: {'num_gates': 1050, 'depth': 859, 'gate_types': {'PauliX': 4, 'CRY': 8, 'CNOT': 8, 'MultiRZ': 970, 'IsingXY': 60}, 'cost_terms_per_layer': 194, 'max_term_weight': 4, 'cost_cnots_per_layer': 724}
+  p=0: <H>=-0.4518  P(feasible)=0.605  P(optimum)=0.0123  E[F|feasible]=3.299e+04  ratio=0.747  best of 1000 shots: (1, 1, 1, 2) F=110 (rank 1)
+  p=1: <H>=-0.8563  P(feasible)=0.985  P(optimum)=0.0770  E[F|feasible]=1.713e+04  ratio=0.869  best of 1000 shots: (1, 1, 1, 2) F=110 (rank 1)
+  p=2: <H>=-0.8855  P(feasible)=0.997  P(optimum)=0.0973  E[F|feasible]=1.469e+04  ratio=0.888  best of 1000 shots: (1, 1, 1, 2) F=110 (rank 1)
+  p=3: <H>=-0.9234  P(feasible)=1.000  P(optimum)=0.0172  E[F|feasible]=1.005e+04  ratio=0.923  best of 1000 shots: (1, 1, 1, 2) F=110 (rank 1)
+  p=4: <H>=-0.9236  P(feasible)=1.000  P(optimum)=0.0288  E[F|feasible]=9985  ratio=0.924  best of 1000 shots: (1, 1, 1, 2) F=110 (rank 1)
+  p=5: <H>=-0.9253  P(feasible)=0.999  P(optimum)=0.1317  E[F|feasible]=9643  ratio=0.927  best of 1000 shots: (1, 1, 1, 2) F=110 (rank 1)
+  runtime 426.9 s, 17048 circuit evaluations
+
+Switching priority; weights (C,W,O,D)=[1, 10, 100, 100]; circuit at p=5: {'num_gates': 1050, 'depth': 859, 'gate_types': {'PauliX': 4, 'CRY': 8, 'CNOT': 8, 'MultiRZ': 970, 'IsingXY': 60}, 'cost_terms_per_layer': 194, 'max_term_weight': 4, 'cost_cnots_per_layer': 724}
+  p=0: <H>=-0.4516  P(feasible)=0.605  P(optimum)=0.0123  E[F|feasible]=3.311e+04  ratio=0.747  best of 1000 shots: (1, 1, 1, 2) F=210 (rank 1)
+  p=1: <H>=-0.8562  P(feasible)=0.985  P(optimum)=0.0770  E[F|feasible]=1.723e+04  ratio=0.869  best of 1000 shots: (1, 1, 1, 2) F=210 (rank 1)
+  p=2: <H>=-0.8855  P(feasible)=0.997  P(optimum)=0.0973  E[F|feasible]=1.479e+04  ratio=0.888  best of 1000 shots: (1, 1, 1, 2) F=210 (rank 1)
+  p=3: <H>=-0.9241  P(feasible)=1.000  P(optimum)=0.0133  E[F|feasible]=1.006e+04  ratio=0.924  best of 1000 shots: (1, 1, 1, 2) F=210 (rank 1)
+  p=4: <H>=-0.9262  P(feasible)=0.999  P(optimum)=0.0531  E[F|feasible]=9726  ratio=0.927  best of 1000 shots: (1, 1, 1, 2) F=210 (rank 1)
+  p=5: <H>=-0.9309  P(feasible)=0.997  P(optimum)=0.1421  E[F|feasible]=8829  ratio=0.934  best of 1000 shots: (1, 1, 1, 2) F=210 (rank 1)
+  runtime 412.9 s, 17362 circuit evaluations
+
+Saved: ../docs/results/if_qaoa/P2_small_pennylane_trotter1.json
