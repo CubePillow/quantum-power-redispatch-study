@@ -35,7 +35,13 @@ Ansatz (--ansatz):
 Normalisation (--norm): 'none' uses the raw terms; 'terms' min-max
 normalises C, W, O, D separately over the feasible set before weighting;
 'rank' replaces the raw weighted objective by its rank among the feasible
-schedules (see build_if_diagonal).
+schedules; 'log0' / 'logmin' by log(F - F_lb + eps) with F_lb = 0 or
+F_lb = F_min (see build_if_diagonal).
+
+Objective of the angle optimisation (--objective): 'energy' = <H_IF>
+(default); 'cvar' = CVaR_alpha, the mean of h over the best alpha fraction
+of the measurement distribution (Barkoutsos et al., Quantum 4, 256 (2020)),
+which rewards probability on the very best schedules.
 
 Statevector simulation with numpy/scipy only; angles optimised with
 L-BFGS-B, layer by layer (p = 1..P, warm start by interpolation).
@@ -81,7 +87,7 @@ class IFDiagonal:
     term_hi: np.ndarray    # (4,) per-term maximum over feasible schedules
 
 
-def build_if_diagonal(inst, weights, hard_lines=False, norm='none'):
+def build_if_diagonal(inst, weights, hard_lines=False, norm='none', log_eps=1e-6):
     """Enumerate all k^(n*T) one-hot schedules (classically) and build the
     IF cost diagonal. Index order equals numpy C order of shape (k,)*m.
 
@@ -96,6 +102,14 @@ def build_if_diagonal(inst, weights, hard_lines=False, norm='none'):
                   equal values share a rank). Order-preserving, so the optimum
                   is unchanged, but neighbouring values are equally spaced on
                   the h scale (1 / max rank), whatever the raw differences are.
+    norm='log0'   F = log(F_raw - F_lb + eps) with the analytic lower bound
+                  F_lb = 0 (all terms and weights are >= 0). Pointwise, i.e.
+                  computable for each schedule on its own; order-preserving.
+    norm='logmin' the same with F_lb = F_min (the true optimum value): an
+                  oracle reference for the best case of the log transform,
+                  since F_min is unknown without enumeration.
+                  eps = log_eps * (F_ub_raw - F_lb) (default log_eps = 1e-6,
+                  i.e. well below the relative gaps of ~1e-4 seen in E1/E4).
     """
     m = inst.n * inst.T
     states = np.array(list(product(range(inst.k), repeat=m)), dtype=np.int64)
@@ -111,13 +125,17 @@ def build_if_diagonal(inst, weights, hard_lines=False, norm='none'):
     if norm == 'terms':
         span = np.where(hi > lo, hi - lo, 1.0)
         X = np.where(hi > lo, (terms - lo) / span, 0.0)
-    elif norm in ('none', 'rank'):
+    elif norm in ('none', 'rank', 'log0', 'logmin'):
         X = terms
     else:
         raise ValueError(f'unknown norm {norm!r}')
     F = X @ np.asarray(weights, dtype=float)
     if norm == 'rank':
         F = dense_rank(F, feasible)
+    elif norm in ('log0', 'logmin'):
+        F_lb = 0.0 if norm == 'log0' else F[feasible].min()
+        eps = log_eps * max(F[feasible].max() - F_lb, 1e-12)
+        F = np.log(np.maximum(F - F_lb, 0.0) + eps)
     F_min, F_ub = F[feasible].min(), F[feasible].max()
     scale = max(F_ub - F_min, 1e-12)
     h = np.where(feasible, (F - F_ub) / scale, 0.0)
@@ -210,9 +228,24 @@ class QAOASim:
     def energy(self, angles):
         return float(self.xp.real(self.xp.abs(self.state(angles)) ** 2 @ self.h))
 
+    def cvar(self, angles, alpha):
+        """CVaR_alpha: mean of h over the lowest-h alpha fraction of the
+        distribution (alpha = 1 gives <H>). Basis states are sorted by h;
+        probability is taken from the top until alpha is reached."""
+        xp = self.xp
+        if not hasattr(self, '_order'):
+            self._order = xp.argsort(self.h, kind='stable')
+            self._h_sorted = self.h[self._order]
+        pr = (xp.abs(self.state(angles)) ** 2)[self._order]
+        before = xp.cumsum(pr) - pr
+        w = xp.clip(alpha - before, 0.0, pr)
+        return float(xp.real(w @ self._h_sorted)) / alpha
 
-def optimise(sim, p_max, restarts, rng):
-    """Layer-wise optimisation: p = 1..p_max, INTERP warm start + random starts."""
+
+def optimise(sim, p_max, restarts, rng, objective=None):
+    """Layer-wise optimisation: p = 1..p_max, INTERP warm start + random starts.
+    objective: function of the angles to minimise (default sim.energy)."""
+    fn = sim.energy if objective is None else objective
     history, best = [], None
     for p in range(1, p_max + 1):
         starts = []
@@ -226,7 +259,7 @@ def optimise(sim, p_max, restarts, rng):
                                       np.linspace(1.0, 0.1, p) * np.pi / 4]))
         starts += [np.concatenate([rng.uniform(0, 2 * np.pi, p), rng.uniform(0, np.pi, p)])
                    for _ in range(restarts)]
-        results = [minimize(sim.energy, x0, method='L-BFGS-B') for x0 in starts]
+        results = [minimize(fn, x0, method='L-BFGS-B') for x0 in starts]
         res = min(results, key=lambda r: r.fun)
         best = res.x
         history.append((p, res.fun, best))
@@ -280,7 +313,8 @@ def optimum_mask(d: IFDiagonal):
 
 
 def run_case(inst, weights, *, ansatz='onehot', hard_lines=False, norm='none', p=3,
-             restarts=5, shots=1000, rng=None, xp=np, verbose=True, name='case'):
+             restarts=5, shots=1000, rng=None, xp=np, verbose=True, name='case',
+             objective='energy', alpha=0.1):
     """Build the IF diagonal for one weight vector, optimise QAOA for
     p = 1..p and return a dict with all diagnostics and per-depth metrics.
     Shared by if_qaoa.py, if_qaoa_batch.py and if_qaoa_weights.py."""
@@ -290,7 +324,9 @@ def run_case(inst, weights, *, ansatz='onehot', hard_lines=False, norm='none', p
     N = m * k
     say(f'\n{name}; weights (C,W,O,D)={list(weights)}'
         + ('; line limits hard' if hard_lines else '')
-        + {'none': '', 'terms': '; terms normalised', 'rank': '; rank transform'}[norm])
+        + {'none': '', 'terms': '; terms normalised', 'rank': '; rank transform',
+           'log0': '; log transform (F_lb = 0)', 'logmin': '; log transform (F_lb = F_min)'}[norm]
+        + (f'; objective CVaR alpha={alpha}' if objective == 'cvar' else ''))
     d = build_if_diagonal(inst, weights, hard_lines=hard_lines, norm=norm)
     if norm == 'terms':
         say('  term ranges over feasible set (C,W,O,D): lo='
@@ -329,13 +365,19 @@ def run_case(inst, weights, *, ansatz='onehot', hard_lines=False, norm='none', p
 
     ps, pin = to_sched(sim.probs(np.zeros(0)))
     rows = [report(0, sim.energy(np.zeros(0)), ps, pin, d, rng, shots, verbose)]
-    for depth, fun, angles in optimise(sim, p, restarts, rng):
+    obj = (lambda a: sim.cvar(a, alpha)) if objective == 'cvar' else None
+    for depth, fun, angles in optimise(sim, p, restarts, rng, obj):
         ps, pin = to_sched(sim.probs(angles))
-        row = report(depth, fun, ps, pin, d, rng, shots, verbose)
+        # 'energy' is always <H_IF>; with CVaR the optimised value is stored separately
+        row = report(depth, fun if obj is None else sim.energy(angles), ps, pin, d, rng,
+                     shots, verbose)
+        if obj is not None:
+            row['cvar'] = fun
         row.update(gammas=angles[:depth].tolist(), betas=angles[depth:].tolist())
         rows.append(row)
     return dict(name=name, weights=list(weights), hard_lines=hard_lines,
-                norm=norm, term_lo=d.term_lo.tolist(),
+                norm=norm, objective=objective,
+                alpha=alpha if objective == 'cvar' else None, term_lo=d.term_lo.tolist(),
                 term_hi=d.term_hi.tolist(),
                 optimal_terms_raw=d.terms[opt].tolist(),
                 n_schedules=len(d.F), n_feasible=n_feas,
@@ -367,9 +409,14 @@ def main():
                     help='onehot: W states + XY ring mixer (default); x: plain X mixer')
     ap.add_argument('--hard-lines', action='store_true',
                     help='line limits as hard inequality in the indicator (O must be 0)')
-    ap.add_argument('--norm', choices=['none', 'terms', 'rank'], default='none',
+    ap.add_argument('--norm', choices=['none', 'terms', 'rank', 'log0', 'logmin'],
+                    default='none',
                     help='terms: min-max normalise C, W, O, D separately before weighting; '
-                         'rank: use the rank of the raw objective among feasible schedules')
+                         'rank: use the rank of the raw objective among feasible schedules; '
+                         'log0/logmin: log(F - F_lb + eps), F_lb = 0 or F_min (oracle)')
+    ap.add_argument('--objective', choices=['energy', 'cvar'], default='energy',
+                    help='optimise <H> (default) or CVaR_alpha')
+    ap.add_argument('--alpha', type=float, default=0.1, help='CVaR fraction (default 0.1)')
     ap.add_argument('--p', type=int, default=3, help='max. QAOA depth (default 3)')
     ap.add_argument('--restarts', type=int, default=5, help='random starts per depth')
     ap.add_argument('--shots', type=int, default=1000)
@@ -415,7 +462,8 @@ def main():
     for name, weights in cases.items():
         out['cases'].append(run_case(
             inst, weights, ansatz=args.ansatz, hard_lines=args.hard_lines, norm=args.norm,
-            p=args.p, restarts=args.restarts, shots=args.shots, rng=rng, xp=xp, name=name))
+            p=args.p, restarts=args.restarts, shots=args.shots, rng=rng, xp=xp, name=name,
+            objective=args.objective, alpha=args.alpha))
 
     if args.output:
         with args.output.open('x', encoding='utf-8') as stream:

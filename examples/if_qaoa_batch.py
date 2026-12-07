@@ -95,7 +95,8 @@ def _run_one(task):
     case = run_case(inst, cfg['weights'], ansatz=cfg['ansatz'], hard_lines=cfg['hard_lines'],
                     norm=cfg['norm'], p=cfg['p'], restarts=cfg['restarts'],
                     shots=cfg['shots'], rng=np.random.default_rng(cfg['seed']),
-                    xp=array_module(cfg['backend']), verbose=False, name=cfg['case'])
+                    xp=array_module(cfg['backend']), verbose=False, name=cfg['case'],
+                    objective=cfg.get('objective', 'energy'), alpha=cfg.get('alpha', 0.1))
     case.update(instance_file=str(path), instance_seed=data.get('metadata', {}).get('seed'),
                 n=inst.n, k=inst.k, T=inst.T, n_qubits=inst.n * inst.k * inst.T,
                 config=cfg, runtime_s=time.perf_counter() - t0)
@@ -103,8 +104,11 @@ def _run_one(task):
 
 
 def row_key(path, cfg):
-    return json.dumps([str(path), cfg['case'], cfg['ansatz'], cfg['norm'],
-                       cfg['hard_lines'], cfg['weights'], cfg['p']])
+    key = [str(path), cfg['case'], cfg['ansatz'], cfg['norm'],
+           cfg['hard_lines'], cfg['weights'], cfg['p']]
+    if cfg.get('objective', 'energy') != 'energy':   # older files have no objective
+        key += [cfg['objective'], cfg['alpha']]
+    return json.dumps(key)
 
 
 def cmd_run(args):
@@ -115,12 +119,14 @@ def cmd_run(args):
     for path in args.instances:
         for ansatz in args.ansatz:
             for norm in args.norm:
-                for case, w in cases.items():
-                    cfg = dict(case=case, weights=list(w), ansatz=ansatz, norm=norm,
-                               hard_lines=args.hard_lines, p=args.p,
-                               restarts=args.restarts, shots=args.shots, seed=args.seed,
-                               backend=args.backend)
-                    tasks.append((str(path), cfg))
+                for objective in args.objective:
+                    for case, w in cases.items():
+                        cfg = dict(case=case, weights=list(w), ansatz=ansatz, norm=norm,
+                                   objective=objective, alpha=args.alpha,
+                                   hard_lines=args.hard_lines, p=args.p,
+                                   restarts=args.restarts, shots=args.shots, seed=args.seed,
+                                   backend=args.backend)
+                        tasks.append((str(path), cfg))
     done = set()
     if args.out.exists():
         for line in args.out.read_text().splitlines():
@@ -139,7 +145,8 @@ def cmd_run(args):
             stream.flush()
             last = case['results'][-1]
             print(f'[{time.perf_counter() - t0:7.1f} s] {Path(case["instance_file"]).name:12s} '
-                  f'{case["config"]["ansatz"]:6s} {case["config"]["norm"]:5s} '
+                  f'{case["config"]["ansatz"]:6s} {case["config"]["norm"]:6s} '
+                  f'{case["config"].get("objective", "energy"):6s} '
                   f'{case["name"]:18s} p={last["p"]} P(feas)={last["P_feasible"]:.3f} '
                   f'P(opt)={last["P_optimum"]:.4f} ({case["runtime_s"]:.1f} s)', flush=True)
         if args.jobs == 1:
@@ -159,7 +166,9 @@ def summarise(paths, out_csv=None):
     groups = {}
     for r in rows:
         c = r['config']
-        key = (f'n{r["n"]}k{r["k"]}T{r["T"]}', c['ansatz'], c['norm'],
+        obj = c.get('objective', 'energy')
+        obj = f'cvar{c["alpha"]:g}' if obj == 'cvar' else obj
+        key = (f'n{r["n"]}k{r["k"]}T{r["T"]}', c['ansatz'], c['norm'], obj,
                'hard' if c['hard_lines'] else 'soft', r['name'])
         groups.setdefault(key, []).append(r)
     table = []
@@ -174,7 +183,8 @@ def summarise(paths, out_csv=None):
             hit = np.array([x['best_sample_rank'] == 1 for x in res])
             gain = po / np.array(p0)
             table.append(dict(
-                instances=key[0], ansatz=key[1], norm=key[2], lines=key[3], case=key[4],
+                instances=key[0], ansatz=key[1], norm=key[2], objective=key[3],
+                lines=key[4], case=key[5],
                 p=p, n_instances=len(rs),
                 P_feasible_median=float(np.median(pf)), P_feasible_mean=float(pf.mean()),
                 P_optimum_median=float(np.median(po)), P_optimum_mean=float(po.mean()),
@@ -183,7 +193,7 @@ def summarise(paths, out_csv=None):
                 ratio_median=float(np.median(ratio)),
                 best_sample_is_optimum=float(hit.mean()),
                 runtime_s_median=float(np.median([r['runtime_s'] for r in rs]))))
-    cols = ['instances', 'ansatz', 'norm', 'lines', 'case', 'p', 'n_instances',
+    cols = ['instances', 'ansatz', 'norm', 'objective', 'lines', 'case', 'p', 'n_instances',
             'P_feasible_median', 'P_optimum_median', 'P_optimum_q25', 'P_optimum_q75',
             'gain_vs_uniform_median', 'ratio_median', 'best_sample_is_optimum',
             'runtime_s_median']
@@ -222,7 +232,10 @@ def main():
     rn = sub.add_parser('run', help='run IF-QAOA on instance files')
     rn.add_argument('instances', nargs='+', type=Path)
     rn.add_argument('--ansatz', nargs='+', choices=['onehot', 'x'], default=['onehot'])
-    rn.add_argument('--norm', nargs='+', choices=['none', 'terms', 'rank'], default=['none'])
+    rn.add_argument('--norm', nargs='+', choices=['none', 'terms', 'rank', 'log0', 'logmin'],
+                    default=['none'])
+    rn.add_argument('--objective', nargs='+', choices=['energy', 'cvar'], default=['energy'])
+    rn.add_argument('--alpha', type=float, default=0.1, help='CVaR fraction')
     rn.add_argument('--weights', type=float, nargs=4, metavar=('C', 'W', 'O', 'D'),
                     help='one custom weight vector instead of the three default cases')
     rn.add_argument('--cases', nargs='+', choices=list(DEFAULT_CASES),
