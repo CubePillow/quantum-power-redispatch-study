@@ -194,6 +194,8 @@ python make_benchmarks.py                       # 50 instances -> benchmarks/n2_
 python paper_compare.py n2_k3_T2 n2_k3_T3 n3_k3_T2 n2_k5_T2   # -> paper_results.csv (resumable)
 ```
 
+Instances: `n2_k3_T2` (N = 12), `n2_k3_T3`, `n3_k3_T2` (N = 18), `n2_k5_T2` (N = 20), 50 each (seeds 1–50).
+
 p = 1, 2, 3, 4, 6, 8, 12, 16 optimised in sequence (L-BFGS, adjoint gradients, start 0.1, interpolation),
 penalty λ as in the paper, metrics P\*, RAAR, TTS = CNOTs · log 0.01 / log(1 − P\*).
 Prog-QAOA runs in both variants (X mixer + penalty programs, Grover mixer) on its binary encoding;
