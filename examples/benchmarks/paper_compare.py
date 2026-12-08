@@ -28,10 +28,12 @@ The statevector runs on the GPU when cupy is installed (xp = cupy).
 Usage (from examples/benchmarks/):
     python paper_compare.py n2_k3_T2 n2_k3_T3 n2_k5_T2
     python paper_compare.py n2_k3_T2 --limit 3 --p-list 1 2 3      # quick test
+    python paper_compare.py n2_k3_T2 n2_k3_T3 n2_k5_T2 --sample 5  # 5 random instances per size
 Results are appended to paper_results.csv; finished (instance, method)
 pairs are skipped, so an interrupted run can simply be restarted.
 """
 import argparse
+import random
 import csv
 import json
 import sys
@@ -396,6 +398,8 @@ def main():
     ap.add_argument('--methods', nargs='+', choices=METHODS, default=METHODS)
     ap.add_argument('--p-list', type=int, nargs='+', default=P_LIST)
     ap.add_argument('--limit', type=int, help='first instances per size only')
+    ap.add_argument('--sample', type=int, help='random instances per size (quick sample)')
+    ap.add_argument('--sample-seed', type=int, default=0, help='seed for --sample')
     ap.add_argument('--output', type=Path, default=HERE / 'paper_results.csv')
     args = ap.parse_args()
     print('backend:', BACKEND, flush=True)
@@ -418,6 +422,8 @@ def main():
             wr.writeheader()
         for size in args.sizes:
             files = sorted((HERE / size).glob('seed_*.json'))[:args.limit]
+            if args.sample:
+                files = sorted(random.Random(args.sample_seed).sample(files, min(args.sample, len(files))))
             for path in files:
                 inst, w = load(path)
                 N = inst.n * inst.k * inst.T

@@ -192,6 +192,7 @@ python make_benchmarks.py                       # 50 instances -> benchmarks/n2_
 
 ```bash
 python paper_compare.py n2_k3_T2 n2_k3_T3 n2_k5_T2   # -> paper_results.csv (resumable)
+python paper_compare.py n2_k3_T2 n2_k3_T3 n2_k5_T2 --sample 5   # quick sample: 5 random instances per size
 ```
 
 Instances: `n2_k3_T2` (N = 12), `n2_k3_T3` (N = 18), `n2_k5_T2` (N = 20), 50 each (seeds 1–50). Only n = 2 generators, so N grows by one parameter at a time (T, then k).
