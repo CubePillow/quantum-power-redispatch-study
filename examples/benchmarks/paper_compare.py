@@ -26,7 +26,7 @@ the ramp-feasible schedules and Grover mixer.
 The statevector runs on the GPU when cupy is installed (xp = cupy).
 
 Usage (from examples/benchmarks/):
-    python paper_compare.py n2_k3_T2 n2_k3_T3 n3_k3_T2 n2_k5_T2
+    python paper_compare.py n2_k3_T2 n2_k3_T3 n2_k5_T2
     python paper_compare.py n2_k3_T2 --limit 3 --p-list 1 2 3      # quick test
 Results are appended to paper_results.csv; finished (instance, method)
 pairs are skipped, so an interrupted run can simply be restarted.
