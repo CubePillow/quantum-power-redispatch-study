@@ -438,7 +438,8 @@ def main():
                     f.flush()
                     best = min(rows, key=lambda r: r['TTS'])
                     print(f'{name:22s} {method:19s} P*(p={args.p_list[-1]})={rows[-1]["P_opt"]:.3f} '
-                          f'RAAR={rows[-1]["RAAR"]:.3f} TTS*={best["TTS"]:.3g} (p={best["p"]})',
+                          f'RAAR={rows[-1]["RAAR"]:.3f} TTS*={best["TTS"]:.3g} (p={best["p"]}) '
+                          f'{sum(r["seconds"] for r in rows):.0f}s',
                           flush=True)
 
 
