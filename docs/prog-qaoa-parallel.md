@@ -30,6 +30,41 @@ Umgesetzt in `parallel_circuits.py`:
 
 Dazu kommt eine QFT ohne die abschließenden SWAPs. Die SWAPs heben sich zwischen QFT und inverser QFT ohnehin auf. Die Programme C, W, Rampe und Wertebereich sowie die Mixer sind unverändert übernommen.
 
+## Schaltkreis-Zeichnungen
+
+Erzeugt mit `draw_parallel.py` auf `small.json` (n = 2, k = 3, T = 2, 8 Daten-Qubits), Variante X, Gewichte 1:1:100:100 wie bei den sequentiellen Zeichnungen in `docs/prog-qaoa-schaltkreis.md`. Die Drähte sind je Zeitschritt geordnet: erst die Daten-Qubits z_t, dann der Akkumulator des Zeitschritts.
+
+**Eine Schicht, ein Akkumulator je Zeitschritt (`slice`).** Jedes Programm ist ein Kasten. O und D von t = 0 arbeiten auf z_0 und acc0, die von t = 1 auf z_1 und acc1. Sie teilen keinen Draht und stehen deshalb in derselben Spalte, laufen also gleichzeitig. C, W, Rampe, Wertebereich und Mixer wirken auf alle Daten-Qubits und bleiben hintereinander.
+
+![Parallele Schicht, slice](figures/prog_qaoa_parallel/p1_layer_slice.png)
+
+**Zum Vergleich: ein gemeinsamer Akkumulator (`shared`).** Nur die Ideen 1 und 2. Alle O/D-Programme brauchen denselben Akkumulator und laufen nacheinander, wie in der sequentiellen Schicht (`docs/figures/prog_qaoa/01_layer_x.png`).
+
+![Parallele Schicht, shared](figures/prog_qaoa_parallel/p2_layer_shared.png)
+
+Tiefe einer X-Schicht auf dieser Instanz (`draw_parallel.py` gibt sie aus):
+
+| Schaltung   | Hilfsqubits | CNOT  | Tiefe |
+| ----------- | ----------: | ----: | ----: |
+| sequentiell |           7 | 1 412 | 1 932 |
+| `shared`    |           6 | 1 252 | 1 514 |
+| `slice`     |          12 | 1 252 |   956 |
+| `program`   |          18 | 1 252 |   926 |
+
+**Addierer ohne Flag, im Fourier-Raum.** Die Addition +Σ für O(t = 0, ℓ = 0): Die erste Spalte addiert die Konstante (offset + Σ α_∅). Danach folgt je Register a, Monom S und Akkumulator-Bit i ein gesteuertes Phasengatter mit den Bits aus S als Steuerung. Monome mit einem Bit ergeben einfach gesteuerte, das Monom mit beiden Bits ergibt zweifach gesteuerte Phasen.
+
+![Fourier-Addierer](figures/prog_qaoa_parallel/p3_fourier_add.png)
+
+PennyLane zeichnet diese Gatter hintereinander, weil sich ihre Steuerlinien im Bild kreuzen. Tatsächlich teilen die Gatter von z_0,0 und z_0,1 in jeder Runde keinen Draht. Das Schema zeigt die Reihenfolge: In Runde r arbeitet Register a auf Bit (a + r) mod m. Eine Spalte läuft also gleichzeitig. Auf dem letzten Bit (acc0[0]) fallen bei dieser Instanz alle Phasen weg, weil die Winkel dort Vielfache von 2π sind.
+
+![Round-Robin](figures/prog_qaoa_parallel/p3b_round_robin.png)
+
+**Überlast O und Nachfrage D.** Gleicher Ablauf wie sequentiell, nur ohne Flag: QFT, +Σ im Fourier-Raum, inverse QFT, dann die Phase. Bei O ist das die Phase auf dem Vorzeichenbit (X, Rφ, X), bei D die Quadrat-Phase s² aus Ein- und Zwei-Qubit-Phasen. Danach wird alles zurückgerechnet. Der Akkumulator von D ist kürzer (3 statt 6 Bits) und nutzt die unteren Bits desselben Registers acc0.
+
+![Überlast O](figures/prog_qaoa_parallel/p4_overload_O.png)
+
+![Nachfrage D](figures/prog_qaoa_parallel/p5_demand_D.png)
+
 ## Nebenbefund: Tiefe ohne GlobalPhase-Barrieren
 
 PennyLane-Zerlegungen gesteuerter Gatter erzeugen `qml.GlobalPhase`-Operationen ohne Qubits.
@@ -100,6 +135,7 @@ Aus `examples/prog_qaoa_parallel/`:
 python parallel_resources.py ../legacy/instances/small.json --blocks   # Gatter/Tiefe je Block und Schicht, alle Modi
 python tts_parallel.py --jobs 12      # Tiefe neu zählen für alle Instanzen aus docs/results/prog_qaoa/tts_scan.jsonl
 python plot_parallel.py               # -> docs/figures/prog_qaoa/16_tts_parallel.png
+python draw_parallel.py ../legacy/instances/small.json   # Zeichnungen -> docs/figures/prog_qaoa_parallel/
 python -m pytest -q                   # ca. 20 s
 ```
 

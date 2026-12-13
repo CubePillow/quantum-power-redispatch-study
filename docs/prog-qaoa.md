@@ -493,15 +493,39 @@ python tts_scan.py --sizes 2x4 2x5 2x6 --seeds 1-10 --variants x --backend cuaoa
 
 - `test_cuaoa_backend.py` prüft das Backend gegen einen NumPy-Nachbau der CUAOA-API. Der Nachbau verwendet dieselben Konventionen wie die CUDA-Kernels (e^{+iγh}, RX = e^{−iβX}, Bit q = Qubit q).
 - Geprüft werden: Zustand, Erwartungswert, Gradient in Prog-QAOA-Konvention, Optimierer-Ergebnis und Handle-Freigabe.
-- Die neue Rust-Funktion und der C++-Wrapper wurden gegen Platzhalter kompiliert.
-- **Der Fork selbst ist noch nicht gebaut und nicht auf einer GPU gelaufen**, denn der Entwicklungsrechner hat keine NVIDIA-GPU.
-- Der erste echte Test ist `check_cuaoa.py` auf dem CIP-Pool. Er vergleicht Zustand, Erwartungswert und Adjoint-Gradient mit der CPU, führt einen L-BFGS-Lauf aus und misst die Laufzeit.
+- **Auf der GPU gebaut und geprüft** (CIP-Pool, NVIDIA GeForce RTX 2060 SUPER, 8 GB, `CUDA_ARCH=sm_75`, CUDA 12.6, custatevec 1.15.1). `check_cuaoa.py` auf 8, 12 und 18 Daten-Qubits: Zustand GPU = CPU (Überlapp 1,0), Adjoint-Gradient gegen finite Differenzen ≤ 1,4·10⁻⁹, L-BFGS läuft. Ein Erwartungswert ist bei 12 Qubits 6,5× und bei 18 Qubits 47× schneller als NumPy.
+
+**GPU-Scan** (`gpu_scan.py`): Auf den GPU-Knoten soll keine hohe CPU-Last entstehen. Deshalb ist der Lauf dreigeteilt:
+
+1. `prepare` (lokal, CPU): je Instanz die Diagonale f/scale, die Indizes der zulässigen Zustände und ihre exakte Zielfunktion als `.npz`.
+2. `run` (GPU, Slurm-Array): Optimierung mit CUAOA für p = 1…5, 5 Starts + Warmstart, L-BFGS ≤ 300 Iterationen; auf der CPU nur Dateien laden und P_opt, P(zulässig), Ratio aufsummieren.
+3. `merge` (lokal): Shards zusammenführen, Knoten/GPU/Slurm-Job und Laufzeiten ergänzen, Tiefe L(p) und TTS nachzählen. Die parallelen Tiefen kommen von `tts_parallel.py --scan`, der Plot von `plot_gpu.py`.
+
+Daten: `docs/results/prog_qaoa/gpu_scan.jsonl` (eine Zeile je Instanz und p), `gpu_scan_meta.json` (Commit, Einstellungen, GPUs, Slurm-Jobs, Paketversionen, Laufzeiten), `docs/results/prog_qaoa_parallel/gpu_scan.jsonl`. Instanzen: die Team-Instanzen aus `instances/benchmarks/` (8 und 12 Daten-Qubits, 27 Stück) und eigene SimBench-Instanzen mit k = 3 bis 24 Daten-Qubits (n2_k3_T4 bis T6, n3_k3_T3/T4, n4_k3_T3). Bei den eigenen sind nur Seeds mit verschiedenem Netz dabei (4–5 je Größe). Gewichte 1:0:100:100, nur Variante X.
+
+![GPU-Scan](figures/prog_qaoa/17_gpu_scan.png)
+
+| Daten-Qubits | Instanzen | P(opt) Raten | P(opt) p = 5 | P(zulässig) p = 5 | TTS* seq. | TTS* parallel | TTS Raten | seq. / Raten | parallel / Raten | GPU-Zeit je Instanz |
+| -----------: | --------: | -----------: | -----------: | ----------------: | --------: | ------------: | --------: | -----------: | ---------------: | ------------------: |
+|            8 |         8 |      3,9·10⁻³ |      4,8·10⁻² |              0,99 |   5,9·10⁵ |       3,0·10⁵ |   1,2·10³ |         498× |             257× |                 2 s |
+|           12 |        19 |      2,4·10⁻⁴ |      6,5·10⁻³ |              0,98 |   7,9·10⁶ |       3,3·10⁶ |   1,9·10⁴ |         416× |             174× |                 3 s |
+|           16 |         4 |      1,5·10⁻⁵ |      1,6·10⁻³ |              0,99 |   6,8·10⁷ |       1,9·10⁷ |   3,0·10⁵ |         226× |              63× |                10 s |
+|           18 |         5 |      3,8·10⁻⁶ |      1,3·10⁻⁴ |              0,96 |   2,7·10⁸ |       7,6·10⁷ |   1,2·10⁶ |         225× |              63× |                36 s |
+|           20 |         4 |      9,5·10⁻⁷ |      1,4·10⁻⁴ |              0,98 |   6,5·10⁸ |       1,5·10⁸ |   4,8·10⁶ |         134× |              32× |               139 s |
+|           24 |        14 |      6,0·10⁻⁸ |      2,6·10⁻⁵ |              0,98 |   5,0·10⁹ |       1,2·10⁹ |   7,7·10⁷ |          65× |              16× |             48 min |
+
+Mediane über die Instanzen. „Parallel“ = ein Akkumulator je Zeitschritt (`slice`).
+
+- **P(Optimum)** liegt bei p = 5 deutlich über dem Raten. Der Faktor wächst mit der Größe, aber nicht gleichmäßig: 12× bei 8, 34× bei 18 und gut 400× bei 24 Daten-Qubits. Die Streuung über die Instanzen ist groß, bei 24 Qubits fast drei Größenordnungen.
+- **TTS*:** Raten bleibt bis 24 Qubits vorn, der Abstand schrumpft aber stetig: sequentiell von etwa 500× auf 65×, parallel von etwa 260× auf 16×. Ob und wo sich die Kurven kreuzen, lässt sich aus sechs Größen mit wenigen Instanzen nicht belastbar vorhersagen.
+- **GPU-Zeit** wächst ab 16 Qubits etwa wie 2^N. Darunter dominiert der feste Aufwand je Aufruf. Der ganze Scan (54 Instanzen) brauchte auf 4 GPUs 2:10–3:23 h.
+- **L-BFGS (GPU) gegen COBYLA (CPU)** auf den Team-Instanzen, P(opt) bei p = 5, Median: n2_k3_T2 0,048 / 0,045, n2_k5_T2 0,0084 / 0,0083, n3_k3_T2 0,0073 / 0,0020, n2_k3_T3 0,0043 / 0,0065. Kein Optimierer ist durchweg besser.
 
 **Grenzen:**
 
 - **Diagonale auf der CPU:** Sie wird mit `programs.phase` über alle 2^N Zustände berechnet und braucht dabei rund 2^N × Register × 8 Byte. Bei N = 24 sind das etwa 1,6 GB. Die Diagonale direkt auf der GPU zu berechnen (Hinweis des Betreuers) ist offen.
 - **Weitere CPU-Teile:** Metriken, Enumeration der zulässigen Fahrpläne und das Zählen der Schaltkreistiefe für die TTS bleiben auf der CPU. Die Tiefenzählung mit PennyLane wird ab N ≈ 20 der langsamste Teil.
-- **GPU-Speicher:** Zustand (16 B) plus Diagonale (8 B) plus Gradienten-Puffer (16 B) pro Basiszustand. Mit 24 GB passen etwa N = 29.
+- **GPU-Speicher:** Zustand (16 B) plus Diagonale (8 B) plus Gradienten-Puffer (16 B) pro Basiszustand. Mit 24 GB passen etwa N = 29. Gemessen auf der RTX 2060 SUPER (8 GB): 0,9 GB bei N = 24, also wären dort etwa N = 27 möglich.
 - **Optimierer:** L-BFGS statt COBYLA. Die Ergebnisse sind deshalb nicht 1:1 mit den CPU-Läufen oben vergleichbar.
 
 ---
