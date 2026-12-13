@@ -9,7 +9,7 @@ and compare constraint-aware QAOA variants on them.
 | Task | Goal | Where |
 |---|---|---|
 | 1 · Reproduce | Model (C, W, O, D + one-hot / ramp), small instances, exact optimum | `examples/` (enumeration), `package/.../reduce.py` (instances), `redispatch_stats.py` (evaluation) |
-| 2 · QAOA variants | Baseline (penalties), GM-QAOA, IF-QAOA, Prog-QAOA | QUBO: `package/.../qubo.py`, `examples/qubo_adapter.py` · Prog-QAOA (X mixer + programs, Grover mixer): `examples/prog_qaoa/`, [docs/prog-qaoa.md](docs/prog-qaoa.md), [docs/prog-qaoa-schaltkreis.md](docs/prog-qaoa-schaltkreis.md) |
+| 2 · QAOA variants | Baseline (penalties), GM-QAOA, IF-QAOA, Prog-QAOA | QUBO: `package/.../qubo.py`, `examples/qubo_adapter.py` · Prog-QAOA (X mixer + programs, Grover mixer): `examples/prog_qaoa/`, [docs/prog-qaoa.md](docs/prog-qaoa.md), [docs/prog-qaoa-schaltkreis.md](docs/prog-qaoa-schaltkreis.md), Folien + Vortragsskript: `docs/figures/prog_qaoa/slides/`, [docs/prog-qaoa-vortrag.md](docs/prog-qaoa-vortrag.md) |
 | 3 · Multi-objective | Weights μ, non-dominated samples → Pareto front, Kotil et al. | *to do* (paper's weight search: `package/quantum_energy/moo.py`) |
 | 4 · Benchmark | Quality, feasibility, hypervolume, resources vs. classical / α-expansion | *to do* (α-expansion: `package/quantum_energy/decompose.py`) |
 
@@ -31,6 +31,8 @@ experiments/
 examples/                        NEW: QUBO from SimBench, exact check (see "How to run")
   legacy/                        Z-enumeration CLI and JSON examples (see docs/build-instance.md)
   prog_qaoa/                     NEW: Prog-QAOA (programs -> PennyLane circuits), tests, diagrams
+  prog_qaoa_parallel/            NEW: parallel Prog-QAOA phase operator (paper Sec. 4.1), see docs/prog-qaoa-parallel.md
+external/cuaoa/                  NEW: fork of CUAOA (GPU QAOA) with a precomputed cost diagonal, see FORK.md
 docs/                            notes on the small example, QUBO terms, Prog-QAOA (German)
 paper/                           LaTeX source of the paper
 ```
@@ -102,6 +104,9 @@ Grover mixer. Details and results: [docs/prog-qaoa.md](docs/prog-qaoa.md); circu
 ```bash
 python prog_qaoa.py ../legacy/instances/small.json --variant both --p 3 --verify --resources
 python prog_qaoa.py --simbench --seed 1 --gens 2 --states 3 --T 2 --variant both --p 3
+python prog_qaoa.py ../legacy/instances/small.json --p 1 2 3 4 6 8 --tts   # time to solution (depth x shots), random baseline p=0
+python tts_scan.py --sizes 2x2 2x3 2x4 --seeds 1-10 --jobs 12 && python plot_tts.py   # TTS scaling plot (IF-QAOA Fig. 5 style)
+python prog_qaoa.py ../legacy/instances/small.json --variant x --backend cuaoa   # GPU via the CUAOA fork (external/cuaoa/FORK.md)
 python draw_circuits.py ../legacy/instances/small.json --trace     # diagrams -> docs/figures/prog_qaoa/
 python -m pytest -q
 ```

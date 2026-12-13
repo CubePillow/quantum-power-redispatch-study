@@ -181,17 +181,17 @@ A ist die Spannweite von f auf den zulässigen Fahrplänen (bei Gewichten (1, 0,
 
 ## 8 Kosten in Zahlen
 
-Zerlegt in CNOT + Ein-Qubit-Gatter, `small.json`, Gewichte (1, 0, 100, 100):
+Zerlegt in CNOT + Ein-Qubit-Gatter, `small.json`, Gewichte (1, 0, 100, 100). Tiefe = längste Kette von Gattern auf gemeinsamen Qubits, `qml.GlobalPhase` ignoriert (`resources.count`):
 
 | Block | CNOT | Tiefe | Kommentar |
 |---|---:|---:|---|
 | C | 16 | 12 | 8 Lookup-Phasen, je 2 CNOT |
 | O je (t,ℓ) | 348 | 485 | 2 × (QFT, 4 gesteuerte Addierer, 8 MCX, QFT†) |
 | D je t | 186 | 303 | kleiner Akkumulator (3 Bits) |
-| Rampe / Wertebereich | 80 / 8 | 252 / 5 | MCX mit 3 bzw. 1 Steuerung |
+| Rampe / Wertebereich | 80 / 8 | 99 / 5 | MCX mit 3 bzw. 1 Steuerung |
 | X-Mixer | 0 | 1 | |
-| Grover-Mixer | 1056 | 2556 | U† + 7-fach gesteuerte Phase + U |
-| **Schicht X / Grover** | **1172 / 2140** | 1814 / 4066 | 15 Qubits |
+| Grover-Mixer | 1056 | 1448 | U† + 7-fach gesteuerte Phase + U |
+| **Schicht X / Grover** | **1172 / 2140** | 1661 / 3004 | 15 Qubits |
 | QUBO-Baseline | 48 | 64 | 12 Qubits, 24 ZZ-Paare |
 
 Bei dieser Instanzgröße dominieren die Arithmetik (QFT, gesteuerte Addierer) und beim Grover-Mixer die Zustandspräparation. Der One-Hot-QUBO-Schaltkreis ist bei 12 Qubits viel flacher, bildet aber O nur näherungsweise ab und braucht One-Hot- und Rampen-Strafterme. Prog-QAOA tauscht also Gatter gegen Exaktheit, weniger Daten-Qubits (log k statt k) und, in der Grover-Variante, die vollständige Vermeidung von Straftermen. Wie sich dieses Verhältnis mit n, k, T und der Zahl der Leitungen verschiebt, ist Gegenstand von Aufgabe 4.

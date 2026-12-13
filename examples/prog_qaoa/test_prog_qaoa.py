@@ -6,6 +6,8 @@
 3 the Grover initial state is the uniform superposition of exactly the
   ramp-feasible schedules (circuit and classical vector)
 4 full circuit (data + ancillas) == diagonal-equivalent simulator
+5 time to solution: shot formula, warm start, depth model L(p) ==
+  exact depth of the full circuit (Prog-QAOA and QUBO baseline)
 """
 import sys
 from pathlib import Path
@@ -17,10 +19,13 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from circuits import FLAG, acc_wires, all_wires, phase_blocks, square_coefficients  # noqa: E402
-from mixers import feasible_prep, feasible_state  # noqa: E402
+from mixers import feasible_prep, feasible_state, qaoa_circuit  # noqa: E402
 from encoding import exact_objective, is_ramp_feasible, load_json  # noqa: E402
 from programs import RedispatchPrograms, choose_sum, wrap  # noqa: E402
-from prog_qaoa import Simulator, verify  # noqa: E402
+from prog_qaoa import (Simulator, interpolate, shots_to_solution,  # noqa: E402
+                       time_to_solution, verify)
+from resources import (_qubo_layer, count, prog_depth_model,  # noqa: E402
+                       qubo_depth_model)
 
 INSTANCES = Path(__file__).resolve().parents[1] / 'legacy' / 'instances'
 WEIGHTS = [1, 2, 100, 100]
@@ -134,6 +139,60 @@ def test_grover_stays_feasible():
     psi = sim.state(np.array([0.3, 1.1, 0.8, 0.5]))
     feas = is_ramp_feasible(pr.layout.all_registers(), pr.layout)
     assert np.sum(np.abs(psi[~feas]) ** 2) < 1e-20
+
+
+def test_time_to_solution():
+    assert shots_to_solution(0.0) == np.inf
+    assert shots_to_solution(1.0) == 1.0
+    assert shots_to_solution(0.995) == 1.0          # clipped at one shot
+    # 1 - (1 - P)^shots = 0.99 by definition
+    for p_opt in (0.001, 0.1, 0.5):
+        shots = shots_to_solution(p_opt)
+        assert np.isclose(1 - (1 - p_opt) ** shots, 0.99)
+    assert np.isclose(time_to_solution(0.1, 1000), 1000 * np.log(0.01) / np.log(0.9))
+
+
+def test_interpolate_warm_start():
+    params = np.array([0.2, 0.6, 0.9, 0.5])         # p = 2: gammas, betas
+    x = interpolate(params, 4)
+    assert x.shape == (8,)
+    assert np.allclose(x[[0, 3]], [0.2, 0.6]) and np.allclose(x[[4, 7]], [0.9, 0.5])
+    assert np.allclose(interpolate(params, 2), params)
+    assert np.allclose(interpolate(np.array([0.3, 0.7]), 3), [0.3] * 3 + [0.7] * 3)
+
+
+@pytest.mark.parametrize('variant', ['x', 'grover'])
+def test_depth_model_matches_full_circuit(variant):
+    """Exactly counted L(p) == depth of qaoa_circuit; extrapolation (p > 2
+    here) within 1 % of the exact depth."""
+    pr = programs_for('small', variant)
+    model = prog_depth_model(pr, exact_max=2)
+
+    def exact(p):
+        return count(lambda: qaoa_circuit(pr, [0.3] * p, [0.2] * p, boxed=False),
+                     all_wires(pr))['depth']
+    assert model(2) == exact(2)
+    assert abs(model(3) - exact(3)) <= 0.01 * exact(3)
+    assert model(0) < model(1) < model(2) < model(3)
+
+
+def test_qubo_depth_model_matches_full_circuit():
+    """QUBO increments alternate; extrapolation stays within 3 %."""
+    inst, _ = load_json(INSTANCES / 'small.json')
+    model = qubo_depth_model(inst, WEIGHTS)
+    N, wires, layer, _ = _qubo_layer(inst, WEIGHTS)
+
+    def exact(p):
+        def circuit():
+            for w in wires:
+                qml.Hadamard(w)
+            for _ in range(p):
+                layer(0.3)
+        return count(circuit, wires)['depth']
+    assert model(0) == 1
+    assert model(3) == exact(3)
+    for p in (5, 6, 8):
+        assert abs(model(p) - exact(p)) <= 0.03 * exact(p)
 
 
 def test_accumulator_wires_cover_all_sums():

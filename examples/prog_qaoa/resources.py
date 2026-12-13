@@ -1,9 +1,13 @@
 """Circuit resources of Prog-QAOA and of the one-hot QUBO baseline.
 
 Every circuit is decomposed into CNOT + single-qubit gates
-(qml.transforms.decompose) and counted with qml.specs: qubits, gates,
-two-qubit gates (= CNOTs after decomposition) and depth. Multi-controlled
-gates are decomposed without extra work wires (PennyLane default).
+(qml.transforms.decompose) and counted: gates, CNOTs, two-qubit gates and
+depth. Multi-controlled gates are decomposed without extra work wires
+(PennyLane default). The depth is the longest chain of gates that share a
+wire. qml.GlobalPhase operations (emitted by the decompositions of
+controlled gates) are dropped: they have no physical effect, but qml.specs
+counts each as one layer on all wires, i.e. as a barrier (with qml.specs
+the depths were 8-29 % too high for the X variant and 36-59 % for Grover).
 
 Baseline: the standard X-mixer QAOA on the repository QUBO
 (qubo_adapter.build_qubo, one-hot, n*k*T qubits): x^T Q x gives a
@@ -29,24 +33,26 @@ GATE_SET = {'CNOT', 'RX', 'RY', 'RZ', 'PhaseShift', 'Hadamard', 'PauliX',
             'Adjoint(T)', 'SX', 'Adjoint(SX)'}
 
 
-def count(qfunc, wires, *args):
-    """Resources of qfunc(*args) on wires after decomposition."""
-    dev = qml.device('default.qubit', wires=wires)
-
-    @qml.transforms.decompose(gate_set=GATE_SET)
-    @qml.qnode(dev)
-    def circuit(*a):
-        qfunc(*a)
-        return qml.state()
-
+def count(qfunc, wires=None, *args):
+    """Resources of qfunc(*args) after decomposition into CNOT +
+    single-qubit gates, without GlobalPhase (wires: kept for the old
+    signature, not needed)."""
+    tape = qml.tape.make_qscript(qfunc)(*args)
     with warnings.catch_warnings(), contextlib.redirect_stderr(io.StringIO()):
         warnings.simplefilter('ignore')
-        res = qml.specs(circuit)(*args).resources
-    gates = sum(v for k, v in res.gate_types.items() if k != 'GlobalPhase')
-    return {'gates': int(gates),
-            'cnot': int(res.gate_types.get('CNOT', 0)),
-            'two_qubit': int(res.gate_sizes.get(2, 0)),
-            'depth': int(res.depth)}
+        [tape], _ = qml.transforms.decompose(tape, gate_set=GATE_SET)
+    level, gates, cnot, two = {}, 0, 0, 0
+    for op in tape.operations:
+        if op.name == 'GlobalPhase':
+            continue
+        gates += 1
+        cnot += op.name == 'CNOT'
+        two += len(op.wires) == 2
+        d = 1 + max((level.get(w, 0) for w in op.wires), default=0)
+        for w in op.wires:
+            level[w] = d
+    return {'gates': gates, 'cnot': cnot, 'two_qubit': two,
+            'depth': max(level.values(), default=0)}
 
 
 def prog_resources(programs):
@@ -71,8 +77,8 @@ def prog_resources(programs):
     return rows, len(lay.data_wires), len(wires) - len(lay.data_wires)
 
 
-def qubo_baseline_resources(inst, weights):
-    """One layer of X-mixer QAOA on the one-hot repository QUBO."""
+def _qubo_layer(inst, weights):
+    """(N, wires, layer(g), ZZ pairs) of X-mixer QAOA on the one-hot QUBO."""
     if __package__:
         from ..qubo_adapter import build_qubo
     else:
@@ -90,7 +96,74 @@ def qubo_baseline_resources(inst, weights):
             qml.ControlledPhaseShift(-g * pair[i, j], wires=[wires[i], wires[j]])
         for w in wires:
             qml.RX(2 * g, wires=w)
-    return N, count(layer, wires, 0.3), int(np.count_nonzero(pair))
+    return N, wires, layer, int(np.count_nonzero(pair))
+
+
+def qubo_baseline_resources(inst, weights):
+    """One layer of X-mixer QAOA on the one-hot repository QUBO."""
+    N, wires, layer, pairs = _qubo_layer(inst, weights)
+    return N, count(layer, wires, 0.3), pairs
+
+
+# ---------------------------------------------------------------------------
+# Circuit depth L(p) for the time to solution
+# ---------------------------------------------------------------------------
+class DepthModel:
+    """Depth L(p) of the full depth-p QAOA circuit (initial state + p
+    layers) after decomposition into CNOT + single-qubit gates.
+
+    L(0) is the initial state alone (the random-sampling baseline).
+    Adjacent layers overlap by a few time steps, so L(p) is not exactly
+    L(0) + p * depth(one layer), and the increment per layer can
+    alternate (QUBO baseline: +29, +37, +29, ...). L(p) is therefore
+    counted exactly for p <= exact_max; beyond, it is extrapolated with
+    the mean increment of the last two exactly counted layers."""
+
+    def __init__(self, depth_of, exact_max=4):
+        self.depth_of, self.exact_max, self.cache = depth_of, exact_max, {}
+
+    def exact(self, p):
+        if p not in self.cache:
+            self.cache[p] = int(self.depth_of(p))
+        return self.cache[p]
+
+    def __call__(self, p):
+        if p <= self.exact_max:
+            return self.exact(p)
+        top = self.exact_max
+        step = (self.exact(top) - self.exact(top - 2)) / 2
+        return int(round(self.exact(top) + (p - top) * step))
+
+    @property
+    def step(self):
+        """Mean depth per extra layer (from the exactly counted layers)."""
+        top = self.exact_max
+        return (self.exact(top) - self.exact(top - 2)) / 2
+
+
+def prog_depth_model(programs, exact_max=4):
+    """DepthModel of Prog-QAOA (data + ancillas, programs unboxed)."""
+    wires = all_wires(programs)
+
+    def circuit(p):
+        init_fn(programs)(0.0)
+        for _ in range(p):
+            for _, _, fn in phase_blocks(programs):
+                fn(0.3)
+            mixer_fn(programs)(0.2)
+    return DepthModel(lambda p: count(circuit, wires, p)['depth'], exact_max)
+
+
+def qubo_depth_model(inst, weights, exact_max=4):
+    """DepthModel of the one-hot QUBO baseline (|+>^N, X mixer)."""
+    N, wires, layer, _ = _qubo_layer(inst, weights)
+
+    def circuit(p):
+        for w in wires:
+            qml.Hadamard(w)
+        for _ in range(p):
+            layer(0.3)
+    return DepthModel(lambda p: count(circuit, wires, p)['depth'], exact_max)
 
 
 def format_table(programs, inst, weights):

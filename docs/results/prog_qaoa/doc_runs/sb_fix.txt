@@ -1,0 +1,110 @@
+SimBench power flow + S.npy (as in Lee et al.)...
+2 generators, 2 time steps, 3 states, 2 lines -> 4 registers x 2 qubits = 8 data qubits (one-hot QUBO: 12)
+
+Illustrative fixed weights; weights (C,W,O,D)=[1, 0, 100, 100]
+  true optimum (enumeration of 49 feasible schedules): states=(2, 1, 2, 1) score=2.80928e+07
+  MILP skipped (pip install gurobipy)
+  QUBO baseline (one-hot, X mixer) depth L(p): p=1: 65, p=2: 90, p=3: 125, p=4: 150, p=6: 210, p=8: 270 (about +30 per layer); TTS needs its P(opt) (branch baseline-standard-x-mixer)
+
+  [x] programs vs evaluate (max abs error): C=2.91e-11, W=0, O=0, D=0
+  O t=0 l=0: m=3 bits, delta=20.3419, rounded, sign test verified on all configurations
+  O t=0 l=1: m=6 bits, delta=0.709476, rounded, sign test verified on all configurations
+  O t=1 l=0: m=3 bits, delta=18.5559, rounded, sign test verified on all configurations
+  O t=1 l=1: m=4 bits, delta=5.09232, rounded, sign test verified on all configurations
+  D t=0: m=11 bits, delta=2, exact grid, max |error of (P-tau)^2| = 0
+  D t=1: m=11 bits, delta=2, exact grid, max |error of (P-tau)^2| = 0
+  penalty A = 4.12358e+08
+  QAOA p=1: 782 evaluations, 0.1 s, <f>/scale=0.6167
+  P(feasible)=0.8499  P(opt)=0.0216  E[f|feasible]=1.77381e+08  approx.ratio=0.6380
+  best of 1000 shots: score=2.80928e+07 (rank 1 of 49)
+  QAOA p=2: 3220 evaluations, 0.4 s, <f>/scale=0.4594
+  P(feasible)=0.9496  P(opt)=0.0241  E[f|feasible]=1.60112e+08  approx.ratio=0.6798
+  best of 1000 shots: score=2.80928e+07 (rank 1 of 49)
+  QAOA p=3: 3300 evaluations, 0.6 s, <f>/scale=0.4187
+  P(feasible)=0.9730  P(opt)=0.0238  E[f|feasible]=1.54638e+08  approx.ratio=0.6931
+  best of 1000 shots: score=2.80928e+07 (rank 1 of 49)
+  QAOA p=4: 3300 evaluations, 0.8 s, <f>/scale=0.3871
+  P(feasible)=0.9852  P(opt)=0.0232  E[f|feasible]=1.47393e+08  approx.ratio=0.7107
+  best of 1000 shots: score=2.80928e+07 (rank 1 of 49)
+  QAOA p=6: 3300 evaluations, 1.2 s, <f>/scale=0.2405
+  P(feasible)=0.9609  P(opt)=0.0645  E[f|feasible]=7.58231e+07  approx.ratio=0.8843
+  best of 1000 shots: score=2.80928e+07 (rank 1 of 49)
+  QAOA p=8: 3300 evaluations, 1.6 s, <f>/scale=0.1589
+  P(feasible)=0.9876  P(opt)=0.0779  E[f|feasible]=5.66655e+07  approx.ratio=0.9307
+  best of 1000 shots: score=2.80928e+07 (rank 1 of 49)
+  time to solution [x] (99 % confidence, depth = circuit layers after decomposition into CNOT + 1-qubit gates)
+      p    P(opt)  depth L(p)     shots         TTS
+      0    0.0039           1    1176.6        1177  random baseline (|+>: all bitstrings)
+      1    0.0216        2706     210.6   5.698e+05
+      2    0.0241        5410     188.5    1.02e+06
+      3    0.0238        8114     191.1   1.551e+06
+      4    0.0232       10818     196.0    2.12e+06
+      6    0.0645       16226      69.1   1.122e+06
+      8    0.0779       21634      56.8   1.228e+06
+    TTS* = min over p = 5.698e+05 at p = 1
+  Prog-QAOA (x): 8 data + 12 ancilla qubits (acc 11 bits + flag)
+    block                              qubits   gates    CNOT   depth
+    initial state                           8       8       0       1
+    phase: C                                8      56      16      12
+    phase: O t0 l0                         16     289     108     161
+    phase: O t0 l1                         16     887     348     485
+    phase: O t1 l0                         16     289     108     161
+    phase: O t1 l1                         16     387     152     209
+    phase: D t0                            16    2224     882     847
+    phase: D t1                            16    2224     882     847
+    phase: Ramp                             8     284      80      99
+    phase: Domain                           8      20       8       5
+    mixer                                   8       8       0       1
+    one layer (phase + mixer)              20    6668    2584    2705
+  QUBO baseline (one-hot, X mixer): 12 qubits, 24 ZZ pairs
+    one layer (phase + mixer)              12     144      48      64
+
+  [grover] programs vs evaluate (max abs error): C=2.91e-11, W=0, O=0, D=0
+  O t=0 l=0: m=3 bits, delta=20.3419, rounded, sign test verified on all configurations
+  O t=0 l=1: m=6 bits, delta=0.709476, rounded, sign test verified on all configurations
+  O t=1 l=0: m=3 bits, delta=18.5559, rounded, sign test verified on all configurations
+  O t=1 l=1: m=4 bits, delta=5.09232, rounded, sign test verified on all configurations
+  D t=0: m=11 bits, delta=2, exact grid, max |error of (P-tau)^2| = 0
+  D t=1: m=11 bits, delta=2, exact grid, max |error of (P-tau)^2| = 0
+  QAOA p=1: 485 evaluations, 0.0 s, <f>/scale=0.5960
+  P(feasible)=1.0000  P(opt)=0.0518  E[f|feasible]=8.82578e+07  approx.ratio=0.8541
+  best of 1000 shots: score=2.80928e+07 (rank 1 of 49)
+  QAOA p=2: 2336 evaluations, 0.1 s, <f>/scale=0.2702
+  P(feasible)=1.0000  P(opt)=0.0755  E[f|feasible]=4.00112e+07  approx.ratio=0.9711
+  best of 1000 shots: score=2.80928e+07 (rank 1 of 49)
+  QAOA p=3: 3300 evaluations, 0.1 s, <f>/scale=0.2558
+  P(feasible)=1.0000  P(opt)=0.0793  E[f|feasible]=3.78753e+07  approx.ratio=0.9763
+  best of 1000 shots: score=2.80928e+07 (rank 1 of 49)
+  QAOA p=4: 3300 evaluations, 0.2 s, <f>/scale=0.2475
+  P(feasible)=1.0000  P(opt)=0.0855  E[f|feasible]=3.66543e+07  approx.ratio=0.9792
+  best of 1000 shots: score=2.80928e+07 (rank 1 of 49)
+  QAOA p=6: 3300 evaluations, 0.2 s, <f>/scale=0.2281
+  P(feasible)=1.0000  P(opt)=0.1000  E[f|feasible]=3.37805e+07  approx.ratio=0.9862
+  best of 1000 shots: score=2.80928e+07 (rank 1 of 49)
+  QAOA p=8: 3300 evaluations, 0.3 s, <f>/scale=0.2190
+  P(feasible)=1.0000  P(opt)=0.1125  E[f|feasible]=3.24315e+07  approx.ratio=0.9895
+  best of 1000 shots: score=2.80928e+07 (rank 1 of 49)
+  time to solution [grover] (99 % confidence, depth = circuit layers after decomposition into CNOT + 1-qubit gates)
+      p    P(opt)  depth L(p)     shots         TTS
+      0    0.0204         434     223.3   9.693e+04  random baseline (U_feas: all feasible schedules)
+      1    0.0518        4482      86.7   3.884e+05
+      2    0.0755        8530      58.6   5.002e+05
+      3    0.0793       12578      55.8   7.015e+05
+      4    0.0855       16626      51.5   8.564e+05
+      6    0.1000       24722      43.7    1.08e+06
+      8    0.1125       32818      38.6   1.266e+06
+    TTS* = min over p = 3.884e+05 at p = 1
+  Prog-QAOA (grover): 8 data + 12 ancilla qubits (acc 11 bits + flag)
+    block                              qubits   gates    CNOT   depth
+    initial state                           8    1146     356     434
+    phase: C                                8      56      16      12
+    phase: O t0 l0                         16     289     108     161
+    phase: O t0 l1                         16     887     348     485
+    phase: O t1 l0                         16     289     108     161
+    phase: O t1 l1                         16     387     152     209
+    phase: D t0                            16    2224     882     847
+    phase: D t1                            16    2224     882     847
+    mixer                                   8    3231    1056    1448
+    one layer (phase + mixer)              20    9587    3552    4048
+  QUBO baseline (one-hot, X mixer): 12 qubits, 24 ZZ pairs
+    one layer (phase + mixer)              12     144      48      64

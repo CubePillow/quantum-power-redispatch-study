@@ -1,0 +1,116 @@
+{
+  "instance": {
+    "outputs": [
+      [
+        0.0,
+        50.0,
+        726.0
+      ],
+      [
+        0.0,
+        686.855,
+        1373.71
+      ]
+    ],
+    "unit_costs": [
+      88.68119356054706,
+      68.30625744230056
+    ],
+    "demand": [
+      526.4543574429999,
+      526.4543574429999,
+      526.4543574429999,
+      1034.654357443
+    ],
+    "sensitivity": [
+      [
+        0.08655666559934616,
+        0.892953097820282
+      ]
+    ],
+    "limits": [
+      [
+        620.98095703125,
+        610.5504150390625,
+        610.7589111328125,
+        636.3986206054688
+      ]
+    ],
+    "switch_factor": 1.0
+  },
+  "metadata": {
+    "source": "SimBench power flow (run_and_record_profiles) + S.npy of the original repository",
+    "grid": "1-EHV-mixed--0-sw",
+    "seed": 4,
+    "time_step_indices": [
+      0,
+      8,
+      16,
+      24
+    ],
+    "profile_step_hours": 0.25,
+    "generators": [
+      {
+        "id": 52,
+        "name": "EHV Gen 53",
+        "type": "hard coal",
+        "min_p_mw": 50.0,
+        "max_p_mw": 726.0
+      },
+      {
+        "id": 315,
+        "name": "EHV Gen 316",
+        "type": "imp0",
+        "min_p_mw": 0.0,
+        "max_p_mw": 1373.71
+      }
+    ],
+    "baseline_outputs_mw": [
+      [
+        0.0,
+        526.4543574429999
+      ],
+      [
+        0.0,
+        526.4543574429999
+      ],
+      [
+        0.0,
+        526.4543574429999
+      ],
+      [
+        508.2,
+        526.4543574429999
+      ]
+    ],
+    "line_ids": [
+      315
+    ],
+    "physical_line_count": 1,
+    "selection": "seed picks line 315 among 8 switchable lines; its 2 most influential generators; all lines they can switch are monitored",
+    "fixed_line_contribution_mw": [
+      [
+        159.34836461251618
+      ],
+      [
+        159.82407672409568
+      ],
+      [
+        160.43178964323857
+      ],
+      [
+        215.04468356223762
+      ]
+    ],
+    "cost_source": "RedispatchModel: uniform samples from paper Table II",
+    "demand_definition": "Selected generator output from the power flow; all other resources fixed"
+  },
+  "weights": {
+    "Illustrative fixed weights": [
+      1,
+      0,
+      100,
+      100
+    ]
+  }
+}

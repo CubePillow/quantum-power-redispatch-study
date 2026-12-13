@@ -1,0 +1,101 @@
+2 generators, 2 time steps, 3 states, 1 lines -> 4 registers x 2 qubits = 8 data qubits (one-hot QUBO: 12)
+
+Overload priority; weights (C,W,O,D)=[1, 0, 100, 100]
+  true optimum (enumeration of 49 feasible schedules): states=(1, 1, 1, 2) score=110
+  MILP skipped (pip install gurobipy)
+  QUBO baseline (one-hot, X mixer) depth L(p): p=1: 65, p=2: 90, p=3: 125, p=4: 150, p=6: 210, p=8: 270 (about +30 per layer); TTS needs its P(opt) (branch baseline-standard-x-mixer)
+
+  [x] programs vs evaluate (max abs error): C=0, W=0, O=0, D=0
+  O t=0 l=0: m=6 bits, delta=1, exact grid, sign test verified on all configurations
+  O t=1 l=0: m=6 bits, delta=1, exact grid, sign test verified on all configurations
+  D t=0: m=3 bits, delta=10, exact grid, max |error of (P-tau)^2| = 0
+  D t=1: m=3 bits, delta=10, exact grid, max |error of (P-tau)^2| = 0
+  penalty A = 129890
+  QAOA p=1: 819 evaluations, 0.1 s, <f>/scale=0.3877
+  P(feasible)=0.8282  P(opt)=0.0218  E[f|feasible]=23841.7  approx.ratio=0.8173
+  best of 1000 shots: score=110 (rank 1 of 49)
+  QAOA p=2: 3208 evaluations, 0.4 s, <f>/scale=0.2473
+  P(feasible)=0.9419  P(opt)=0.0229  E[f|feasible]=23494.2  approx.ratio=0.8200
+  best of 1000 shots: score=110 (rank 1 of 49)
+  QAOA p=3: 3296 evaluations, 0.6 s, <f>/scale=0.2066
+  P(feasible)=0.9788  P(opt)=0.0234  E[f|feasible]=23612.8  approx.ratio=0.8191
+  best of 1000 shots: score=110 (rank 1 of 49)
+  QAOA p=4: 3300 evaluations, 0.8 s, <f>/scale=0.1865
+  P(feasible)=0.9881  P(opt)=0.0259  E[f|feasible]=22435.3  approx.ratio=0.8281
+  best of 1000 shots: score=110 (rank 1 of 49)
+  QAOA p=6: 3300 evaluations, 1.2 s, <f>/scale=0.1280
+  P(feasible)=0.9914  P(opt)=0.0616  E[f|feasible]=15171  approx.ratio=0.8840
+  best of 1000 shots: score=110 (rank 1 of 49)
+  QAOA p=8: 3300 evaluations, 1.6 s, <f>/scale=0.0874
+  P(feasible)=0.9955  P(opt)=0.1020  E[f|feasible]=10526.9  approx.ratio=0.9198
+  best of 1000 shots: score=110 (rank 1 of 49)
+  time to solution [x] (99 % confidence, depth = circuit layers after decomposition into CNOT + 1-qubit gates)
+      p    P(opt)  depth L(p)     shots         TTS
+      0    0.0039           1    1176.6        1177  random baseline (|+>: all bitstrings)
+      1    0.0218        1661     208.8   3.468e+05
+      2    0.0229        3302     198.8   6.563e+05
+      3    0.0234        4943     194.4   9.612e+05
+      4    0.0259        6584     175.6   1.156e+06
+      6    0.0616        9866      72.4   7.142e+05
+      8    0.1020       13148      42.8    5.63e+05
+    TTS* = min over p = 3.468e+05 at p = 1
+  Prog-QAOA (x): 8 data + 7 ancilla qubits (acc 6 bits + flag)
+    block                              qubits   gates    CNOT   depth
+    initial state                           8       8       0       1
+    phase: C                                8      56      16      12
+    phase: O t0 l0                         11     887     348     485
+    phase: O t1 l0                         11     887     348     485
+    phase: D t0                            11     500     186     303
+    phase: D t1                            11     500     186     303
+    phase: Ramp                             8     284      80      99
+    phase: Domain                           8      20       8       5
+    mixer                                   8       8       0       1
+    one layer (phase + mixer)              15    3142    1172    1661
+  QUBO baseline (one-hot, X mixer): 12 qubits, 24 ZZ pairs
+    one layer (phase + mixer)              12     144      48      64
+
+  [grover] programs vs evaluate (max abs error): C=0, W=0, O=0, D=0
+  O t=0 l=0: m=6 bits, delta=1, exact grid, sign test verified on all configurations
+  O t=1 l=0: m=6 bits, delta=1, exact grid, sign test verified on all configurations
+  D t=0: m=3 bits, delta=10, exact grid, max |error of (P-tau)^2| = 0
+  D t=1: m=3 bits, delta=10, exact grid, max |error of (P-tau)^2| = 0
+  QAOA p=1: 517 evaluations, 0.0 s, <f>/scale=0.6068
+  P(feasible)=1.0000  P(opt)=0.0382  E[f|feasible]=17822.6  approx.ratio=0.8636
+  best of 1000 shots: score=110 (rank 1 of 49)
+  QAOA p=2: 2366 evaluations, 0.2 s, <f>/scale=0.3847
+  P(feasible)=1.0000  P(opt)=0.0616  E[f|feasible]=11298.6  approx.ratio=0.9139
+  best of 1000 shots: score=110 (rank 1 of 49)
+  QAOA p=3: 3258 evaluations, 0.5 s, <f>/scale=0.3181
+  P(feasible)=1.0000  P(opt)=0.0711  E[f|feasible]=9341.87  approx.ratio=0.9289
+  best of 1000 shots: score=110 (rank 1 of 49)
+  QAOA p=4: 3300 evaluations, 0.2 s, <f>/scale=0.3017
+  P(feasible)=1.0000  P(opt)=0.0781  E[f|feasible]=8861.31  approx.ratio=0.9326
+  best of 1000 shots: score=110 (rank 1 of 49)
+  QAOA p=6: 3300 evaluations, 0.2 s, <f>/scale=0.2430
+  P(feasible)=1.0000  P(opt)=0.1096  E[f|feasible]=7137.89  approx.ratio=0.9459
+  best of 1000 shots: score=110 (rank 1 of 49)
+  QAOA p=8: 3300 evaluations, 0.3 s, <f>/scale=0.1772
+  P(feasible)=1.0000  P(opt)=0.1378  E[f|feasible]=5205.52  approx.ratio=0.9608
+  best of 1000 shots: score=110 (rank 1 of 49)
+  time to solution [grover] (99 % confidence, depth = circuit layers after decomposition into CNOT + 1-qubit gates)
+      p    P(opt)  depth L(p)     shots         TTS
+      0    0.0204         434     223.3   9.693e+04  random baseline (U_feas: all feasible schedules)
+      1    0.0382        3419     118.4   4.048e+05
+      2    0.0616        6404      72.4   4.638e+05
+      3    0.0711        9389      62.5   5.865e+05
+      4    0.0781       12374      56.6   7.006e+05
+      6    0.1096       18344      39.7   7.277e+05
+      8    0.1378       24314      31.1   7.551e+05
+    TTS* = min over p = 4.048e+05 at p = 1
+  Prog-QAOA (grover): 8 data + 7 ancilla qubits (acc 6 bits + flag)
+    block                              qubits   gates    CNOT   depth
+    initial state                           8    1146     356     434
+    phase: C                                8      56      16      12
+    phase: O t0 l0                         11     887     348     485
+    phase: O t1 l0                         11     887     348     485
+    phase: D t0                            11     500     186     303
+    phase: D t1                            11     500     186     303
+    mixer                                   8    3231    1056    1448
+    one layer (phase + mixer)              15    6061    2140    3004
+  QUBO baseline (one-hot, X mixer): 12 qubits, 24 ZZ pairs
+    one layer (phase + mixer)              12     144      48      64

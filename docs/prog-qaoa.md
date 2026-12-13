@@ -208,7 +208,7 @@ Das Paper erlaubt, Nebenbedingungen statt über Programme über Anfangszustand u
 
 **Diagonal-äquivalente Simulation.** Weil jedes Programm seine Ancillas zurückrechnet, simuliert `prog_qaoa.Simulator` nur die 2^{nTb} Daten-Amplituden: Phase diag(e^{−iγf/scale}), dann RX auf allen Daten-Qubits bzw. das Rang-1-Update ψ ← ψ − (1−e^{−iβ})·ψ₀⟨ψ₀|ψ⟩. Optimierer: COBYLA, ein Linear-Ramp-Start plus Zufallsstarts (wie im Baseline-Branch).
 
-**Verifikation** (`pytest examples/prog_qaoa -q`, 15 Tests):
+**Verifikation** (`pytest examples/prog_qaoa -q`, 20 Tests):
 
 1. Programme = `evaluate` auf allen zulässigen Fahrplänen (`small`, `three_steps`, `simbench_seed7_T2`, beide Varianten).
 2. Jeder Programm-Block einzeln als voller Schaltkreis (`default.qubit`): Ancillas wieder |0⟩ (Norm < 10⁻⁹), Phasen = e^{−iγ·Wert/scale}.
@@ -216,6 +216,7 @@ Das Paper erlaubt, Nebenbedingungen statt über Programme über Anfangszustand u
 4. Voller QAOA-Schaltkreis (Daten + Ancillas) = diagonal-äquivalenter Simulator für p = 2.
 5. Grover-Variante: Wahrscheinlichkeit außerhalb des zulässigen Unterraums < 10⁻²⁰.
 6. Festkomma-Vorzeichentest exakt auf zufälligen reellen Daten.
+7. Time to Solution: Shot-Formel, Warmstart-Interpolation, Tiefenmodell L(p) gegen die exakte Tiefe des vollen Schaltkreises (Prog-QAOA und QUBO-Baseline).
 
 `prog_qaoa.py --verify` wiederholt Punkt 4 mit den optimierten Parametern (|⟨Simulator|Schaltkreis⟩| = 1.000000000000, Ancilla-Norm ≈ 10⁻¹⁴).
 
@@ -244,23 +245,23 @@ Beobachtungen:
 
 ### Ressourcen pro Schicht
 
-Zerlegt in CNOT + Ein-Qubit-Gatter (`qml.specs`). Mehrfach gesteuerte Gatter werden ohne zusätzliche Work-Wires zerlegt. `small.json`, Overload priority:
+Zerlegt in CNOT + Ein-Qubit-Gatter (`resources.count`). Mehrfach gesteuerte Gatter werden ohne zusätzliche Work-Wires zerlegt. Die Tiefe ist die längste Kette von Gattern, die sich ein Qubit teilen. `qml.GlobalPhase` wird dabei ignoriert: `qml.specs` zählt sie als Barriere über alle Qubits und hat die Tiefen früher um 8–59 % zu hoch angegeben (siehe `docs/prog-qaoa-parallel.md`, „Nebenbefund“). `small.json`, Overload priority:
 
 | Block                                        | Qubits | Gatter | CNOT | Tiefe |
 | -------------------------------------------- | -----: | -----: | ---: | ----: |
 | C (Lookup-Phasen)                            |      8 |     56 |   16 |    12 |
 | O, je (t,ℓ)                                  |     11 |    887 |  348 |   485 |
 | D, je t                                      |     11 |    500 |  186 |   303 |
-| Rampe (nur X)                                |      8 |    284 |   80 |   252 |
+| Rampe (nur X)                                |      8 |    284 |   80 |    99 |
 | Wertebereich (nur X)                         |      8 |     20 |    8 |     5 |
 | X-Mixer                                      |      8 |      8 |    0 |     1 |
-| Anfangszustand Grover (einmalig)             |      8 |   1146 |  356 |   951 |
-| Grover-Mixer                                 |      8 |   3231 | 1056 |  2556 |
-| **Schicht Prog-QAOA X**                      |     15 |   3142 | 1172 |  1814 |
-| **Schicht Prog-QAOA Grover**                 |     15 |   6061 | 2140 |  4066 |
+| Anfangszustand Grover (einmalig)             |      8 |   1146 |  356 |   434 |
+| Grover-Mixer                                 |      8 |   3231 | 1056 |  1448 |
+| **Schicht Prog-QAOA X**                      |     15 |   3142 | 1172 |  1661 |
+| **Schicht Prog-QAOA Grover**                 |     15 |   6061 | 2140 |  3004 |
 | **Schicht QUBO-Baseline** (One-Hot, X-Mixer) |     12 |    144 |   48 |    64 |
 
-SimBench seed 1 (n=2, k=3, T=2): 8 Daten- + 12 Ancilla-Qubits (acc 11 Bits). Schicht X: 6668 Gatter / 2584 CNOT. Schicht Grover: 9587 / 3552. QUBO: 12 Qubits, 144 / 48.
+SimBench seed 1 (n=2, k=3, T=2): 8 Daten- + 12 Ancilla-Qubits (acc 11 Bits). Schicht X: 6668 Gatter / 2584 CNOT / Tiefe 2705. Schicht Grover: 9587 / 3552 / 4048. QUBO: 12 Qubits, 144 / 48 / 64. Die D-Blöcke sind hier mit 11 Akkumulator-Bits deutlich teurer (2224 Gatter, Tiefe 847 je t).
 
 **Einordnung.** Auf diesen winzigen Instanzen ist die One-Hot-QUBO-Schicht deutlich billiger. Prog-QAOA spart Daten-Qubits, braucht aber m+1 Ancillas und arithmetische Gatter. Die Vorteile von Prog-QAOA sind hier andere:
 
@@ -344,6 +345,165 @@ PYTHONPATH=examples env/bin/python /tmp/qaoa_xmixer/qaoa_baseline.py examples/le
 PYTHONPATH=examples env/bin/python /tmp/qaoa_xmixer/qaoa_baseline.py --simbench --seed 1 --gens 2 --states 3 --T 2 --mode rho --p 3 --rhos adapter 0.5 1 2 --log /tmp/qaoa_xmixer/log.jsonl
 ```
 
+### Time to Solution (TTS)
+
+P(opt) und Approx. messen nur die Qualität. Die Ansätze sind aber unterschiedlich tief, eine Prog-QAOA-Schicht ist z. B. 25–65× tiefer als eine QUBO-Schicht. Die TTS rechnet beides in eine Zahl um. Definition wie im IF-QAOA-Paper (Bucher et al., Phys. Rev. A 112, 062605, Gl. 26/27):
+
+- T_p = L(p) · log(0,01) / log(1 − P(opt)): Schaltkreistiefe mal Zahl der Shots, bis das Optimum mit 99 % Sicherheit mindestens einmal gemessen wird.
+- TTS* = min über p von T_p.
+- L(p) ist die Tiefe des **vollständigen** Schaltkreises (Anfangszustand + p Schichten, inklusive Ancilla-Arithmetik) nach Zerlegung in CNOT + Ein-Qubit-Gatter (`resources.DepthModel`).
+  - Für p ≤ 4 wird L(p) exakt gezählt, darüber mit dem mittleren Zuwachs der letzten zwei Schichten hochgerechnet. Benachbarte Schichten überlappen um einige Zeitschritte, beim QUBO wechseln sich die Zuwächse ab (+29, +37, …).
+  - Abweichung der Hochrechnung laut Tests: unter 1 % (Prog-QAOA) bzw. 3 % (QUBO).
+- **Zufalls-Baseline (p = 0):** Nur den Anfangszustand messen. Bei X ist das |+⟩ (zufällige Bitfolge, Tiefe 1), bei Grover U_feas (zufälliger zulässiger Fahrplan, Tiefe 434).
+- Abweichung vom Paper: Bei P(opt) > 0,99 wird mit mindestens 1 Shot gerechnet.
+- Jede Tiefe aus `--p` bekommt zusätzlich einen Start, der aus den Winkeln der vorherigen Tiefe interpoliert wird (INTERP, Zhou et al. 2020).
+
+`small` Overload priority (1,0,100,100), 10 Starts + Warmstart, COBYLA 300 Iterationen:
+
+|  p | X: P(opt) | X: L(p) | X: TTS    | Grover: P(opt) | Grover: L(p) | Grover: TTS |
+| -: | --------: | ------: | --------: | -------------: | -----------: | ----------: |
+|  0 |    0.0039 |       1 | **1 177** |         0.0204 |          434 |   9.7·10⁴ |
+|  1 |    0.0218 |   1 661 | 3.5·10⁵   |         0.0382 |        3 419 |   4.0·10⁵ |
+|  2 |    0.0229 |   3 302 | 6.6·10⁵   |         0.0616 |        6 404 |   4.6·10⁵ |
+|  3 |    0.0234 |   4 943 | 9.6·10⁵   |         0.0711 |        9 389 |   5.9·10⁵ |
+|  4 |    0.0259 |   6 584 | 1.2·10⁶   |         0.0781 |       12 374 |   7.0·10⁵ |
+|  6 |    0.0616 |   9 866 | 7.1·10⁵   |         0.1096 |       18 344 |   7.3·10⁵ |
+|  8 |    0.1020 |  13 148 | 5.6·10⁵   |         0.1378 |       24 314 |   7.6·10⁵ |
+
+SimBench seed 1 (n=2, k=3, T=2, Gewichte 1,0,100,100): TTS* = 5.7·10⁵ (X, p = 1, L = 2 706) bzw. 3.9·10⁵ (Grover, p = 1, L = 4 482). Zufalls-Baseline wie oben: 1 177 bzw. 9.7·10⁴.
+
+QUBO-Baseline auf `small` Overload priority: P(opt) aus dem p-Scan oben (ρ = 2, gerundet), L(p) exakt gezählt:
+
+|  p | P(opt) | L(p) | TTS     |
+| -: | -----: | ---: | ------: |
+|  1 |  0.004 |   65 | 7.5·10⁴ |
+|  3 |  0.013 |  125 | **4.4·10⁴** |
+|  5 |  0.018 |  180 | 4.6·10⁴ |
+| 12 |  0.013 |  390 | 1.4·10⁵ |
+
+**Bewertung.**
+
+- Auf diesen kleinen Instanzen ist **Zufallsziehen am schnellsten**. 256 Bitfolgen bzw. 49 zulässige Fahrpläne findet man durch Raten mit rund 1 200 bzw. 220 Shots.
+  - QAOA hebt P(opt) zwar um das 5- bis 25-Fache, eine Schicht kostet aber 1 700–4 000 Gatterschichten.
+- Die **QUBO-Baseline** hat die beste TTS* aller QAOA-Varianten (4.4·10⁴), etwa 8–9× besser als Prog-QAOA (3.5·10⁵ bzw. 4.0·10⁵). Grund ist ihre geringe Tiefe, nicht ihre Qualität. Sie liegt aber immer noch rund 40× hinter dem Zufallsziehen.
+- Bei Prog-QAOA ist TTS* jeweils bei p = 1 am kleinsten. Bei Grover liegt sie nur gut 4× über dem Zufallsziehen über U_feas (9.7·10⁴). Mehr Schichten verbessern P(opt), aber nicht stark genug, um die zusätzliche Tiefe auszugleichen.
+- Aussagekräftig wird die TTS erst bei **größeren Instanzen**: Die Zufalls-TTS wächst dort mit der Zahl der Fahrpläne (exponentiell), die Schaltkreistiefe nur polynomiell. Die Skalierung zeigt der nächste Abschnitt.
+- Routing/SWAP-Overhead und Rauschen sind in L(p) nicht enthalten.
+
+```bash
+python prog_qaoa.py ../legacy/instances/small.json --case "Overload priority" --p 1 2 3 4 6 8 --tts --log tts.jsonl
+python prog_qaoa.py --simbench --seed 1 --gens 2 --states 3 --T 2 --p 1 2 3 4 6 8 --tts --log tts.jsonl
+```
+
+Die vollständigen Ausgaben beider Läufe (mit `--resources`) liegen in `docs/results/prog_qaoa/doc_runs/` (`small_fix.txt`, `sb_fix.txt`).
+
+Mit `--log` enthält jede Zeile `depth`, `TTS` und `qubo_depth` (L(p) der QUBO-Baseline, für deren TTS mit dem P(opt) aus dem Baseline-Branch); p = 0 ist die Zufalls-Baseline.
+
+### TTS-Skalierung (wie Fig. 5 im IF-QAOA-Paper)
+
+![TTS-Skalierung](figures/prog_qaoa/15_tts.png)
+
+**Setup** (`tts_scan.py`, Daten in `docs/results/prog_qaoa/tts_scan.jsonl`):
+
+- **Instanzen:** SimBench-Seeds 1–10 je Familie, gecacht unter `examples/prog_qaoa/instances/`. Fünf Familien:
+  - n2_k3_T2, n2_k3_T4,
+  - die drei Team-Größen n3_k3_T2 (eine Anlage mehr), n2_k3_T3 (ein Zeitschritt mehr) und n2_k5_T2 (mehr Stufen).
+  - Viele Seeds wählen dieselben Generatoren und Leitungen; sie unterscheiden sich dann nur in den Kosten.
+  - Die Leitungsgrenzen M weichen leicht von den Instanz-Dateien im Branch `compare-diff-qaoa` ab (gleiches Format, aber anderer Power-Flow-Stand). Für einen gemeinsamen Vergleich mit dem Team: `--instances` mit den Team-Dateien.
+- **Gewichte:** 1:0:100:100 (mit `--weights` änderbar; `plot_tts.py --weights` wählt den Lauf aus).
+- **Optimierung:** p ∈ {1, 2, 3, 4, 6, 8}, 3 Starts + Warmstart je p, COBYLA 300 Iterationen. Optimiert wird ⟨f⟩, nicht P(opt).
+- **Panels:**
+  - (a) Median-TTS je Familie gegen p; p = 0 ist die Zufalls-Baseline.
+  - (b) TTS* gegen die Problemgröße: Median mit Interquartilsabstand, dazu ein Exponential-Fit a·b^N über alle Instanzen. Die x-Achse zählt One-Hot-Qubits n·k·T wie die QUBO-Ansätze im Team (`--x data` bzw. `--x schedules` für Daten-Qubits bzw. log₂ der Fahrplananzahl). Familien gleicher Größe (n2_k3_T3 und n3_k3_T2, je 18) werden zusammengefasst.
+  - (c) TTS* von X gegen Grover je Instanz.
+
+| Familie  | One-Hot / Daten-Qubits | Fahrpläne (zulässig) | Variante | L(1)   | Median TTS* | Zufall (p = 0) | P(opt) p = 0 → p = 8 |
+| -------- | ---------------------: | -------------------: | -------- | -----: | ----------: | -------------: | -------------------- |
+| n2_k3_T2 | 12 / 8                 |       81 (49)        | X        |  2 706 |     6.6·10⁵ |        1.2·10³ | 0.0039 → 0.074 |
+|          |                        |                      | Grover   |  4 482 |     4.1·10⁵ |        9.7·10⁴ | 0.020 → 0.20   |
+| n3_k3_T2 | 18 / 12                |      729 (343)       | X        |  3 345 |     5.3·10⁶ |        1.9·10⁴ | 0.00024 → 0.0029 |
+|          |                        |                      | Grover   |  6 849 |     4.5·10⁶ |        6.8·10⁵ | 0.0029 → 0.026 |
+| n2_k3_T3 | 18 / 12                |      729 (289)       | X        |  3 039 |     7.6·10⁶ |        1.9·10⁴ | 0.00024 → 0.012 |
+|          |                        |                      | Grover   |  7 652 |     3.7·10⁶ |        1.1·10⁶ | 0.0035 → 0.039 |
+| n2_k5_T2 | 20 / 12                |      625 (169)       | X        | 12 774 |     1.9·10⁷ |        1.9·10⁴ | 0.00024 → 0.0062 |
+|          |                        |                      | Grover   | 28 889 |     1.3·10⁷ |        4.2·10⁶ | 0.0059 → 0.044 |
+| n2_k3_T4 | 24 / 16                |    6 561 (1 681)     | X        |  4 297 |     8.7·10⁷ |        3.0·10⁵ | 0.000015 → 0.0012 |
+|          |                        |                      | Grover   | 12 759 |     4.9·10⁷ |        1.0·10⁷ | 0.00059 → 0.0053 |
+
+L(1) und P(opt) sind Mediane über die Seeds. Fit-Basen je One-Hot-Qubit (TTS* ∝ b^N): Prog-QAOA X 1.48, Prog-QAOA Grover 1.49, Zufall |+⟩ 1.56, Zufall U_feas 1.49. Tiefen ohne GlobalPhase-Barrieren gezählt (siehe „Ressourcen pro Schicht“).
+
+**Beobachtungen.**
+
+- **Zufallsziehen ist in allen Familien am schnellsten.**
+  - Gegenüber |+⟩ liegen die QAOA-Varianten 160–1 000× zurück.
+  - Gegenüber U_feas ist Grover 3–7× langsamer.
+  - Grund: QAOA hebt P(opt) bei n2_k3_T4 um das 80-Fache (X) bzw. 9-Fache (Grover), eine Schicht kostet aber 4 300 bzw. 12 800 Gatterschichten.
+- **Mehr Stufen sind für Prog-QAOA am teuersten.** n2_k5_T2 braucht 3-Bit-Register: Lookup-Phasen, Rampen- und Wertebereichs-Programm (Werte 5–7) sowie U_feas werden deutlich tiefer. L(1) steigt auf 12 800 (X) bzw. 28 900 (Grover), obwohl es dieselben 12 Daten-Qubits sind wie bei n3_k3_T2 und n2_k3_T3.
+- **Eine Anlage mehr oder ein Zeitschritt mehr** (beide 729 Fahrpläne) kosten ähnlich viel. Grover liegt bei beiden knapp vorn (4.5·10⁶ bzw. 3.7·10⁶ gegenüber 5.3·10⁶ bzw. 7.6·10⁶ für X).
+- **Die Steigungen unterscheiden sich kaum.** Zufall |+⟩ wächst je One-Hot-Qubit wie 1.56^N, Prog-QAOA wie 1.48–1.49^N. Mit fünf Familien ist das keine belastbare Aussage über einen Schnittpunkt.
+- **Grover ist bei 42 von 50 Instanzen schneller als X** (Panel c). Sein Vorsprung kommt fast vollständig aus dem zulässigen Startzustand: Seine Fit-Basis entspricht der von Zufall über U_feas.
+- **TTS* liegt bei kleinem p.** Grover ist fast immer bei p = 1 am besten. Bei X wandert das Optimum mit der Größe zu p = 2–6, weil dort die Zulässigkeit erst aufgebaut werden muss.
+- **Offen:**
+  - Die anderen Verfahren des Teams (QUBO-Baseline, GM-QAOA, IF-QAOA) auf denselben Instanz-Dateien.
+  - Andere Gewichtungen.
+  - Mehr Starts und P(opt)- statt ⟨f⟩-Optimierung.
+
+```bash
+python tts_scan.py --sizes 2x2 2x3 2x4 --seeds 1-10 --jobs 12          # ca. 45 min auf 16 Kernen
+python tts_scan.py --sizes 3x2 --states 3 --seeds 1-10 --jobs 8         # n3_k3_T2
+python tts_scan.py --sizes 2x2 --states 5 --seeds 1-10 --jobs 8         # n2_k5_T2
+python tts_scan.py --instances ../benchmarks/n3_k3_T2 --weights 1 1 100 100   # Team-Dateien, andere Gewichte
+python plot_tts.py                                                      # -> docs/figures/prog_qaoa/15_tts.png
+python plot_tts.py --weights 1 1 100 100 --x data --out tts_w.png
+```
+
+`tts_scan.py` ist fortsetzbar: Bereits vorhandene (Instanz-Datei, Variante, Gewichte) im JSONL werden übersprungen. Jede Zeile enthält Familie, Quelldatei, Gewichte, Daten- und One-Hot-Qubits, Fahrplananzahl, P(opt), Tiefe L(p) und TTS. Damit können die Ergebnisse direkt mit denen des Teams zusammengeführt werden.
+
+---
+
+## GPU-Simulation (CUAOA-Fork)
+
+Feedback des Betreuers: Für größere Instanzen soll Prog-QAOA nicht als Schaltkreis mit Hilfsqubits simuliert werden, sondern wie in CUAOA (Stein et al., CUDA-basierter QAOA-Simulator):
+
+- die Kosten-Diagonale einmal berechnen,
+- dann alles auf der GPU rechnen (Zustandsvektor, Erwartungswert, Adjoint-Gradienten, L-BFGS).
+
+Weil jedes Prog-QAOA-Programm seine Ancillas zurückrechnet, ist der Phasenoperator auf den Daten-Qubits genau diag(e^{−iγ f(z)/scale}). Das passt direkt.
+
+**Fork** (`external/cuaoa/`, Details in `external/cuaoa/FORK.md`):
+
+- **Das Problem:** Upstream-CUAOA baut die Diagonale nur aus einem Polynom (QUBO bzw. Terme höherer Ordnung). Prog-QAOA-Programme (Vergleicher, Flags, Quadrate von Summen) sind kein kurzes Polynom.
+- **Die Lösung:** Der Fork ergänzt `pycuaoa.set_cost_diagonal(handle, diag)`. Die Diagonale (Länge 2^N) wird einmal von der CPU auf die GPU kopiert. Danach überspringt CUAOA die Polynom-Auswertung, alles andere bleibt unverändert.
+- **Betroffene Schichten:** CUDA/C++ (`diagonal.cpp`, `handle.hpp`, `functions.cu`), Rust-FFI, PyO3 und `.pyi`.
+- **Makefile:** Die GPU-Architektur ist über `CUDA_ARCH` einstellbar; upstream war `sm_86` fest eingetragen.
+
+**Backend** (`examples/prog_qaoa/cuaoa_backend.py`):
+
+- `CuaoaSimulator` hat dieselbe Schnittstelle wie `prog_qaoa.Simulator` und zusätzlich L-BFGS auf der GPU (`local_optimize`). `prog_qaoa.optimize` nutzt es statt COBYLA, mit denselben Startpunkten (Linear-Ramp, Zufall, Warmstart).
+- **Konventionen:** CUAOA rechnet e^{+iγh}, Prog-QAOA e^{−iγf}. Das Backend setzt deshalb γ_CUAOA = −γ.
+- Die Bit-Reihenfolge spielt keine Rolle, weil der X-Mixer auf alle Qubits gleich wirkt.
+- **Nur Variante X:** CUAOA kennt keinen Grover-Mixer, Grover bleibt auf der CPU.
+
+```bash
+python prog_qaoa.py ../legacy/instances/small.json --variant x --p 1 2 3 4 --tts --backend cuaoa
+python tts_scan.py --sizes 2x4 2x5 2x6 --seeds 1-10 --variants x --backend cuaoa --jobs 2
+```
+
+**Stand und Tests:**
+
+- `test_cuaoa_backend.py` prüft das Backend gegen einen NumPy-Nachbau der CUAOA-API. Der Nachbau verwendet dieselben Konventionen wie die CUDA-Kernels (e^{+iγh}, RX = e^{−iβX}, Bit q = Qubit q).
+- Geprüft werden: Zustand, Erwartungswert, Gradient in Prog-QAOA-Konvention, Optimierer-Ergebnis und Handle-Freigabe.
+- Die neue Rust-Funktion und der C++-Wrapper wurden gegen Platzhalter kompiliert.
+- **Der Fork selbst ist noch nicht gebaut und nicht auf einer GPU gelaufen**, denn der Entwicklungsrechner hat keine NVIDIA-GPU.
+- Der erste echte Test ist `check_cuaoa.py` auf dem CIP-Pool. Er vergleicht Zustand, Erwartungswert und Adjoint-Gradient mit der CPU, führt einen L-BFGS-Lauf aus und misst die Laufzeit.
+
+**Grenzen:**
+
+- **Diagonale auf der CPU:** Sie wird mit `programs.phase` über alle 2^N Zustände berechnet und braucht dabei rund 2^N × Register × 8 Byte. Bei N = 24 sind das etwa 1,6 GB. Die Diagonale direkt auf der GPU zu berechnen (Hinweis des Betreuers) ist offen.
+- **Weitere CPU-Teile:** Metriken, Enumeration der zulässigen Fahrpläne und das Zählen der Schaltkreistiefe für die TTS bleiben auf der CPU. Die Tiefenzählung mit PennyLane wird ab N ≈ 20 der langsamste Teil.
+- **GPU-Speicher:** Zustand (16 B) plus Diagonale (8 B) plus Gradienten-Puffer (16 B) pro Basiszustand. Mit 24 GB passen etwa N = 29.
+- **Optimierer:** L-BFGS statt COBYLA. Die Ergebnisse sind deshalb nicht 1:1 mit den CPU-Läufen oben vergleichbar.
+
 ---
 
 ## Einschränkungen
@@ -351,7 +511,7 @@ PYTHONPATH=examples env/bin/python /tmp/qaoa_xmixer/qaoa_baseline.py --simbench 
 - **Festkomma**: O ist exakt, weil das Kriterium auf allen k^n Konfigurationen einer Zeitscheibe geprüft wird. Für große n (k^n > 2·10⁶) fällt `choose_sum` auf eine Schranke ohne Prüfung zurück, und `report()` weist darauf hin. D ist bei reellen Daten nur bis `--d-tol` genau. Das betrifft nur die Phase; Samples werden immer exakt mit `evaluate` bewertet.
 - **Simulation**: QAOA wird diagonal-äquivalent simuliert. Der volle Schaltkreis wird nur bis `max_wires = 22` per Statevector geprüft.
 - **Grover-Mixer**: Er kostet pro Schicht 2× die Zustandspräparation. Ein Mixer pro Generator (Paper, Max-K-Cut) wäre billiger, verlässt aber die exakte GM-QAOA-Form.
-- **Kein LNN/Swap-Netzwerk** (Paper, Abschn. 4.2) und keine Parallelisierung der Programme (Abschn. 4.1). Die Programme laufen sequentiell auf einem gemeinsamen Akkumulator; das spart Qubits und kostet Tiefe.
+- **Kein LNN/Swap-Netzwerk** (Paper, Abschn. 4.2). Die Programme laufen hier sequentiell auf einem gemeinsamen Akkumulator; das spart Qubits und kostet Tiefe. Eine parallelisierte Variante (Abschn. 4.1) steht in `examples/prog_qaoa_parallel/`, siehe `docs/prog-qaoa-parallel.md`.
 - **MILP**: `gurobipy` ist in dieser Umgebung nicht installiert. Die Referenz ist die vollständige Enumeration.
 
 ## Ausführen
@@ -368,6 +528,7 @@ Aus `examples/prog_qaoa/`:
 ```bash
 python prog_qaoa.py ../legacy/instances/small.json --variant both --p 3 --verify --resources
 python prog_qaoa.py --simbench --seed 1 --gens 2 --states 3 --T 2 --variant both --p 3 --verify --resources
+python prog_qaoa.py ../legacy/instances/small.json --p 1 2 3 4 6 8 --tts --log tts.jsonl
 python draw_circuits.py ../legacy/instances/small.json --trace
 python -m pytest -q
 ```
