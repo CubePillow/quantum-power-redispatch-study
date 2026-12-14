@@ -1255,3 +1255,8 @@ sit on the branch curves at N = 12/18/20.
   The ranking depends on the size; no method wins everywhere.
 - **F24.** The growth rate matters more than single points. The prog-qaoa curves grow by about a factor 1.4–1.5 per qubit (N = 12 → 36),
   roughly as fast as random guessing (branch fit: 1.48–1.49 vs 1.56). The slice ("parallel") variant only shifts the curve down by 2–4×.
+
+**Correction (2026-12-14) to F24.** "Roughly as fast as random guessing" is wrong. From N = 12 to 36, the medians grow by
+about 1.41 per qubit (Prog X parallel) and 1.45 (Prog X sequential), while random guessing grows by 1.59; the branch fit
+gives the same order (1.48–1.49 vs 1.56). So the gap *shrinks*: from about 250× at N = 12 to about 16× at N = 36.
+A crude extrapolation puts break-even at roughly N ≈ 60 or beyond. This rests on a few points and is uncertain.
