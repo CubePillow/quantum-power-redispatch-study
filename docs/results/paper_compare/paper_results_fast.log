@@ -21,3 +21,93 @@ n2_k3_T2/seed_004      GM-QAOA             P*(p=16)=0.494 RAAR=0.998 TTS*=1.58e+
 n2_k3_T2/seed_004      IF-QAOA             P*(p=16)=0.343 RAAR=0.893 TTS*=1.3e+05 (p=1) 1s
 n2_k3_T2/seed_004      GM-QAOA (log)       P*(p=16)=0.722 RAAR=1.000 TTS*=6.81e+04 (p=3) 0s
 n2_k3_T2/seed_004      IF-QAOA (log)       P*(p=16)=0.404 RAAR=0.780 TTS*=8.98e+04 (p=1) 1s
+n2_k3_T2/seed_004      Prog-QAOA (X)       P*(p=16)=0.081 RAAR=0.346 TTS*=8.52e+05 (p=6) 1s
+n2_k3_T2/seed_004      Prog-QAOA (Grover)  P*(p=16)=0.492 RAAR=0.998 TTS*=3e+05 (p=12) 0s
+n2_k3_T2/seed_005      GM-QAOA             P*(p=16)=0.495 RAAR=0.998 TTS*=1.57e+05 (p=12) 0s
+n2_k3_T2/seed_005      IF-QAOA             P*(p=16)=0.047 RAAR=0.780 TTS*=1.56e+05 (p=1) 1s
+n2_k3_T2/seed_005      GM-QAOA (log)       P*(p=16)=0.728 RAAR=1.000 TTS*=6.79e+04 (p=3) 0s
+n2_k3_T2/seed_005      IF-QAOA (log)       P*(p=16)=0.308 RAAR=0.959 TTS*=5.68e+04 (p=8) 1s
+n2_k3_T2/seed_005      Prog-QAOA (X)       P*(p=16)=0.073 RAAR=0.325 TTS*=8.51e+05 (p=6) 1s
+n2_k3_T2/seed_005      Prog-QAOA (Grover)  P*(p=16)=0.493 RAAR=0.998 TTS*=2.99e+05 (p=12) 0s
+n2_k3_T2/seed_006      GM-QAOA             P*(p=16)=0.162 RAAR=0.996 TTS*=1.49e+05 (p=1) 0s
+n2_k3_T2/seed_006      IF-QAOA             P*(p=16)=0.176 RAAR=0.976 TTS*=1.32e+05 (p=8) 1s
+n2_k3_T2/seed_006      GM-QAOA (log)       P*(p=16)=0.253 RAAR=1.000 TTS*=1.66e+05 (p=1) 0s
+n2_k3_T2/seed_006      IF-QAOA (log)       P*(p=16)=0.283 RAAR=0.972 TTS*=5.41e+04 (p=2) 1s
+n2_k3_T2/seed_006      Prog-QAOA (X)       P*(p=16)=0.250 RAAR=1.000 TTS*=2.29e+05 (p=6) 1s
+n2_k3_T2/seed_006      Prog-QAOA (Grover)  P*(p=16)=0.162 RAAR=0.996 TTS*=3.22e+05 (p=1) 0s
+n2_k3_T2/seed_007      GM-QAOA             P*(p=16)=0.141 RAAR=0.994 TTS*=2.18e+05 (p=1) 0s
+n2_k3_T2/seed_007      IF-QAOA             P*(p=16)=0.234 RAAR=0.908 TTS*=1.44e+05 (p=2) 1s
+n2_k3_T2/seed_007      GM-QAOA (log)       P*(p=16)=0.535 RAAR=0.999 TTS*=1.87e+05 (p=1) 0s
+n2_k3_T2/seed_007      IF-QAOA (log)       P*(p=16)=0.014 RAAR=0.852 TTS*=2.66e+05 (p=2) 1s
+n2_k3_T2/seed_007      Prog-QAOA (X)       P*(p=16)=0.364 RAAR=0.445 TTS*=3.62e+05 (p=16) 1s
+n2_k3_T2/seed_007      Prog-QAOA (Grover)  P*(p=16)=0.141 RAAR=0.994 TTS*=4.51e+05 (p=1) 0s
+n2_k3_T2/seed_008      GM-QAOA             P*(p=16)=0.495 RAAR=0.998 TTS*=1.57e+05 (p=12) 0s
+n2_k3_T2/seed_008      IF-QAOA             P*(p=16)=0.348 RAAR=0.893 TTS*=1.29e+05 (p=16) 1s
+n2_k3_T2/seed_008      GM-QAOA (log)       P*(p=16)=0.722 RAAR=1.000 TTS*=6.81e+04 (p=3) 0s
+n2_k3_T2/seed_008      IF-QAOA (log)       P*(p=16)=0.322 RAAR=0.964 TTS*=5.78e+04 (p=8) 1s
+n2_k3_T2/seed_008      Prog-QAOA (X)       P*(p=16)=0.070 RAAR=0.332 TTS*=8.52e+05 (p=6) 1s
+n2_k3_T2/seed_008      Prog-QAOA (Grover)  P*(p=16)=0.493 RAAR=0.998 TTS*=2.99e+05 (p=12) 0s
+n2_k3_T2/seed_009      GM-QAOA             P*(p=16)=0.162 RAAR=0.996 TTS*=1.49e+05 (p=1) 0s
+n2_k3_T2/seed_009      IF-QAOA             P*(p=16)=0.055 RAAR=0.973 TTS*=5.92e+04 (p=1) 1s
+n2_k3_T2/seed_009      GM-QAOA (log)       P*(p=16)=0.253 RAAR=1.000 TTS*=1.66e+05 (p=1) 0s
+n2_k3_T2/seed_009      IF-QAOA (log)       P*(p=16)=0.333 RAAR=0.985 TTS*=5.41e+04 (p=2) 1s
+n2_k3_T2/seed_009      Prog-QAOA (X)       P*(p=16)=0.250 RAAR=1.000 TTS*=2.29e+05 (p=6) 1s
+n2_k3_T2/seed_009      Prog-QAOA (Grover)  P*(p=16)=0.162 RAAR=0.996 TTS*=3.22e+05 (p=1) 0s
+n2_k3_T2/seed_010      GM-QAOA             P*(p=16)=0.548 RAAR=0.987 TTS*=1.51e+05 (p=16) 0s
+n2_k3_T2/seed_010      IF-QAOA             P*(p=16)=0.510 RAAR=0.912 TTS*=6.55e+04 (p=1) 1s
+n2_k3_T2/seed_010      GM-QAOA (log)       P*(p=16)=1.000 RAAR=1.000 TTS*=8e+03 (p=6) 0s
+n2_k3_T2/seed_010      IF-QAOA (log)       P*(p=16)=0.714 RAAR=0.862 TTS*=2.68e+04 (p=12) 1s
+n2_k3_T2/seed_010      Prog-QAOA (X)       P*(p=16)=0.331 RAAR=0.332 TTS*=2.94e+05 (p=8) 1s
+n2_k3_T2/seed_010      Prog-QAOA (Grover)  P*(p=16)=0.542 RAAR=0.986 TTS*=2.9e+05 (p=16) 0s
+n2_k3_T2/seed_011      GM-QAOA             P*(p=16)=0.083 RAAR=0.997 TTS*=2.42e+05 (p=1) 0s
+n2_k3_T2/seed_011      IF-QAOA             P*(p=16)=0.100 RAAR=0.994 TTS*=2.47e+04 (p=1) 1s
+n2_k3_T2/seed_011      GM-QAOA (log)       P*(p=16)=0.144 RAAR=1.000 TTS*=2.44e+05 (p=1) 0s
+n2_k3_T2/seed_011      IF-QAOA (log)       P*(p=16)=0.019 RAAR=1.000 TTS*=7.99e+04 (p=1) 2s
+n2_k3_T2/seed_011      Prog-QAOA (X)       P*(p=16)=0.004 RAAR=0.750 TTS*=1.06e+06 (p=1) 1s
+n2_k3_T2/seed_011      Prog-QAOA (Grover)  P*(p=16)=0.084 RAAR=0.997 TTS*=5.54e+05 (p=1) 0s
+n2_k3_T2/seed_012      GM-QAOA             P*(p=16)=0.249 RAAR=0.996 TTS*=1.88e+05 (p=1) 0s
+n2_k3_T2/seed_012      IF-QAOA             P*(p=16)=0.072 RAAR=0.856 TTS*=7.34e+05 (p=16) 1s
+n2_k3_T2/seed_012      GM-QAOA (log)       P*(p=16)=0.508 RAAR=1.000 TTS*=1.18e+05 (p=2) 0s
+n2_k3_T2/seed_012      IF-QAOA (log)       P*(p=16)=0.041 RAAR=1.000 TTS*=6.06e+04 (p=1) 1s
+n2_k3_T2/seed_012      Prog-QAOA (X)       P*(p=16)=0.253 RAAR=0.403 TTS*=5.29e+05 (p=16) 1s
+n2_k3_T2/seed_012      Prog-QAOA (Grover)  P*(p=16)=0.251 RAAR=0.996 TTS*=3.75e+05 (p=1) 0s
+n2_k3_T2/seed_013      GM-QAOA             P*(p=16)=0.139 RAAR=0.994 TTS*=2.18e+05 (p=1) 0s
+n2_k3_T2/seed_013      IF-QAOA             P*(p=16)=0.217 RAAR=0.919 TTS*=1.44e+05 (p=2) 1s
+n2_k3_T2/seed_013      GM-QAOA (log)       P*(p=16)=0.541 RAAR=0.999 TTS*=1.87e+05 (p=1) 0s
+n2_k3_T2/seed_013      IF-QAOA (log)       P*(p=16)=0.205 RAAR=0.888 TTS*=2.4e+05 (p=16) 1s
+n2_k3_T2/seed_013      Prog-QAOA (X)       P*(p=16)=0.354 RAAR=0.432 TTS*=3.75e+05 (p=16) 1s
+n2_k3_T2/seed_013      Prog-QAOA (Grover)  P*(p=16)=0.138 RAAR=0.994 TTS*=4.51e+05 (p=1) 0s
+n2_k3_T2/seed_014      GM-QAOA             P*(p=16)=0.082 RAAR=0.997 TTS*=2.42e+05 (p=1) 0s
+n2_k3_T2/seed_014      IF-QAOA             P*(p=16)=0.069 RAAR=0.990 TTS*=2.69e+04 (p=1) 1s
+n2_k3_T2/seed_014      GM-QAOA (log)       P*(p=16)=0.145 RAAR=1.000 TTS*=2.44e+05 (p=1) 0s
+n2_k3_T2/seed_014      IF-QAOA (log)       P*(p=16)=0.282 RAAR=0.976 TTS*=1.28e+05 (p=6) 1s
+n2_k3_T2/seed_014      Prog-QAOA (X)       P*(p=16)=0.006 RAAR=0.698 TTS*=1.06e+06 (p=1) 1s
+n2_k3_T2/seed_014      Prog-QAOA (Grover)  P*(p=16)=0.084 RAAR=0.997 TTS*=5.54e+05 (p=1) 0s
+n2_k3_T2/seed_015      GM-QAOA             P*(p=16)=0.141 RAAR=0.994 TTS*=2.18e+05 (p=1) 0s
+n2_k3_T2/seed_015      IF-QAOA             P*(p=16)=0.225 RAAR=0.919 TTS*=1.45e+05 (p=2) 1s
+n2_k3_T2/seed_015      GM-QAOA (log)       P*(p=16)=0.541 RAAR=0.999 TTS*=1.87e+05 (p=1) 0s
+n2_k3_T2/seed_015      IF-QAOA (log)       P*(p=16)=0.033 RAAR=0.833 TTS*=2.72e+05 (p=2) 1s
+n2_k3_T2/seed_015      Prog-QAOA (X)       P*(p=16)=0.385 RAAR=0.417 TTS*=3.37e+05 (p=16) 1s
+n2_k3_T2/seed_015      Prog-QAOA (Grover)  P*(p=16)=0.141 RAAR=0.994 TTS*=4.51e+05 (p=1) 0s
+n2_k3_T2/seed_016      GM-QAOA             P*(p=16)=0.248 RAAR=0.996 TTS*=1.88e+05 (p=1) 0s
+n2_k3_T2/seed_016      IF-QAOA             P*(p=16)=0.135 RAAR=0.831 TTS*=3.81e+05 (p=16) 1s
+n2_k3_T2/seed_016      GM-QAOA (log)       P*(p=16)=0.501 RAAR=1.000 TTS*=1.18e+05 (p=2) 0s
+n2_k3_T2/seed_016      IF-QAOA (log)       P*(p=16)=0.039 RAAR=1.000 TTS*=6.06e+04 (p=1) 1s
+n2_k3_T2/seed_016      Prog-QAOA (X)       P*(p=16)=0.246 RAAR=0.384 TTS*=5.47e+05 (p=16) 1s
+n2_k3_T2/seed_016      Prog-QAOA (Grover)  P*(p=16)=0.250 RAAR=0.996 TTS*=3.75e+05 (p=1) 0s
+n2_k3_T2/seed_017      GM-QAOA             P*(p=16)=0.494 RAAR=0.998 TTS*=1.57e+05 (p=12) 0s
+n2_k3_T2/seed_017      IF-QAOA             P*(p=16)=0.321 RAAR=0.894 TTS*=1.3e+05 (p=1) 1s
+n2_k3_T2/seed_017      GM-QAOA (log)       P*(p=16)=0.722 RAAR=1.000 TTS*=6.8e+04 (p=3) 0s
+n2_k3_T2/seed_017      IF-QAOA (log)       P*(p=16)=0.139 RAAR=0.780 TTS*=1.27e+05 (p=12) 1s
+n2_k3_T2/seed_017      Prog-QAOA (X)       P*(p=16)=0.074 RAAR=0.323 TTS*=8.52e+05 (p=6) 1s
+n2_k3_T2/seed_017      Prog-QAOA (Grover)  P*(p=16)=0.493 RAAR=0.998 TTS*=3e+05 (p=12) 0s
+n2_k3_T2/seed_018      GM-QAOA             P*(p=16)=0.141 RAAR=0.994 TTS*=2.18e+05 (p=1) 0s
+n2_k3_T2/seed_018      IF-QAOA             P*(p=16)=0.035 RAAR=0.907 TTS*=5.22e+05 (p=1) 1s
+n2_k3_T2/seed_018      GM-QAOA (log)       P*(p=16)=0.539 RAAR=0.999 TTS*=2.47e+05 (p=1) 0s
+n2_k3_T2/seed_018      IF-QAOA (log)       P*(p=16)=0.161 RAAR=0.866 TTS*=2.69e+05 (p=2) 1s
+n2_k3_T2/seed_018      Prog-QAOA (X)       P*(p=16)=0.123 RAAR=0.274 TTS*=4.66e+05 (p=12) 1s
+n2_k3_T2/seed_018      Prog-QAOA (Grover)  P*(p=16)=0.141 RAAR=0.994 TTS*=4.51e+05 (p=1) 0s
+n2_k3_T2/seed_019      GM-QAOA             P*(p=16)=0.250 RAAR=0.996 TTS*=1.88e+05 (p=1) 0s
+n2_k3_T2/seed_019      IF-QAOA             P*(p=16)=0.026 RAAR=0.852 TTS*=7.88e+05 (p=8) 1s
+n2_k3_T2/seed_019      GM-QAOA (log)       P*(p=16)=0.510 RAAR=1.000 TTS*=1.18e+05 (p=2) 0s
+n2_k3_T2/seed_019      IF-QAOA (log)       P*(p=16)=0.041 RAAR=1.000 TTS*=6.06e+04 (p=1) 1s
