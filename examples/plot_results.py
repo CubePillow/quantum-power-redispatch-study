@@ -451,7 +451,7 @@ def random_comparison_figure(df, methods, out, lang='en', dpi=None, fname=None, 
     prog = [k for k, *_ in PROG_SERIES if not k.startswith('rand')]
     keys = [k for k in methods + prog + ['rand_plus', 'rand_feas'] if k in set(tab.series)]
     fig, axes = plt.subplots(1, 2, figsize=(14, 5.6), sharex=True)
-    for ax, col, ylab in zip(axes, ('TTS', 'shots'), (L['tts'], 'Shots bis 99 %' if lang == 'de' else 'shots to 99 %')):
+    for ax, col, ylab in zip(axes, ('TTS', 'shots'), (L['tts'], 'Messungen (Shots) bis 99 %' if lang == 'de' else 'shots to 99 %')):
         med = _med(tab, col)
         for i, key in enumerate(keys):
             _line(ax, med, key, st, i, len(keys), mfc=None if key in methods else 'white',
