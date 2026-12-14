@@ -229,6 +229,7 @@ counts the ASAP depth of the initial state and of one layer; `plot_results.py` d
 ```bash
 python plot_results.py            # all figures
 python plot_results.py --paper    # paper comparison only: docs/results/paper_compare/figures/
+                                  # (fig_tts_depth_vs_N also reads docs/results/prog_qaoa_branch/, copied from origin/prog-qaoa)
 python plot_results.py --ifqaoa   # IF-QAOA experiments only: docs/results/if_qaoa/figures/
 ```
 

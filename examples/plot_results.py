@@ -203,6 +203,99 @@ def paper_figures(df, out):
     save(fig, out / 'fig_cnot_resources.png')
 
     depth_figure(df, methods, out)
+    tts_depth_figure(df, methods, out)
+
+
+PB = ROOT / 'docs' / 'results' / 'prog_qaoa_branch'
+PROG_SERIES = [  # (key, label, colour, linestyle, marker)
+    ('prog_x_seq', 'Prog-QAOA X (prog-qaoa branch, GPU scan)', 'tab:green', '--', 'v'),
+    ('prog_x_par', 'Prog-QAOA X parallel (prog-qaoa branch, GPU scan)', 'darkgreen', ':', 'v'),
+    ('prog_g_seq', 'Prog-QAOA Grover (prog-qaoa branch)', 'tab:purple', '--', '^'),
+    ('prog_g_par', 'Prog-QAOA Grover parallel (prog-qaoa branch)', 'indigo', ':', '^'),
+    ('rand_plus', 'random guessing |+> (p = 0)', 'black', '-.', 'x'),
+    ('rand_feas', 'random feasible schedule U_feas (p = 0)', 'dimgrey', '-.', '+'),
+]
+
+
+def tts_depth_table(df):
+    """TTS* with L(p) = circuit DEPTH (as in the IF-QAOA paper and the prog-qaoa branch):
+    our methods: depth of circuit_depth.py x shots of paper_compare.py, min over p;
+    prog-qaoa branch: its own TTS (depth-based) on its own instances. One row per instance and series."""
+    rows = []
+    path = PC / 'circuit_depth.csv'
+    if path.exists() and path.stat().st_size:
+        dep = pd.read_csv(path).groupby(['size', 'method'])[['D_init', 'D_layer']].median()
+        t = df.join(dep, on=['size', 'method']).dropna(subset=['D_layer'])
+        t = t.assign(TTSd=(t.D_init + t.p * t.D_layer) * t.shots)
+        b = t.loc[t.groupby(['instance', 'method']).TTSd.idxmin()]
+        rows += [dict(series=m, N=n, instance=i, TTS=v, p=p) for m, n, i, v, p in
+                 zip(b.method, b.N, b.instance, b.TTSd, b.p)]
+    cpu, gpu = PB / 'prog_qaoa_parallel_tts_parallel.jsonl', PB / 'prog_qaoa_parallel_gpu_scan.jsonl'
+    if cpu.exists() and gpu.exists():
+        c, g = pd.read_json(cpu, lines=True), pd.read_json(gpu, lines=True)
+        for d in (c, g):
+            d['N'] = d['n'] * d['k'] * d['T']
+        def best(d, col, key):
+            q = d[d.p >= 1]
+            q = q.loc[q.groupby('source')[col].idxmin()]
+            return [dict(series=key, N=n, instance=s, TTS=v, p=p) for n, s, v, p in zip(q.N, q.source, q[col], q.p)]
+        gx = g[g.variant == 'x']
+        rows += best(gx, 'TTS_sequential', 'prog_x_seq') + best(gx, 'TTS_slice', 'prog_x_par')
+        cg = c[c.variant == 'grover']
+        rows += best(cg, 'TTS_sequential', 'prog_g_seq') + best(cg, 'TTS_slice', 'prog_g_par')
+        for d, key, var in ((g, 'rand_plus', 'x'), (c, 'rand_feas', 'grover')):
+            q = d[(d.p == 0) & (d.variant == var)]
+            rows += [dict(series=key, N=n, instance=s, TTS=v, p=0) for n, s, v in zip(q.N, q.source, q.TTS_sequential)]
+    return pd.DataFrame(rows)
+
+
+def tts_depth_figure(df, methods, out, labels=None, fname='fig_tts_depth_vs_N.png'):
+    """Two panels: (a) team comparison on the team instances (N = 12-20) with the random baselines,
+    (b) prog-qaoa branch scan up to N = 36 with the team's Prog-QAOA runs for comparison."""
+    L = dict(title_a='(a) team comparison: team instances, paper protocol',
+             title_b='(b) prog-qaoa branch: own instances, up to 36 qubits',
+             x='problem size N (one-hot qubits n·k·T)', y='TTS* [circuit depth x shots]',
+             suptitle='TTS* with L = circuit depth (median, bars 25-75 %)', series={})
+    L.update(labels or {})
+    tab = tts_depth_table(df)
+    if tab.empty:
+        return None
+    med = tab.groupby(['series', 'N']).TTS.agg(['median', lambda s: s.quantile(.25), lambda s: s.quantile(.75), 'size'])
+    med.columns = ['median', 'q25', 'q75', 'n']
+    style = {m: (m, COLORS[m], '-', 's') for m in methods}
+    style.update({k: (lab, c, ls, mk) for k, lab, c, ls, mk in PROG_SERIES})
+    style['rand_plus'] = ('random bit string, binary encoding (p = 0)',) + style['rand_plus'][1:]
+    for k, v in L['series'].items():
+        if k in style:
+            style[k] = (v,) + style[k][1:]
+    have = set(med.index.get_level_values(0))
+    panels = [([m for m in methods] + ['rand_plus', 'rand_feas'], L['title_a'], (11, 21)),
+              (['Prog-QAOA (X)', 'Prog-QAOA (Grover)', 'prog_x_seq', 'prog_x_par', 'prog_g_seq', 'prog_g_par',
+                'rand_plus', 'rand_feas'], L['title_b'], None)]
+    fig, axes = plt.subplots(1, 2, figsize=(14, 5.6), sharey=True, gridspec_kw=dict(width_ratios=[1, 1.25]))
+    for ax, (keys, title, xlim) in zip(axes, panels):
+        keys = [k for k in keys if k in have]
+        for i, key in enumerate(keys):
+            lab, col, ls, mk = style[key]
+            sd = med.xs(key, level='series')
+            if xlim:
+                sd = sd[(sd.index >= xlim[0]) & (sd.index <= xlim[1])]
+            x = sd.index.values + (i - len(keys) / 2) * (0.08 if xlim else 0.1)
+            ax.errorbar(x, sd['median'], yerr=[sd['median'] - sd.q25, sd.q75 - sd['median']], color=col, ls=ls,
+                        marker=mk, ms=6, lw=1.6, capsize=2, mfc=col if key in methods else 'white', label=lab)
+        ax.set(yscale='log', xlabel=L['x'])
+        if xlim:
+            ax.set_xticks([12, 18, 20])
+            ax.set_xlim(*xlim)
+        ax.set_title(title, fontsize=10)
+        ax.grid(alpha=.3, which='both')
+        ax.legend(fontsize=7, loc='upper left')
+    axes[0].set_ylabel(L['y'])
+    fig.suptitle(L['suptitle'], fontsize=11)
+    fig.tight_layout()
+    save(fig, out / fname)
+    med.round(0).to_csv(out / fname.replace('.png', '.csv'))
+    return med
 
 
 def depth_figure(df, methods, out):

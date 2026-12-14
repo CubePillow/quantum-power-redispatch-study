@@ -20,7 +20,7 @@ them. Every result can be traced to the commit that produced it:
 | §11 | CVaR and log transform E1c/E1l/E1m, B3–B5, F14–F15 | `507e0c2`, `70797f4`, `46e0220` |
 | §12 | runtime R1, F16 | `b49f984` |
 | §8.5 | correction of the GM-QAOA gate comparison in §8.3/F10 (2026-12-14) | see `git log docs/if-qaoa.md` |
-| §13 | paper-protocol comparison X / GM / IF / Prog, raw and log, figures for all findings, F17–F20; §13.4 how to read the figures, §13.5 circuit depth, F21 (2026-12-14) | see `git log docs/if-qaoa.md` |
+| §13 | paper-protocol comparison X / GM / IF / Prog, raw and log, figures for all findings, F17–F20; §13.4 how to read the figures, §13.5 circuit depth, F21; §13.6 depth-based TTS incl. prog-qaoa branch, F22–F24 (2026-12-14) | see `git log docs/if-qaoa.md` |
 
 (Git tags such as `ifqaoa-v1-E1-E4` can be set on these commits locally; this
 environment cannot push tags.)
@@ -1215,3 +1215,43 @@ bound (reordering commuting MultiRZ gates would shorten the IF and GM cost layer
 connectivity (SWAPs) is not included. Note also that PennyLane decomposes IsingXY with
 4 CNOTs, so the IF layer has 772 CNOTs here vs 748 in `paper_compare.py` (which assumes 2 per
 ring edge); the difference is 3 %.
+
+### 13.6 TTS with L = circuit depth, including the prog-qaoa branch results
+
+Added 2026-12-14. Figure `docs/results/paper_compare/figures/fig_tts_depth_vs_N.png`
+(table: `fig_tts_depth_vs_N.csv`), drawn by `examples/plot_results.py`.
+
+**Why.** §13.2 uses L = CNOT count. The paper and the `prog-qaoa` branch use L = circuit depth.
+To put both on one axis we recompute TTS* with L = depth: for each instance and p,
+TTS = (D_init + p·D_layer) · shots(P*), where D_init and D_layer are the medians per
+(size, method) from `circuit_depth.csv` (§13.5). Then we take the minimum over p.
+
+**Prog-qaoa branch data.** Copied read-only from `origin/prog-qaoa` @ `df1bf7f` (author: ChaosCodeMaster)
+into `docs/results/prog_qaoa_branch/`. Nothing on that branch was changed. Series used:
+
+| Series | File | Variant |
+|---|---|---|
+| X (GPU scan) | `prog_qaoa_parallel_gpu_scan.jsonl` | X mixer, `TTS_sequential` / `TTS_slice` ("parallel"); up to N = 36, p ≤ 5 |
+| Grover | `prog_qaoa_parallel_tts_parallel.jsonl` | Grover mixer, `TTS_sequential` / `TTS_slice`; up to N = 24, p ≤ 8 |
+| random bit string | p = 0 of the X runs | uniform superposition over the binary encoding, depth of state prep only |
+| random feasible schedule | p = 0 of the Grover runs | U_feas state prep only |
+
+**Caveats.** The branch uses its own instances (slightly different line limits), its own weights
+(1:0:100:100) and other optimizers (COBYLA on CPU, L-BFGS via CUAOA on GPU). Panel (b) is therefore a
+trend comparison, not a paired one. As a cross-check, our team Prog-QAOA runs (paper protocol)
+sit on the branch curves at N = 12/18/20.
+
+**Findings.**
+
+- **F22 (critical).** With L = depth, *random guessing beats every QAOA variant at every size*.
+  A random binary bit string needs TTS ≈ 1.2e3 (N = 12) to 7.7e7 (N = 36); the best QAOA is
+  1–3 orders of magnitude higher (IF log 6.6e4 at N = 12; Prog X parallel 1.2e9 at N = 36).
+  Even sampling feasible schedules directly (U_feas, p = 0) is cheaper than every QAOA variant at N = 18
+  (9.1e5), and at N = 12 only IF log and the X mixer beat it.
+  This matches the branch's own note ("Raten bleibt bis 24 Qubits vorn"). Our sizes are too small for an advantage.
+- **F23.** Among the QAOA variants at N = 12, IF log has the lowest median TTS* (6.6e4), comparable to the X mixer (8.4e4).
+  At N = 18, GM and Prog are lower than IF, because the IF diagonal is very deep at that size (§13.5).
+  At N = 20, GM log (5.7e5) is lowest.
+  The ranking depends on the size; no method wins everywhere.
+- **F24.** The growth rate matters more than single points. The prog-qaoa curves grow by about a factor 1.4–1.5 per qubit (N = 12 → 36),
+  roughly as fast as random guessing (branch fit: 1.48–1.49 vs 1.56). The slice ("parallel") variant only shifts the curve down by 2–4×.
