@@ -3,3 +3,4 @@ n2_k3_T3/seed_001      X mixer + penalty   P*(p=16)=0.000 RAAR=-0.001 TTS*=1.13e
 n2_k3_T3/seed_002      X mixer + penalty   P*(p=16)=0.020 RAAR=0.102 TTS*=2.71e+05 (p=16) 570s
 n2_k3_T3/seed_003      X mixer + penalty   P*(p=16)=0.021 RAAR=0.103 TTS*=2.7e+05 (p=16) 581s
 n2_k3_T3/seed_004      X mixer + penalty   P*(p=16)=0.004 RAAR=0.065 TTS*=1.42e+06 (p=16) 530s
+n2_k3_T3/seed_005      X mixer + penalty   P*(p=16)=0.004 RAAR=0.065 TTS*=1.41e+06 (p=16) 517s
