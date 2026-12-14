@@ -20,7 +20,7 @@ them. Every result can be traced to the commit that produced it:
 | §11 | CVaR and log transform E1c/E1l/E1m, B3–B5, F14–F15 | `507e0c2`, `70797f4`, `46e0220` |
 | §12 | runtime R1, F16 | `b49f984` |
 | §8.5 | correction of the GM-QAOA gate comparison in §8.3/F10 (2026-12-14) | see `git log docs/if-qaoa.md` |
-| §13 | paper-protocol comparison X / GM / IF / Prog, raw and log, figures for all findings, F17–F20 (2026-12-14) | see `git log docs/if-qaoa.md` |
+| §13 | paper-protocol comparison X / GM / IF / Prog, raw and log, figures for all findings, F17–F20; §13.4 how to read the figures (2026-12-14) | see `git log docs/if-qaoa.md` |
 
 (Git tags such as `ifqaoa-v1-E1-E4` can be set on these commits locally; this
 environment cannot push tags.)
@@ -1107,3 +1107,72 @@ instances at N = 12 only because its layer costs 48 CNOT; its P\* is ≈ 0.01–
 P(feasible) ≈ 0.1–0.2. Its full-state simulation (2^N) makes it by far the most expensive
 method to *simulate* (≈ 13 min per N = 18 instance on CPU vs seconds for the subspace methods),
 so its N = 18/20 rows are completed on a GPU.
+
+### 13.4 How to read the figures, and what our figures add
+
+Added 2026-12-14. Figures in `docs/results/paper_compare/figures/` (drawn by
+`examples/plot_results.py`). In the scatter plots every point is one instance, the colour is the
+problem size (legend), the dashed line is "equal", and the green shaded half is where the
+method on the y-axis (or the log variant) is better. Many instances give almost the same
+values, so points lie in tight clusters; the legend gives the number of instances.
+
+**Figures taken over from `paper_compare.ipynb` (branch `compare-diff-qaoa`).**
+
+- *Fig. 4 – RAAR and P\* over p* (`fig4_raar_popt_vs_p.png`). RAAR measures how close the
+  mean measured solution is to the optimum (1 = optimal on average, 0 = random guessing);
+  P\* is the probability that one measurement is the optimum. Line = median over the
+  instances, band = 25–75 %. The constrained methods (GM, Prog-Grover, and with losses IF)
+  reach RAAR ≈ 1 almost at once because they only produce feasible schedules; the X mixer
+  and Prog (X) stay at 0.1–0.5 because many of their samples are infeasible. In P\*,
+  GM-QAOA (log) is clearly ahead (≈ 0.9 at N = 20, p = 16).
+- *Fig. 5b – TTS\* over N* (`fig5b_tts_vs_N.png`). TTS = CNOTs per circuit × shots needed to see
+  the optimum once with 99 %; TTS\* is the best p. Log y-axis, dashed line = fit a·b^N (smaller b
+  = better scaling). The curves cross and N = 18 is more expensive than N = 20 for several
+  methods, so the fits are only indicative (F18).
+- *Fig. 5c – TTS\* per instance vs the X mixer* (`fig5c_tts_scatter.png`). Above the diagonal
+  the method is faster than the X mixer. At N = 12 the X mixer often wins only because its
+  layer costs 48 CNOT; its N = 18/20 data are still incomplete (§13.1).
+
+**Our figures.**
+
+- *log vs raw, paired per instance* (`fig_log_vs_raw.png`). x = raw cost, y = log cost, same
+  instance. Top row P\* (above the diagonal = log better): GM-QAOA (log) is better on all 150
+  instances (median ×2.7), IF-QAOA (log) on 64 % (median ×2.2, mainly N = 18/20). Bottom row
+  TTS\* (below the diagonal = log better): IF-QAOA (log) is better on 64 % (median ×0.66);
+  GM-QAOA (log) on 59 % (median ×0.86), but worse at N = 18 because its cost layer becomes
+  non-local and expensive (F17).
+- *CNOT resources* (`fig_cnot_resources.png`). Left: state preparation, right: one QAOA layer,
+  per method and size (median). The IF layer is very expensive at N = 18 (≈ 16 000 CNOT, three
+  time steps) and one of the cheapest at N = 20 (≈ 2 300, cheaper than GM with ≈ 6 300);
+  GM-QAOA (log) is the most expensive at N = 18 (≈ 33 000).
+
+**What our figures add to the existing ones.**
+
+1. *They split TTS into its two factors.* TTS = CNOT × shots, and Fig. 5b shows only the
+   product. The resource figure shows the CNOT factor, P\* (Fig. 4, log-vs-raw) the shot factor.
+   Together they explain the crossing curves in Fig. 5b: at N = 18 the three time steps make
+   the IF cost operator expensive, so Fig. 5b alone would suggest "N = 18 is harder than
+   N = 20" although the instances differ in structure, not only in size.
+2. *They isolate our own contribution, the log transform.* In Fig. 4/5b the log methods are
+   just two more lines with overlapping bands. The paired plot compares every instance with
+   itself, which removes the instance-to-instance difficulty; statements such as "log improves
+   P\* of GM-QAOA on 150/150 instances" can only be shown this way.
+3. *They show the price of the improvement.* Higher P\* is not automatically better: for
+   GM-QAOA (log) the non-local cost makes the circuit more expensive and at N = 18 TTS\* gets
+   worse; for IF-QAOA the log cost is free (same Pauli terms). This structural argument for
+   IF-QAOA is not visible in the existing figures.
+
+**How the figures of §5–§12 complement this** (`docs/results/if_qaoa/figures/`):
+
+| figure | contribution to the comparison |
+|---|---|
+| `P2_energy_vs_popt.png` (same ⟨H⟩, very different P(opt)) | why a transformation (log / rank) is needed at all: optimising the energy does not reliably hit the optimum (F11) |
+| `B_popt_pfeas_vs_p.png`, `B_paired_gain_vs_raw.png` (raw / rank / log / CVaR with restarts) | raw IF-QAOA with 5 restarts per p is much better than under the single-start paper protocol, so its weak showing in Fig. 4 is due to the optimiser, not the ansatz (F19); log0 ×2.2, logmin ×5.7, CVaR ×1.0 |
+| `G_cnot_vs_p.png` | CNOT counts up to 30 qubits, beyond the paper sizes |
+| `W1_weights.png` | negative result: tuning the penalty weights does not help; transforming the cost does (F13) |
+| `R1_runtime.png` | why the X mixer takes so long to simulate (full $2^N$ state) and the subspace simulator does not (F16) |
+| `E1_small_transforms.png` | the same transformations on the small instance, per weight case |
+
+**In one sentence:** the figures of the paper protocol show *what* each method achieves; our
+figures show *why* – mainly a trade-off between circuit cost and success probability, which the
+log transform moves in favour of IF-QAOA at no extra circuit cost.

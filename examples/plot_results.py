@@ -34,6 +34,27 @@ COLORS = {'X mixer + penalty': 'tab:grey', 'GM-QAOA': 'tab:orange', 'IF-QAOA': '
 CASES = ['Cost priority', 'Overload priority', 'Switching priority']
 
 
+N_COLORS = {12: '#1b9e77', 18: '#d95f02', 20: '#7570b3'}  # problem size -> colour (scatter plots)
+
+
+def scatter_by_N(ax, x, y, N, better_above, better_label, logscale):
+    """paired scatter with one colour per N, the diagonal and the 'better' half shaded, plus a legend"""
+    for n in sorted(N.unique()):
+        sel = (N == n).values
+        ax.scatter(x[sel], y[sel], s=16, color=N_COLORS.get(n, 'k'), label=f'N = {n} ({sel.sum()} inst.)',
+                   edgecolor='white', linewidth=.3, zorder=3)
+    lo, hi = min(x.min(), y.min()), max(x.max(), y.max())
+    lim = [lo / 2, hi * 2] if logscale else [0, max(hi * 1.05, 1e-3)]
+    ax.plot(lim, lim, 'k--', lw=1, label='equal (diagonal)')
+    edge = [lim[1], lim[1]] if better_above else [lim[0], lim[0]]
+    ax.fill_between(lim, lim, edge, color='tab:green', alpha=.08, label=better_label)
+    ax.set(xlim=lim, ylim=lim)
+    if logscale:
+        ax.set(xscale='log', yscale='log')
+    ax.legend(fontsize=7, loc='upper left' if not better_above else 'lower right')
+    ax.grid(alpha=.3, which='both')
+
+
 def save(fig, path):
     path.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(path, dpi=150, bbox_inches='tight')
@@ -124,24 +145,20 @@ def paper_figures(df, out):
         nrow = int(np.ceil(len(others) / ncol))
         fig, axes = plt.subplots(nrow, ncol, figsize=(4.3 * ncol, 4 * nrow), squeeze=False)
         Nmap = best.drop_duplicates('instance').set_index('instance').N
-        sc = None
         for ax, m in zip(axes.flat, others):
             ok = piv[[m, base]].dropna()
             if ok.empty:
                 ax.set_axis_off()
                 continue
-            sc = ax.scatter(ok[m], ok[base], c=Nmap.loc[ok.index], cmap='viridis', s=14,
-                            vmin=df.N.min(), vmax=df.N.max())
-            lim = [ok.min().min() / 2, ok.max().max() * 2]
-            ax.plot(lim, lim, 'k--', lw=1)
-            ax.set(xscale='log', yscale='log', xlim=lim, ylim=lim, xlabel=f'TTS* {m}',
-                   ylabel=f'TTS* {base}',
+            scatter_by_N(ax, ok[m].values, ok[base].values, Nmap.loc[ok.index], better_above=True,
+                         better_label=f'{m} faster', logscale=True)
+            ax.set(xlabel=f'TTS* {m}', ylabel=f'TTS* {base}',
                    title=f'{m}: faster on {(ok[m] < ok[base]).mean():.0%} of {len(ok)}')
             ax.title.set_fontsize(9)
         for ax in list(axes.flat)[len(others):]:
             ax.set_axis_off()
-        if sc is not None:
-            fig.colorbar(sc, ax=axes, label='N')
+        fig.suptitle('TTS* per instance vs X mixer (above the diagonal = method needs fewer CNOT x shots)')
+        fig.tight_layout()
         save(fig, out / 'fig5c_tts_scatter.png')
 
     # log vs raw, paired per instance: P* at the largest p and TTS*
@@ -157,20 +174,14 @@ def paper_figures(df, out):
                                                       (piv, 'TTS*', True)]):
                 ax = axes[i, j]
                 ok = tab[[raw, lg]].dropna()
-                ax.scatter(ok[raw], ok[lg], c=Nmap.loc[ok.index], cmap='viridis', s=14,
-                           vmin=df.N.min(), vmax=df.N.max())
-                lo, hi = ok.min().min(), ok.max().max()
-                lim = [lo / 2, hi * 2] if logscale else [0, max(hi * 1.05, 1e-3)]
-                ax.plot(lim, lim, 'k--', lw=1)
                 better = (ok[lg] < ok[raw]) if logscale else (ok[lg] > ok[raw])
                 ratio = (ok[lg] / ok[raw]).median()
-                ax.set(xlim=lim, ylim=lim, xlabel=f'{lab} {raw}', ylabel=f'{lab} {lg}',
+                scatter_by_N(ax, ok[raw].values, ok[lg].values, Nmap.loc[ok.index], better_above=not logscale,
+                             better_label='log better', logscale=logscale)
+                ax.set(xlabel=f'{lab} {raw}', ylabel=f'{lab} {lg}',
                        title=f'log better on {better.mean():.0%} of {len(ok)}, median ratio {ratio:.2f}')
                 ax.title.set_fontsize(9)
-                if logscale:
-                    ax.set(xscale='log', yscale='log')
-                ax.grid(alpha=.3)
-        fig.suptitle('log transform vs raw cost, paired per instance (colour = N)')
+        fig.suptitle('log transform vs raw cost, paired per instance\n(top: P* higher is better, bottom: TTS* lower is better)')
         fig.tight_layout()
         save(fig, out / 'fig_log_vs_raw.png')
 
