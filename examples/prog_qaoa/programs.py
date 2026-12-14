@@ -278,6 +278,7 @@ class RedispatchPrograms:
     variant: str
     penalty: float = 1.0          # rho: A = rho * range of f on feasible
     d_tol: float = 1e-3
+    support_only: bool = False    # grover: skip the 2^N scan for scale (subspace.py sets it)
     layout: Layout = field(init=False)
     overload: dict = field(init=False)   # (t, l) -> FixedPointSum
     demand: dict = field(init=False)     # t -> FixedPointSum
@@ -301,7 +302,12 @@ class RedispatchPrograms:
                           inst.demand[t], 'square', tol=self.d_tol)
             for t in range(inst.T)}
         self.A, self.scale = 0.0, 1.0
-        if self.layout.n_data <= 24:
+        if self.support_only:
+            if self.variant != 'grover':
+                raise ValueError('support_only is only for the grover variant')
+            # scale is set by the caller from the feasible states alone
+            # (subspace.GroverSubspace: std of phase over them, as below)
+        elif self.layout.n_data <= 24:
             Z = self.layout.all_registers()
             obj = self.objective(Z)
             feas = is_ramp_feasible(Z, self.layout)

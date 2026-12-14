@@ -528,6 +528,45 @@ Mediane über die Instanzen. „Parallel“ = ein Akkumulator je Zeitschritt (`s
 - **GPU-Speicher:** Zustand (16 B) plus Diagonale (8 B) plus Gradienten-Puffer (16 B) pro Basiszustand. Mit 24 GB passen etwa N = 29. Gemessen auf der RTX 2060 SUPER (8 GB): 0,9 GB bei N = 24, also wären dort etwa N = 27 möglich.
 - **Optimierer:** L-BFGS statt COBYLA. Die Ergebnisse sind deshalb nicht 1:1 mit den CPU-Läufen oben vergleichbar.
 
+## Grover im zulässigen Unterraum (`subspace.py`)
+
+CUAOA kennt keinen Grover-Mixer. Der Grover-Variante hilft eine GPU aber ohnehin kaum, denn ihr Zustand verlässt den zulässigen Unterraum nie:
+
+- Der Startzustand ist die Gleichverteilung über die F zulässigen Fahrpläne (Rampe und z < k).
+- Der Phasenoperator ist diagonal und ändert den Träger nicht.
+- Der Mixer e^{−iβ|ψ₀⟩⟨ψ₀|} addiert nur Vielfache von |ψ₀⟩.
+
+Es genügt also ein Vektor über die F zulässigen Fahrpläne statt über alle 2^N Basiszustände. F ist die Zahl der Rampen-Pfade eines Generators hoch n, z. B. 83 521 statt 2²⁴ ≈ 16,8 Mio. bei n = 4, k = 3, T = 3.
+
+`GroverSubspace`:
+- zählt die zulässigen Fahrpläne direkt auf (Rampen-Pfade je Generator, kartesisches Produkt), ohne die 2^N Basiszustände zu durchlaufen;
+- berechnet die Phase f/scale nur auf ihnen (`RedispatchPrograms(..., support_only=True)`), mit scale = Standardabweichung über die zulässigen Zustände, also derselben Normierung wie bisher;
+- berechnet die exakte Zielfunktion vektorisiert, in der Summationsreihenfolge von `RedispatchInstance.evaluate`;
+- liefert den exakten Gradienten mit der Adjoint-Methode (eine Vorwärts- und eine Rückwärtsrechnung, beide Generatoren diag(f) und |ψ₀⟩⟨ψ₀| sind einfach) und optimiert mit L-BFGS-B.
+
+**Tests** (`test_subspace.py`, 4 Instanzen): Träger und exakte Zielfunktion stimmen mit `encoding.exact_objective` überein, scale und Phase mit `RedispatchPrograms`, Zustand und Erwartungswert mit `prog_qaoa.Simulator` (Abweichung ≤ 10⁻¹²), ebenso die Metriken. Der Gradient stimmt mit finiten Differenzen überein. Zusätzlich liefern die optimierten Winkel des früheren CPU-Laufs (`benchmarks_p5.jsonl`, n3_k3_T2) im Unterraum dasselbe P_opt (Abweichung 2·10⁻¹⁷).
+
+**Lauf** (`grover_scan.py`, lokal auf der CPU): dieselben 54 Instanzen wie der GPU-Scan, p = 1…5, 5 Starts + Warmstart, L-BFGS-B. Eine 24-Qubit-Instanz braucht 30–90 s, X auf der GPU braucht dafür rund 48 min. Daten: `docs/results/prog_qaoa/grover_subspace.jsonl`, parallele Tiefen in `docs/results/prog_qaoa_parallel/grover_subspace.jsonl`, Plot `plot_variants.py`.
+
+![X gegen Grover](figures/prog_qaoa/18_x_vs_grover.png)
+
+| Daten-Qubits | P(opt) p = 5 X / Grover | TTS* seq. X / Grover | TTS* parallel X / Grover | TTS Raten \|+⟩ / U_feas | Grover seq. / U_feas |
+| -----------: | ----------------------: | -------------------: | -----------------------: | ----------------------: | -------------------: |
+|            8 |         4,8·10⁻² / 0,11 |    5,9·10⁵ / 4,0·10⁵ |        3,0·10⁵ / 3,0·10⁵ |       1,2·10³ / 9,7·10⁴ |                 4,1× |
+|           12 |     6,5·10⁻³ / 2,8·10⁻² |    7,9·10⁶ / 5,4·10⁶ |        3,3·10⁶ / 3,9·10⁶ |       1,9·10⁴ / 1,1·10⁶ |                 4,7× |
+|           16 |     1,6·10⁻³ / 4,4·10⁻³ |    6,8·10⁷ / 4,9·10⁷ |        1,9·10⁷ / 3,9·10⁷ |       3,0·10⁵ / 9,9·10⁶ |                 5,0× |
+|           18 |     1,3·10⁻⁴ / 2,2·10⁻³ |    2,7·10⁸ / 1,3·10⁸ |        7,6·10⁷ / 9,8·10⁷ |       1,2·10⁶ / 2,0·10⁷ |                 6,5× |
+|           20 |     1,4·10⁻⁴ / 1,0·10⁻³ |    6,5·10⁸ / 3,7·10⁸ |        1,5·10⁸ / 3,0·10⁸ |       4,8·10⁶ / 7,7·10⁷ |                 4,7× |
+|           24 |     2,6·10⁻⁵ / 1,4·10⁻⁴ |    5,0·10⁹ / 3,5·10⁹ |        1,2·10⁹ / 2,8·10⁹ |       7,7·10⁷ / 4,1·10⁸ |                 8,6× |
+
+Mediane über die Instanzen. Der TTS des Ratens über U_feas enthält die Tiefe der Zustandspräparation.
+
+- **P(opt):** Grover liegt bei allen Größen über X, aber nur 5–11× über seinem eigenen Raten (U_feas). X verstärkt gegenüber |+⟩ viel stärker, startet aber auch viel tiefer.
+- **TTS* sequentiell:** Grover ist bei allen Größen etwas besser als X (1,4–2,2×).
+- **TTS* parallel:** Ab 12 Daten-Qubits ist X besser als Grover, bei 24 Qubits 2,3×. Die Parallelisierung hilft X viel mehr (bis 4×) als Grover (≈ 1,3×), weil bei Grover der Mixer mit zweimal U_feas je Schicht die Tiefe bestimmt.
+- **Raten bleibt vorn:** |+⟩-Raten hat überall den kleinsten TTS, weil seine Tiefe 1 ist. Grover bleibt 4–9× hinter dem Raten über U_feas und nähert sich ihm nicht an. Bei X schrumpft der Abstand zum Raten über |+⟩ mit der Größe (siehe GPU-Scan).
+- **Größere Instanzen:** Für Grover ist jetzt nicht mehr die Simulation die Grenze, sondern die Tiefenzählung mit PennyLane und die Prüfung der Festkomma-Auflösung über k^n Konfigurationen je Zeitscheibe.
+
 ---
 
 ## Einschränkungen
