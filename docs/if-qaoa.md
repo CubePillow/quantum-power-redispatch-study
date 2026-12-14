@@ -18,7 +18,8 @@ them. Every result can be traced to the commit that produced it:
 | §9 | many instances B1/B2, F12 | `60489fe`, `835c9a9` |
 | §10 | penalty-weight tuning W1, F13 | `7194593` |
 | §11 | CVaR and log transform E1c/E1l/E1m, B3–B5, F14–F15 | `507e0c2`, `70797f4`, `46e0220` |
-| §12 | runtime R1, F16 | this commit (see `git log docs/results/if_qaoa/R1_runtime.json`) |
+| §12 | runtime R1, F16 | `b49f984` |
+| §8.5 | correction of the GM-QAOA gate comparison in §8.3/F10 (2026-12-14) | see `git log docs/if-qaoa.md` |
 
 (Git tags such as `ifqaoa-v1-E1-E4` can be set on these commits locally; this
 environment cannot push tags.)
@@ -658,11 +659,12 @@ P(feasible) is 0.992–0.999 in all P2 runs.
 The start state adds 24 (small) and 72 (SimBench) CNOT. For comparison, the GM-QAOA branch
 reported ≈ 42 189 CNOT (depth 81 609) for `small.json` at p = 3 with generic preparation of
 the feasible start state (other compiler, so only the order of magnitude is comparable).
+*This comparison is outdated, see the correction in §8.5.*
 
 ### 8.4 Findings
 
 **F10 – The hand-written simulator is confirmed, and IF-QAOA can be written with
-standard gates.** PennyLane reproduces all results of E1 to machine precision. The
+standard gates.** *(The comparison with GM-QAOA in this finding is corrected in §8.5.)* PennyLane reproduces all results of E1 to machine precision. The
 hard-coded cost operator becomes $(k+1)^{nT}$ MultiRZ terms at most; for `small.json` the
 whole circuit needs about 18× fewer CNOT than the GM-QAOA circuit, because no feasible
 start state has to be prepared. But the term count grows exponentially with $nT$ (30 qubits:
@@ -676,6 +678,43 @@ on which of many near-equivalent angle sets the optimiser finds. The cost-priori
 with 1 Trotter step is not a Trotter failure: with 4 steps the same case is better than
 with the exact mixer. This strengthens F5: as long as the near-optimal schedules have
 almost the same $h$, minimising ⟨H⟩ leaves P(optimum) to chance.
+
+### 8.5 Correction (2026-12-14): gate comparison with GM-QAOA
+
+The comparison in §8.3 and F10 ("about 18× fewer CNOT than GM-QAOA") used the GM-QAOA
+number available at the time (≈ 42 189 CNOT for `small.json` at p = 3, generic preparation
+of the feasible start state with Qiskit). On 2026-12-07 the `gm-qaoa` branch (commit
+`5212120`, `docs/gm-qaoa.md`) replaced this by an exact *path-counting* state preparation
+(98 CNOT for `small.json`, linear in $nkT$) and a cost layer without indicator, which
+splits into local terms on at most $n$ qubits. The 18× statement is therefore wrong; the
+text above is kept unchanged as the record of what was concluded at the time.
+
+Updated comparison, CNOT after decomposition into CNOT + single-qubit gates without
+ancillas, weights (1, 0, 100, 100). GM-QAOA: `gm_state_prep.py --layer` of the
+`gm-qaoa` branch (small: run read-only on 2026-12-14; 18/20 qubits:
+`docs/results/gm_qaoa/layer_resources.csv` of that branch). IF-QAOA: §8.3 (G1) for
+`small.json`; for 18/20 qubits the IF cost layer is the `mask_cnot` column of the same CSV
+(expansion of $\mathbb 1(z)(F-F_{ub})$ with `onehot_z_terms`, $2(|S|-1)$ CNOT per term,
+the same construction as ours) plus the Trotter XY mixer (one IsingXY = 2 CNOT per ring edge),
+i.e. an estimate, not a decomposed IF circuit.
+
+| instance | qubits | GM: start | GM: one layer (cost + mixer) | IF: start | IF: one layer (cost + mixer) | p = 3, GM / IF |
+|---|---|---|---|---|---|---|
+| `small.json` 2×3×2 | 12 | 98 | 1 612 (16 + 1 596) | 24 | 772 (G1, decomposed) | 4 934 / 2 340 |
+| n3_k3_T2, 3 seeds | 18 | 147 | 4 846–4 978 | 36 | ≈ 18 060 (18 024 + 36) | ≈ 14 700–15 080 / ≈ 54 200 |
+| n2_k3_T3, 3 seeds | 18 | 184 | 4 822–4 824 | 36 | ≈ 16 230 (16 192 + 36) | ≈ 14 650 / ≈ 48 700 |
+| n2_k5_T2, 3 seeds | 20 | 194 | 6 272–6 276 | 48 | ≈ 2 340 (2 300 + 40) | ≈ 19 010 / ≈ 7 070 |
+
+**Corrected F10 (gate part).** Neither variant is cheaper in general. GM-QAOA pays for its
+Grover mixer (an $N$-qubit controlled phase, 95–99 % of its layer), IF-QAOA for its cost
+layer, because the product $\mathbb 1(z)\cdot F(z)$ couples all blocks ((k+1)^{nT} terms).
+IF-QAOA is cheaper when there are few time steps and generators relative to the qubit count
+(`small.json` ≈ 2×, n2_k5_T2 ≈ 2.7×) and more expensive when $nT$ grows (18 qubits with
+$nT = 6$: ≈ 3.3–3.7× per layer). Since the IF cost layer grows exponentially in $nT$ and the GM
+layer polynomially, GM-QAOA scales better in gates. The cheaper alternative for IF-QAOA would
+be an indicator computed by an arithmetic ramp circuit (as in the `prog-qaoa` branch) instead
+of hard-coding the masked diagonal. The other statements of F10 (simulator confirmed, standard
+gates, exponential growth of the hard-coded IF diagonal) stay valid.
 
 ## 9. Many instances (B1, B2)
 
