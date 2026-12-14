@@ -20,6 +20,7 @@ them. Every result can be traced to the commit that produced it:
 | §11 | CVaR and log transform E1c/E1l/E1m, B3–B5, F14–F15 | `507e0c2`, `70797f4`, `46e0220` |
 | §12 | runtime R1, F16 | `b49f984` |
 | §8.5 | correction of the GM-QAOA gate comparison in §8.3/F10 (2026-12-14) | see `git log docs/if-qaoa.md` |
+| §13 | paper-protocol comparison X / GM / IF / Prog, raw and log, figures for all findings, F17–F20 (2026-12-14) | see `git log docs/if-qaoa.md` |
 
 (Git tags such as `ifqaoa-v1-E1-E4` can be set on these commits locally; this
 environment cannot push tags.)
@@ -986,3 +987,123 @@ used for verification (P1) and gate counts (G1/G2), and the subspace simulator f
 statistics. A full optimisation needs ≈ $2\cdot10^4$ evaluations, i.e. ≈ 40 min at 36 qubits
 (531 441 schedules) on one CPU core; that is where a GPU (`--backend cupy`) would pay off.
 GPU timings are not measured in this study.
+
+---
+
+## 13. Comparison under the IF-QAOA paper protocol (X / GM / IF / Prog, raw and log)
+
+Added 2026-12-14. Earlier sections are unchanged; this section uses a *different* protocol
+from §5–§11 (no restarts, fixed start angles, metrics of the paper), so its numbers are
+not directly comparable to B1–B5.
+
+### 13.1 Setup
+
+Script `examples/benchmarks/paper_compare.py` (from branch `compare-diff-qaoa`, merged into
+`IF-QAOA`, extended by the two log methods), protocol of Bucher et al. (Sec. V, App. C):
+
+| | |
+|---|---|
+| instances | `n2_k3_T2` (N = 12), `n2_k3_T3` (N = 18), `n2_k5_T2` (N = 20), 50 SimBench instances each |
+| depths | p = 1, 2, 3, 4, 6, 8, 12, 16 in sequence, L-BFGS with adjoint gradients, start γ = β = 0.1, interpolation to the next p |
+| methods | X mixer + penalty, GM-QAOA, IF-QAOA (one-hot), Prog-QAOA (X) and (Grover) (binary + ancillas), GM-QAOA (log), IF-QAOA (log) |
+| log methods | angles optimised on log(F + ε) (§11, `log0`); P\*, RAAR and TTS always on the raw cost |
+| metrics | P\* = P(optimum), RAAR, shots = log 0.01 / log(1 − P\*), TTS = CNOT(p) · shots, TTS\* = min over p |
+
+Commands (CPU, `OMP_NUM_THREADS=1`, 4 processes):
+
+```bash
+cd examples/benchmarks
+python -u paper_compare.py n2_k3_T2 n2_k3_T3 n2_k5_T2 --methods GM-QAOA IF-QAOA "GM-QAOA (log)" "IF-QAOA (log)" "Prog-QAOA (X)" "Prog-QAOA (Grover)" --output ../../docs/results/paper_compare/paper_results_fast.csv
+python -u paper_compare.py n2_k3_T2 --methods "X mixer + penalty" --output ../../docs/results/paper_compare/paper_results_xmixer_n2_k3_T2.csv   # same for n2_k3_T3, n2_k5_T2
+cd .. && python plot_results.py --paper
+```
+
+**Status.** All six subspace / binary methods are complete (6 × 150 instance runs, ≈ 33 min).
+The X mixer simulates the full $2^N$ state vector: N = 12 is complete (50/50, ≈ 4 s each),
+N = 18 takes ≈ 13 min per instance on one CPU core (4/50 done when this section was written),
+N = 20 did not finish a single instance in 45 min. The X-mixer rows for N = 18/20 are therefore
+preliminary; they are to be completed on a GPU (Colab, README) and the figures redrawn.
+
+Raw data: `docs/results/paper_compare/paper_results_*.csv` (+ `.log`) · figures:
+`docs/results/paper_compare/figures/` · TTS summary: `figures/tts_summary.csv`.
+
+### 13.2 Results (medians over the instances)
+
+| N | method | P\* (p=16) | RAAR (p=16) | P(feasible) (p=16) | TTS\* [CNOT·shots] | best p | CNOT init / layer |
+|---|---|---|---|---|---|---|---|
+| 12 | X mixer + penalty | 0.014 | 0.17 | 0.19 | **8.4·10⁴** | 1 | 0 / 48 |
+| 12 | GM-QAOA | 0.16 | 0.996 | 1.00 | 1.6·10⁵ | 1 | 98 / 1 618 |
+| 12 | GM-QAOA (log) | **0.51** | 1.000 | 1.00 | 1.7·10⁵ | 1 | 98 / 2 622 |
+| 12 | IF-QAOA | 0.20 | 0.91 | 0.98 | 1.3·10⁵ | 2 | 24 / 748 |
+| 12 | IF-QAOA (log) | 0.22 | 0.97 | 0.99 | **5.9·10⁴** | 2 | 24 / 748 |
+| 12 | Prog-QAOA (X) | 0.25 | 0.46 | 0.46 | 5.1·10⁵ | 6 | 0 / 2 222 |
+| 12 | Prog-QAOA (Grover) | 0.16 | 0.996 | 1.00 | 3.2·10⁵ | 1 | 356 / 3 190 |
+| 18 | X mixer + penalty (4 inst.) | 0.012 | 0.08 | 0.09 | (7.0·10⁵) | 16 | 0 / 76 |
+| 18 | GM-QAOA | 0.056 | 0.993 | 1.00 | **2.7·10⁶** | 1 | 184 / 4 824 |
+| 18 | GM-QAOA (log) | **0.25** | 0.999 | 1.00 | 8.5·10⁶ | 12 | 184 / 33 466 |
+| 18 | IF-QAOA | 0.010 | 0.69 | 0.83 | 1.4·10⁷ | 1 | 36 / 16 228 |
+| 18 | IF-QAOA (log) | 0.16 | 0.98 | 0.98 | 4.8·10⁶ | 3 | 36 / 16 228 |
+| 18 | Prog-QAOA (X) | 0.043 | 0.42 | 0.42 | 3.7·10⁶ | 6 | 0 / 3 220 |
+| 18 | Prog-QAOA (Grover) | 0.056 | 0.993 | 1.00 | 3.5·10⁶ | 1 | 708 / 5 864 |
+| 20 | GM-QAOA | 0.090 | 0.987 | 1.00 | 2.8·10⁶ | 1 | 194 / 6 276 |
+| 20 | GM-QAOA (log) | **0.89** | 1.000 | 1.00 | **4.2·10⁵** | 16 | 194 / 12 254 |
+| 20 | IF-QAOA | 0.008 | 0.80 | 0.96 | 2.0·10⁶ | 1 | 48 / 2 340 |
+| 20 | IF-QAOA (log) | 0.071 | 0.76 | 0.86 | 1.7·10⁶ | 8 | 48 / 2 340 |
+| 20 | Prog-QAOA (X) | 0.021 | 0.27 | 0.27 | 1.4·10⁷ | 8 | 0 / 8 474 |
+| 20 | Prog-QAOA (Grover) | 0.090 | 0.987 | 1.00 | 1.0·10⁷ | 1 | 5 412 / 18 130 |
+
+Log vs raw, paired per instance (50 instances per size):
+
+| | N | P\*(p=16) log / raw, median | log better | TTS\* log / raw, median | log better |
+|---|---|---|---|---|---|
+| GM-QAOA | 12 | 1.79 | 50/50 | 0.86 | 31/50 |
+| GM-QAOA | 18 | 3.67 | 50/50 | 2.43 | 7/50 |
+| GM-QAOA | 20 | 5.45 | 50/50 | **0.20** | 50/50 |
+| IF-QAOA | 12 | 0.94 | 23/50 | 0.45 | 37/50 |
+| IF-QAOA | 18 | 2.95 | 31/50 | 0.53 | 32/50 |
+| IF-QAOA | 20 | 7.79 | 42/50 | 0.78 | 27/50 |
+
+Method with the lowest TTS\* per instance (X mixer only where it ran):
+
+| N | X mixer | GM | GM (log) | IF | IF (log) | Prog (X) | Prog (Grover) |
+|---|---|---|---|---|---|---|---|
+| 12 | 23 | 0 | 3 | 6 | 18 | 0 | 0 |
+| 18 | 3 (of 4) | 10 | 5 | 7 | 7 | 18 | 0 |
+| 20 | – | 0 | 44 | 5 | 1 | 0 | 0 |
+
+Figures (`docs/results/paper_compare/figures/`): `fig4_raar_popt_vs_p.png` (RAAR, P\* over p),
+`fig5b_tts_vs_N.png` (TTS\* over N with fit), `fig5c_tts_scatter.png` (TTS\* vs X mixer per
+instance), `fig_log_vs_raw.png` (paired log vs raw), `fig_cnot_resources.png` (CNOTs per method).
+Figures of §5–§12 are in `docs/results/if_qaoa/figures/` (B1–B5, E1, P2, G1/G2, W1, R1).
+
+### 13.3 Findings
+
+**F17 – The log transform helps both constrained methods, most at larger N.** For GM-QAOA it
+raises P\* on every instance (median ×1.8 / ×3.7 / ×5.5 at N = 12 / 18 / 20); for IF-QAOA by
+×2.9 / ×7.8 at N = 18 / 20 (not at N = 12). This confirms F15 (§11) under a different optimiser
+and protocol. Whether it also lowers TTS\* depends on the circuit: for IF-QAOA the log cost has
+the same Pauli terms as the raw cost (indicator × cost is already non-local), so the higher P\*
+is free and TTS\* drops (median ×0.45–0.78). For GM-QAOA log F is not a sum of local terms,
+so the cost layer becomes more expensive (2 622 vs 1 618 CNOT at N = 12, 33 466 vs 4 824 at
+N = 18); at N = 18 this outweighs the gain (TTS\* ×2.4), at N = 20 it does not (×0.20).
+
+**F18 – GM-QAOA (log) is the best method at N = 20, GM-QAOA (raw) at N = 18, and there is no
+single winner.** At N = 20 GM-QAOA (log) reaches P\* = 0.89 and the lowest TTS\* on 44/50
+instances. At N = 18 (T = 3) the winners are spread over Prog-QAOA (X), GM, IF and IF (log).
+N alone does not order the difficulty: N = 18 has three time steps and the largest IF cost
+layer (16 228 CNOT, (k+1)^{nT} = 4 096 possible terms), while N = 20 (k = 5, T = 2) has a small
+IF layer (2 340 CNOT, smaller than GM's 6 276). The exponential fits of Fig. 5b
+(TTS\* ≈ a·b^N, b = 1.3–1.6) rest on three points of different structure and should not be
+extrapolated.
+
+**F19 – Raw IF-QAOA is weak under this protocol.** With one start point (γ = β = 0.1) and no
+restarts, raw IF-QAOA reaches P\* ≈ 0.01 at N = 18/20 and its best TTS\* is at p = 1. In
+§9 (B1/B2) the same ansatz with 5 restarts per p was much better. The raw IF cost is squeezed
+into [−1, 0] with the optimum separated by only ≈ 10⁻⁵ (§7), so a fixed small start angle
+does not resolve it; the log and rank transforms (§7, §11) fix exactly this.
+
+**F20 – The X mixer is cheapest per layer but rarely finds the optimum.** It wins TTS\* on 23/50
+instances at N = 12 only because its layer costs 48 CNOT; its P\* is ≈ 0.01–0.014 and its
+P(feasible) ≈ 0.1–0.2. Its full-state simulation (2^N) makes it by far the most expensive
+method to *simulate* (≈ 13 min per N = 18 instance on CPU vs seconds for the subspace methods),
+so its N = 18/20 rows are completed on a GPU.

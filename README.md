@@ -207,6 +207,25 @@ For GM-QAOA (log) the cost layer is no longer local (log F does not split into p
 Uses the GPU if `cupy` works, otherwise numpy. `paper_compare.ipynb` runs it on Google Colab
 (T4 GPU, results on Drive) and draws Fig. 4 (RAAR, P\* over p), Fig. 5b (TTS\* over N), Fig. 5c (TTS\* per instance).
 
+X mixer only, on a Colab GPU (the slow part; resumable, results on Drive):
+
+```bash
+python paper_compare.py n2_k3_T3 n2_k5_T2 --methods "X mixer + penalty" --sample 10 --output /content/drive/MyDrive/qaoa_paper_compare/paper_results_xmixer_colab.csv
+```
+
+Results of the full run: `docs/results/paper_compare/`, discussed in [docs/if-qaoa.md](docs/if-qaoa.md) §13.
+
+### `plot_results.py` – figures for all findings
+
+```bash
+python plot_results.py            # all figures
+python plot_results.py --paper    # paper comparison only: docs/results/paper_compare/figures/
+python plot_results.py --ifqaoa   # IF-QAOA experiments only: docs/results/if_qaoa/figures/
+```
+
+Reads only the result files in `docs/results/` (all `paper_results*.csv` are merged, later rows win), skips missing ones,
+and draws Fig. 4 / 5b / 5c as in `paper_compare.ipynb`, plus log vs raw, CNOT resources, B1–B5, E1, P2, G1/G2, W1 and R1.
+
 ### `print_data.py` – preview of the data used by the model
 
 ```bash
