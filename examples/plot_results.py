@@ -205,6 +205,7 @@ def paper_figures(df, out):
     depth_figure(df, methods, out)
     tts_depth_figure(df, methods, out)
     all_variants_figures(df, methods, out)
+    random_comparison_figure(df, [m for m in methods if '(log)' not in m], out)
 
 
 PB = ROOT / 'docs' / 'results' / 'prog_qaoa_branch'
@@ -436,6 +437,48 @@ def all_variants_figures(df, methods, out, lang='en', dpi=None):
     fig.savefig(out / f'fig_depth_all{sfx}.png', **kw) if kw else save(fig, out / f'fig_depth_all{sfx}.png')
     plt.close(fig)
     pd.concat({'TTS': med, 'D_layer': dl, 'D_total': dt, 'p_star': ps}, axis=1).round(1).to_csv(out / f'fig_all_variants{sfx}.csv')
+
+
+def random_comparison_figure(df, methods, out, lang='en', dpi=None, fname=None, legend='right'):
+    """Random guessing vs QAOA under two cost measures: TTS* = depth x shots (left) and shots alone (right).
+    Shots = TTS* / total depth at the TTS-optimal p; random bit string has depth 1."""
+    L = LANG[lang]
+    tab = tts_depth_table(df)
+    if tab.empty or 'D' not in tab:
+        return
+    tab = tab.assign(shots=tab.TTS / tab.D)
+    st = _styles(methods, L)
+    prog = [k for k, *_ in PROG_SERIES if not k.startswith('rand')]
+    keys = [k for k in methods + prog + ['rand_plus', 'rand_feas'] if k in set(tab.series)]
+    fig, axes = plt.subplots(1, 2, figsize=(14, 5.6), sharex=True)
+    for ax, col, ylab in zip(axes, ('TTS', 'shots'), (L['tts'], 'Shots bis 99 %' if lang == 'de' else 'shots to 99 %')):
+        med = _med(tab, col)
+        for i, key in enumerate(keys):
+            _line(ax, med, key, st, i, len(keys), mfc=None if key in methods else 'white',
+                  lw=2.4 if key.startswith('rand') else 1.6)
+        ax.set(yscale='log', xlabel=L['x'], ylabel=ylab)
+        ax.grid(alpha=.3, which='both')
+    if lang == 'de':
+        axes[0].set_title('Aufwand = Tiefe × Shots', fontsize=12)
+        axes[1].set_title('Aufwand = nur Shots (Tiefe nicht gezählt)', fontsize=12)
+    else:
+        axes[0].set_title('cost = depth x shots (TTS*)', fontsize=11)
+        axes[1].set_title('cost = shots only (depth not counted)', fontsize=11)
+    if legend == 'below':
+        h, lab = axes[1].get_legend_handles_labels()
+        fig.set_size_inches(11, 5.8)
+        fig.legend(h, lab, loc='lower center', ncol=3, fontsize=10, frameon=False)
+        fig.tight_layout(rect=(0, 0.21, 1, 1))
+    else:
+        axes[1].legend(fontsize=9, loc='upper left', bbox_to_anchor=(1.01, 1), frameon=False)
+        fig.tight_layout()
+    fname = fname or f"fig_random_vs_qaoa{'' if lang == 'en' else '_de'}.png"
+    if dpi:
+        fig.savefig(out / fname, dpi=dpi)
+        plt.close(fig)
+    else:
+        save(fig, out / fname)
+    _med(tab, 'shots').round(1).to_csv(out / fname.replace('.png', '_shots.csv'))
 
 
 def depth_figure(df, methods, out):

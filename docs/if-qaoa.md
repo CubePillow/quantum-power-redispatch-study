@@ -1278,3 +1278,20 @@ For the branch, depth per layer = depth(p = 2) − depth(p = 1), from its `depth
   Caveat: this uses the single-start protocol.
 - **F27.** The per-layer depth of the branch Prog X barely grows with N: about 1.1–1.4e3 (parallel) up to N = 36,
   except N = 20 with k = 5, where it is 6.2e3. Its TTS growth therefore comes from the number of shots (P* falling), not from depth.
+
+**Correction (2026-12-14) to F22/F25: "random guessing beats every QAOA variant" holds only for L = depth.**
+The figure `fig_random_vs_qaoa.png` (shots in `fig_random_vs_qaoa_shots.csv`) shows both measures side by side.
+Counted in shots alone (shots = TTS* / total depth, at the TTS-optimal p), the constraint-aware variants need far fewer
+samples than random guessing:
+
+| N | QAOA variants (median shots) | Random feasible schedule | Random bit string |
+|---|---|---|---|
+| 12 | 16–90 | 220 | 1 180 |
+| 36 | 2.8e5 (Prog X, branch) | – | 7.7e7 |
+
+The X mixer (about 1 050–1 160) is roughly at the level of random guessing.
+So QAOA *does* concentrate probability on the optimum. Random guessing wins in depth × shots only because its circuit
+is almost empty (bit string: depth 1), while the QAOA circuits have 10^3–10^4 layers.
+The random bit string comes from the prog-qaoa branch: binary encoding, other instances.
+Side note: GM-QAOA and Prog-QAOA (Grover) need identical shots, because both pick p* = 1, and with a Grover mixer at p = 1 both
+produce the same state over the feasible set. Only their circuit depths differ.
