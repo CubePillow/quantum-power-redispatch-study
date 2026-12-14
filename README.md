@@ -191,14 +191,15 @@ python make_benchmarks.py                       # 50 instances -> benchmarks/n2_
 ### `benchmarks/paper_compare.py` – X mixer vs. GM-QAOA vs. IF-QAOA vs. Prog-QAOA (IF-QAOA paper protocol)
 
 ```bash
-python paper_compare.py n2_k3_T2 n2_k3_T3 n2_k5_T2   # -> paper_results.csv (resumable)
-python paper_compare.py n2_k3_T2 n2_k3_T3 n2_k5_T2 --sample 5   # quick sample: 5 random instances per size
+python paper_compare.py n2_k3_T2 n2_k4_T2 n2_k5_T2 --sample 15   # -> paper_results.csv (resumable)
+python paper_compare.py n2_k6_T2 --sample 3                        # N = 24, about 35 min per instance
 ```
 
-Instances: `n2_k3_T2` (N = 12), `n2_k3_T3` (N = 18), `n2_k5_T2` (N = 20), 50 each (seeds 1–50). Only n = 2 generators, so N grows by one parameter at a time (T, then k).
+Instances: n = 2 generators, T = 2, k = 3…6 states: `n2_k3_T2`, `n2_k4_T2`, `n2_k5_T2`, `n2_k6_T2` (N = 12, 16, 20, 24), so N grows with k only; 50 each (seeds 1–50). Also `n2_k3_T3` (N = 18).
 
 p = 1, 2, 3, 4, 6, 8, 12, 16 optimised in sequence (L-BFGS, adjoint gradients, start 0.1, interpolation),
-penalty λ as in the paper, metrics P\*, RAAR, TTS = CNOTs · log 0.01 / log(1 − P\*).
+penalty λ as in the paper, metrics P\*, RAAR, TTS = L · log 0.01 / log(1 − P\*) with L the circuit depth (layers, as in the paper; also CNOT and gate counts). `--update-resources` recomputes these columns for an existing CSV.
+The notebook evaluates in three steps: solution quality (RAAR, P(feasible), P\* over p), quality against cost per run (Pareto plot), and TTS\* with two checks of the cost model (fixed time per shot, CNOT errors).
 Prog-QAOA runs in both variants (X mixer + penalty programs, Grover mixer) on its binary encoding;
 its CNOTs include the program ancillas (`prog_qaoa/resources.py`).
 Uses the GPU if `cupy` works, otherwise numpy. `paper_compare.ipynb` runs it on Google Colab

@@ -13,8 +13,11 @@ Per instance and method:
     (random-adjusted approximation ratio on the indicator cost
     h = 1(z) (F - F_ub) / (F_ub - F_min), random = uniform over all 2^N
     bit strings), shots = log 0.01 / log(1 - P*), and
-    TTS_p = L(p) * shots with L(p) = CNOTs of the circuit
-    (paper: circuit layer operations; here CNOT count, see `resources`).
+    TTS_p = L(p) * shots with L(p) = L_init + p L_layer the cost of the
+    circuit (see `resources`), in three variants:
+      TTS_depth  circuit layers (depth), as in the paper (circuit layer operations),
+      TTS        CNOT count,
+      TTS_gates  all gates (CNOT + single-qubit).
 
 X mixer, GM-QAOA and IF-QAOA use the one-hot encoding (n*k*T qubits);
 Prog-QAOA (examples/prog_qaoa) the binary encoding, n*T*ceil(log2 k) data
@@ -26,9 +29,13 @@ the ramp-feasible schedules and Grover mixer.
 The statevector runs on the GPU when cupy is installed (xp = cupy).
 
 Usage (from examples/benchmarks/):
-    python paper_compare.py n2_k3_T2 n2_k3_T3 n2_k5_T2
+    python paper_compare.py n2_k3_T2 n2_k4_T2 n2_k5_T2 n2_k6_T2
     python paper_compare.py n2_k3_T2 --limit 3 --p-list 1 2 3      # quick test
-    python paper_compare.py n2_k3_T2 n2_k3_T3 n2_k5_T2 --sample 5  # 5 random instances per size
+    python paper_compare.py n2_k3_T2 n2_k4_T2 n2_k5_T2 --sample 15  # 15 random instances per size
+    python paper_compare.py n2_k6_T2 --sample 3 --methods "X mixer + penalty" --shard 0/3 --output part0.csv
+                         # one of 3 processes for the slow X mixer, each with its own file
+    python paper_compare.py --update-resources --output paper_results.csv
+                         # recompute depth / CNOT / gate counts and all TTS of an existing file
 Results are appended to paper_results.csv; finished (instance, method)
 pairs are skipped, so an interrupted run can simply be restarted.
 """
@@ -68,7 +75,8 @@ except Exception:
 P_LIST = [1, 2, 3, 4, 6, 8, 12, 16]
 METHODS = ['X mixer + penalty', 'GM-QAOA', 'IF-QAOA', 'Prog-QAOA (X)', 'Prog-QAOA (Grover)']
 FIELDS = ['size', 'N', 'qubits', 'instance', 'method', 'p', 'P_opt', 'P_feasible', 'RAAR',
-          'shots', 'L_init', 'L_layer', 'L', 'TTS', 'iterations', 'seconds']
+          'shots', 'L_init', 'L_layer', 'L', 'TTS', 'D_init', 'D_layer', 'D', 'TTS_depth',
+          'G_init', 'G_layer', 'G', 'TTS_gates', 'iterations', 'seconds']
 
 
 # ---------------------------------------------------------------------------
@@ -346,41 +354,87 @@ RUNNERS = {'X mixer + penalty': run_xmixer, 'GM-QAOA': run_gm, 'IF-QAOA': run_if
 _GM_CACHE = {}
 
 
+def _measure(fn):
+    """CNOTs, all gates and depth of fn() decomposed into CNOT + single-qubit gates.
+    Depth = circuit layers: gates on disjoint qubits share a layer (all-to-all
+    connectivity, as in App. C of the paper)."""
+    import gm_state_prep as gsp
+    cnot, single, depth = gsp.count(gsp.decompose(fn))
+    return dict(cnot=cnot, gates=cnot + single, depth=depth)
+
+
+def _add(*parts):
+    """Blocks executed one after another: counts and depths add up."""
+    return {k: sum(p[k] for p in parts) for k in ('cnot', 'gates', 'depth')}
+
+
+def _diagonal(terms):
+    """exp(-i gamma sum_S c_S Z_S) as RZ / MultiRZ gates. The terms commute, so they
+    are ordered in rounds of disjoint supports (greedy, longest first); terms of one
+    round then run in parallel."""
+    import pennylane as qml
+    rounds = []
+    for wires in sorted((tuple(s) for s in terms), key=len, reverse=True):
+        for r in rounds:
+            if r[0].isdisjoint(wires):
+                r[0].update(wires)
+                r[1].append(wires)
+                break
+        else:
+            rounds.append([set(wires), [wires]])
+
+    def fn():
+        for _, ws in rounds:
+            for wires in ws:
+                if len(wires) == 1:
+                    qml.RZ(0.3, wires=wires[0])
+                else:
+                    qml.MultiRZ(0.3, wires=list(wires))
+    return fn
+
+
 def resources(method, inst, w, d, Q=None):
-    """(L_init, L_layer) in CNOTs, MultiRZ as a CNOT ladder (2(|S|-1) CNOT).
-    X mixer: ZZ terms of the QUBO, RX mixer (no CNOT), |+> (no CNOT).
-    IF-QAOA: Pauli-Z terms of the masked diagonal on one-hot strings, XY ring
-             mixer as one Trotter step (IsingXY = 2 CNOT per ring edge),
-             W state per block (k-1 CRY + k-1 CNOT = 3(k-1) CNOT).
+    """Initial state and one layer (cost + mixer), each as dict(cnot, gates, depth),
+    decomposed into CNOT + single-qubit gates (MultiRZ: CNOT ladder, 2(|S|-1) CNOTs).
+    X mixer: |+>, RZ / ZZ terms of the QUBO, RX mixer.
+    IF-QAOA: W state per block (CRY + CNOT cascade), Pauli-Z terms of the masked
+             diagonal on one-hot strings, XY ring mixer as one Trotter step (IsingXY).
     GM-QAOA: gm_state_prep.py (path-counting state preparation A, Grover mixer
-             2A + multi-controlled phase, local cost terms without indicator).
+             A^dagger, multi-controlled phase, A; local cost terms without indicator).
     Prog-QAOA: examples/prog_qaoa/resources.py, full circuit incl. ancillas
              (programs compute / phase / uncompute) decomposed by PennyLane."""
+    import pennylane as qml
     n, k, T = inst.n, inst.k, inst.T
     m, N = n * T, n * k * T
     if method == 'X mixer + penalty':
         Qs = np.triu(Q + Q.T, 1)
-        zz = int((np.abs(Qs) > 1e-12 * np.abs(Qs).max()).sum())
-        return 0, 2 * zz
+        tol = 1e-12 * np.abs(Qs).max()
+        terms = [(i,) for i in range(N)] + [(i, j) for i, j in zip(*np.nonzero(np.abs(Qs) > tol))]
+        init = _measure(lambda: [qml.Hadamard(q) for q in range(N)])
+        mix = _measure(lambda: [qml.RX(0.3, wires=q) for q in range(N)])
+        return init, _add(_measure(_diagonal(terms)), mix)
     if method.startswith('Prog-QAOA'):
         from programs import RedispatchPrograms
         from resources import prog_resources
         rows, _, _ = prog_resources(RedispatchPrograms(inst, w, 'x' if '(X)' in method else 'grover'))
-        return rows[0][2]['cnot'], rows[-1][2]['cnot']
+        pick = lambda c: dict(cnot=c['cnot'], gates=c['gates'], depth=c['depth'])
+        return pick(rows[0][2]), pick(rows[-1][2])
     if method == 'IF-QAOA':
-        from if_qaoa_pennylane import onehot_z_terms, cost_cnot_estimate, ring_pairs
+        from if_qaoa_pennylane import onehot_z_terms, w_state, xy_ring_mixer
         _, terms = onehot_z_terms(d.h, k, m)
-        return m * 3 * (k - 1), cost_cnot_estimate(terms) + m * 2 * len(ring_pairs(k))
+        blocks = [list(range(b * k, (b + 1) * k)) for b in range(m)]
+        init = _measure(lambda: [w_state(b) for b in blocks])
+        mix = _measure(lambda: [xy_ring_mixer(0.3, b, mixer='trotter') for b in blocks])
+        return init, _add(_measure(_diagonal([wires for wires, _ in terms])), mix)
     import gm_state_prep as gsp
     key = (n, k, T)
     if key not in _GM_CACHE:
         prep = lambda: gsp.prep_onehot_path(n, k, T)
-        a = gsp.count(gsp.decompose(prep))[0]
-        mix = gsp.count(gsp.decompose(lambda: gsp.grover_mixer(0.7, prep, list(range(N)))))[0]
-        _GM_CACHE[key] = (a, mix)
-    a, mix = _GM_CACHE[key]
+        _GM_CACHE[key] = (_measure(prep),
+                          _measure(lambda: gsp.grover_mixer(0.7, prep, list(range(N)))))
+    init, mix = _GM_CACHE[key]
     terms, _ = gsp.gm_cost_terms(gsp.local_pieces(inst, w, d), k)
-    return a, gsp.z_cnots(terms) + mix
+    return init, _add(_measure(_diagonal(terms)), mix)
 
 
 def qubits(method, inst):
@@ -390,18 +444,64 @@ def qubits(method, inst):
     return inst.n * inst.k * inst.T
 
 
+def sample_files(files, k, seed=0):
+    """k random instance files: the first k of one fixed shuffle (seeded), so the
+    sample of 5 is part of the sample of 15. Also used by the notebook."""
+    order = sorted(files)
+    random.Random(seed).shuffle(order)
+    return sorted(order[:k])
+
+
+def cost_columns(init, layer, p, shots):
+    """L (CNOT), D (depth) and G (all gates) at depth p, and the TTS of each."""
+    out = {}
+    for pre, key, tts in (('L', 'cnot', 'TTS'), ('D', 'depth', 'TTS_depth'), ('G', 'gates', 'TTS_gates')):
+        total = init[key] + p * layer[key]
+        out.update({f'{pre}_init': init[key], f'{pre}_layer': layer[key], pre: total, tts: total * shots})
+    return out
+
+
+def update_resources(output):
+    """Recompute the resource columns and all TTS of an existing result file
+    (needs the instance files of benchmarks/; P*, RAAR and shots are kept)."""
+    with output.open(encoding='utf-8') as f:
+        rows = list(csv.DictReader(f))
+    cache = {}
+    for r in rows:
+        key = (r['instance'], r['method'])
+        if key not in cache:
+            inst, w = load(HERE / f"{r['instance']}.json")
+            d = reference(inst, w)[0]
+            Q = penalty_qubo(inst, w)[0] if r['method'] == 'X mixer + penalty' else None
+            cache[key] = resources(r['method'], inst, w, d, Q)
+            print(f"{r['instance']:22s} {r['method']:19s} depth {cache[key][0]['depth']} + p * "
+                  f"{cache[key][1]['depth']}", flush=True)
+        r.update(cost_columns(*cache[key], int(r['p']), float(r['shots'])))
+        r['qubits'] = r.get('qubits') or r['N']
+    with output.open('w', newline='', encoding='utf-8') as f:
+        wr = csv.DictWriter(f, fieldnames=FIELDS, restval='', extrasaction='ignore')
+        wr.writeheader()
+        wr.writerows(rows)
+
+
 # ---------------------------------------------------------------------------
 def main():
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument('sizes', nargs='+', help='benchmark folders, e.g. n2_k3_T2')
+    ap.add_argument('sizes', nargs='*', help='benchmark folders, e.g. n2_k3_T2')
     ap.add_argument('--methods', nargs='+', choices=METHODS, default=METHODS)
     ap.add_argument('--p-list', type=int, nargs='+', default=P_LIST)
     ap.add_argument('--limit', type=int, help='first instances per size only')
-    ap.add_argument('--sample', type=int, help='random instances per size (quick sample)')
+    ap.add_argument('--sample', type=int, help='random instances per size, same draw for every size count')
     ap.add_argument('--sample-seed', type=int, default=0, help='seed for --sample')
+    ap.add_argument('--shard', help='I/K: only every K-th instance from the I-th on (K processes, I = 0..K-1)')
     ap.add_argument('--output', type=Path, default=HERE / 'paper_results.csv')
+    ap.add_argument('--update-resources', action='store_true',
+                    help='recompute depth / CNOT / gate counts and TTS of --output, then exit')
     args = ap.parse_args()
+    if args.update_resources:
+        update_resources(args.output)
+        return
     print('backend:', BACKEND, flush=True)
 
     done = set()
@@ -410,11 +510,8 @@ def main():
             old = list(csv.DictReader(f))
         done = {(r['instance'], r['method']) for r in old}
         if old and set(old[0]) != set(FIELDS):       # file from an older version: add columns
-            with args.output.open('w', newline='', encoding='utf-8') as f:
-                wr = csv.DictWriter(f, fieldnames=FIELDS, restval='')
-                wr.writeheader()
-                wr.writerows({**{k: r.get(k, '') for k in FIELDS},       # old files: one-hot only
-                              'qubits': r.get('qubits') or r['N']} for r in old)
+            print('older result file: computing depth / gate counts for its rows', flush=True)
+            update_resources(args.output)
     new = not args.output.exists()
     with args.output.open('a', newline='', encoding='utf-8') as f:
         wr = csv.DictWriter(f, fieldnames=FIELDS)
@@ -423,7 +520,10 @@ def main():
         for size in args.sizes:
             files = sorted((HERE / size).glob('seed_*.json'))[:args.limit]
             if args.sample:
-                files = sorted(random.Random(args.sample_seed).sample(files, min(args.sample, len(files))))
+                files = sample_files(files, args.sample, args.sample_seed)
+            if args.shard:
+                i, n_shards = map(int, args.shard.split('/'))
+                files = files[i::n_shards]
             for path in files:
                 inst, w = load(path)
                 N = inst.n * inst.k * inst.T
@@ -433,18 +533,17 @@ def main():
                     if (name, method) in done:
                         continue
                     Q = penalty_qubo(inst, w)[0] if method == 'X mixer + penalty' else None
-                    L0, Ll = resources(method, inst, w, d, Q)
+                    res = resources(method, inst, w, d, Q)
                     rows = []
                     for p, met, nit, sec in RUNNERS[method](inst, w, d, opt, h_rand, args.p_list):
-                        L = L0 + p * Ll
                         rows.append(dict(size=size, N=N, qubits=qubits(method, inst), instance=name, method=method, p=p,
-                                         L_init=L0, L_layer=Ll, L=L, TTS=L * met['shots'],
+                                         **cost_columns(*res, p, met['shots']),
                                          iterations=nit, seconds=round(sec, 3), **met))
                     wr.writerows(rows)                  # whole method at once: resumable
                     f.flush()
-                    best = min(rows, key=lambda r: r['TTS'])
+                    best = min(rows, key=lambda r: r['TTS_depth'])
                     print(f'{name:22s} {method:19s} P*(p={args.p_list[-1]})={rows[-1]["P_opt"]:.3f} '
-                          f'RAAR={rows[-1]["RAAR"]:.3f} TTS*={best["TTS"]:.3g} (p={best["p"]}) '
+                          f'RAAR={rows[-1]["RAAR"]:.3f} TTS*(depth)={best["TTS_depth"]:.3g} (p={best["p"]}) '
                           f'{sum(r["seconds"] for r in rows):.0f}s',
                           flush=True)
 
