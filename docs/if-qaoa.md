@@ -1295,3 +1295,19 @@ is almost empty (bit string: depth 1), while the QAOA circuits have 10^3–10^4 
 The random bit string comes from the prog-qaoa branch: binary encoding, other instances.
 Side note: GM-QAOA and Prog-QAOA (Grover) need identical shots, because both pick p* = 1, and with a Grover mixer at p = 1 both
 produce the same state over the feasible set. Only their circuit depths differ.
+
+**Fact check (2026-12-14) of §13.6/§13.7 and the correction above.** I recomputed the claims from `fig_all_variants.csv` and `fig_random_vs_qaoa_shots.csv`.
+
+- *Parallel (slice) variant:* it saves 1.6–4.2× for Prog X (growing with N), but only 1.3–1.4× for Prog Grover. This corrects the "2–4×" in F24.
+- *Team runs vs the branch curves:* they agree within a factor of about 2, not exactly. Prog X at N = 20: team 2.5e7, branch 1.4e7.
+- *Shots vs random feasible schedule:* the advantage of QAOA in shots is large against the random bit string, but small against a random *feasible* schedule.
+
+  | N | QAOA (median shots) | Random feasible schedule |
+  |---|---|---|
+  | 12 | 16–90 | 220 |
+  | 18 | 140–450 | 1 450 |
+  | 20 | 220–820 (IF-QAOA 820 is *worse*) | 780 |
+
+  The branch Prog X stays within 1.0–1.4× of U_feas sampling up to N = 24. Most of the gain therefore comes from restricting the search to feasible schedules, not from the QAOA layers.
+- *p\* exceptions (F26):* the X mixer has p* = 1 at N = 12 and 16 / 8 at N = 18 / 20; team Prog X has 6–8; branch Prog X has 2–4.5 from N = 20 on.
+- *X mixer:* still 5 / 1 instances at N = 18 / 20. The background runs are no longer active (container restart); `pc_run.sh` resumes them.
