@@ -20,7 +20,7 @@ them. Every result can be traced to the commit that produced it:
 | §11 | CVaR and log transform E1c/E1l/E1m, B3–B5, F14–F15 | `507e0c2`, `70797f4`, `46e0220` |
 | §12 | runtime R1, F16 | `b49f984` |
 | §8.5 | correction of the GM-QAOA gate comparison in §8.3/F10 (2026-12-14) | see `git log docs/if-qaoa.md` |
-| §13 | paper-protocol comparison X / GM / IF / Prog, raw and log, figures for all findings, F17–F20; §13.4 how to read the figures, §13.5 circuit depth, F21; §13.6 depth-based TTS incl. prog-qaoa branch, F22–F24 (2026-12-14) | see `git log docs/if-qaoa.md` |
+| §13 | paper-protocol comparison X / GM / IF / Prog, raw and log, figures for all findings, F17–F20; §13.4 how to read the figures, §13.5 circuit depth, F21; §13.6 depth-based TTS incl. prog-qaoa branch, F22–F24; §13.7 all variants + depth, F25–F27 (2026-12-14) | see `git log docs/if-qaoa.md` |
 
 (Git tags such as `ifqaoa-v1-E1-E4` can be set on these commits locally; this
 environment cannot push tags.)
@@ -1260,3 +1260,21 @@ sit on the branch curves at N = 12/18/20.
 about 1.41 per qubit (Prog X parallel) and 1.45 (Prog X sequential), while random guessing grows by 1.59; the branch fit
 gives the same order (1.48–1.49 vs 1.56). So the gap *shrinks*: from about 250× at N = 12 to about 16× at N = 36.
 A crude extrapolation puts break-even at roughly N ≈ 60 or beyond. This rests on a few points and is uncertain.
+
+### 13.7 All variants on one axis, and their circuit depth
+
+Added 2026-12-14. Figures drawn by `all_variants_figures()` in `examples/plot_results.py`, in `docs/results/paper_compare/figures/`:
+`fig_tts_all.png` shows all 11 QAOA variants (7 team, 4 prog-qaoa branch) and both random baselines on one axis.
+`fig_tts_panels.png` gives one panel per variant, with the others in grey.
+`fig_depth_all.png` has three panels: depth per layer, total depth at p*, and p*. The numbers are in `fig_all_variants.csv`.
+For the branch, depth per layer = depth(p = 2) − depth(p = 1), from its `depth_sequential` / `depth_slice` columns.
+
+- **F25.** At the same size the QAOA variants differ by up to ~40× in TTS* (N = 20: GM log 5.7e5 … Prog X 2.5e7).
+  None reaches the random bit string. The random *feasible* schedule (U_feas, p = 0) is beaten only at
+  N = 12 (IF log, X mixer) and N = 20 (X mixer, IF, IF log, GM log). At N = 18 it beats every variant.
+- **F26.** The TTS-optimal number of layers p* is 1 for most variants: GM, IF at 18/20, Prog Grover (team and branch),
+  and the branch Prog X up to N = 18. More layers raise P* too little to pay for the extra depth.
+  Exceptions are the X mixer, the log variants and Prog X, and those then get deep (GM log at N = 18: about 4.7e5 layers in total).
+  Caveat: this uses the single-start protocol.
+- **F27.** The per-layer depth of the branch Prog X barely grows with N: about 1.1–1.4e3 (parallel) up to N = 36,
+  except N = 20 with k = 5, where it is 6.2e3. Its TTS growth therefore comes from the number of shots (P* falling), not from depth.

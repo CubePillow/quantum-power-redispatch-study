@@ -204,6 +204,7 @@ def paper_figures(df, out):
 
     depth_figure(df, methods, out)
     tts_depth_figure(df, methods, out)
+    all_variants_figures(df, methods, out)
 
 
 PB = ROOT / 'docs' / 'results' / 'prog_qaoa_branch'
@@ -228,24 +229,29 @@ def tts_depth_table(df):
         t = df.join(dep, on=['size', 'method']).dropna(subset=['D_layer'])
         t = t.assign(TTSd=(t.D_init + t.p * t.D_layer) * t.shots)
         b = t.loc[t.groupby(['instance', 'method']).TTSd.idxmin()]
-        rows += [dict(series=m, N=n, instance=i, TTS=v, p=p) for m, n, i, v, p in
-                 zip(b.method, b.N, b.instance, b.TTSd, b.p)]
+        rows += [dict(series=m, N=n, instance=i, TTS=v, p=p, D=di + p * dl, Dl=dl) for m, n, i, v, p, di, dl in
+                 zip(b.method, b.N, b.instance, b.TTSd, b.p, b.D_init, b.D_layer)]
     cpu, gpu = PB / 'prog_qaoa_parallel_tts_parallel.jsonl', PB / 'prog_qaoa_parallel_gpu_scan.jsonl'
     if cpu.exists() and gpu.exists():
         c, g = pd.read_json(cpu, lines=True), pd.read_json(gpu, lines=True)
         for d in (c, g):
             d['N'] = d['n'] * d['k'] * d['T']
         def best(d, col, key):
+            dcol = col.replace('TTS', 'depth')
+            d1 = d[d.p == 1].set_index('source')[dcol]
+            dl = d[d.p == 2].set_index('source')[dcol] - d1  # depth of one layer
             q = d[d.p >= 1]
             q = q.loc[q.groupby('source')[col].idxmin()]
-            return [dict(series=key, N=n, instance=s, TTS=v, p=p) for n, s, v, p in zip(q.N, q.source, q[col], q.p)]
+            return [dict(series=key, N=n, instance=s, TTS=v, p=p, D=dd, Dl=dl.get(s, np.nan))
+                    for n, s, v, p, dd in zip(q.N, q.source, q[col], q.p, q[dcol])]
         gx = g[g.variant == 'x']
         rows += best(gx, 'TTS_sequential', 'prog_x_seq') + best(gx, 'TTS_slice', 'prog_x_par')
         cg = c[c.variant == 'grover']
         rows += best(cg, 'TTS_sequential', 'prog_g_seq') + best(cg, 'TTS_slice', 'prog_g_par')
         for d, key, var in ((g, 'rand_plus', 'x'), (c, 'rand_feas', 'grover')):
             q = d[(d.p == 0) & (d.variant == var)]
-            rows += [dict(series=key, N=n, instance=s, TTS=v, p=0) for n, s, v in zip(q.N, q.source, q.TTS_sequential)]
+            rows += [dict(series=key, N=n, instance=s, TTS=v, p=0, D=dd, Dl=np.nan)
+                     for n, s, v, dd in zip(q.N, q.source, q.TTS_sequential, q.depth_sequential)]
     return pd.DataFrame(rows)
 
 
@@ -296,6 +302,140 @@ def tts_depth_figure(df, methods, out, labels=None, fname='fig_tts_depth_vs_N.pn
     save(fig, out / fname)
     med.round(0).to_csv(out / fname.replace('.png', '.csv'))
     return med
+
+
+LANG = {
+    'en': dict(x='problem size N (one-hot qubits n·k·T)', tts='TTS* [circuit depth x shots]',
+               layer='depth of one QAOA layer', total='total circuit depth at p* (TTS-optimal p)',
+               pstar='p* (TTS-optimal number of layers, median)',
+               t_all='TTS* of all variants, L = circuit depth (median, bars 25-75 %)',
+               t_pan='TTS* per variant (colour) against all other variants (grey) and random guessing (black/grey dash-dot)',
+               t_dep='circuit depth of all variants (median, bars 25-75 %)',
+               team='team instances (N = 12-20)', branch='prog-qaoa branch instances',
+               rand_plus='random bit string, binary encoding (p = 0)', rand_feas='random feasible schedule U_feas (p = 0)',
+               ren={}),
+    'de': dict(x='Problemgröße N (Qubits, One-Hot)', tts='TTS*  [Schaltkreistiefe × Shots]',
+               layer='Tiefe einer QAOA-Schicht', total='Gesamttiefe bei p* (TTS-optimale Schichtzahl)',
+               pstar='p* (TTS-optimale Schichtzahl, Median)',
+               t_all='', t_pan='', t_dep='', team='Team-Instanzen (N = 12–20)', branch='Instanzen des prog-qaoa-Branches',
+               rand_plus='Zufälliger Bitstring (p = 0)', rand_feas='Zufälliger gültiger Fahrplan (p = 0)',
+               ren={'X mixer + penalty': 'X-Mixer + Strafterm', 'Prog-QAOA (X)': 'Prog-QAOA X (Team)',
+                    'Prog-QAOA (Grover)': 'Prog-QAOA Grover (Team)',
+                    'prog_x_seq': 'Prog-QAOA X (Branch)', 'prog_x_par': 'Prog-QAOA X parallel (Branch)',
+                    'prog_g_seq': 'Prog-QAOA Grover (Branch)', 'prog_g_par': 'Prog-QAOA Grover parallel (Branch)'}),
+}
+
+
+def _styles(methods, L):
+    st = {m: (L['ren'].get(m, m), COLORS[m], '-', 's') for m in methods}
+    for k, lab, c, ls, mk in PROG_SERIES:
+        st[k] = (L['ren'].get(k, lab.replace('prog-qaoa branch, GPU scan', 'branch').replace('prog-qaoa branch', 'branch')), c, ls, mk)
+    st['rand_plus'] = (L['rand_plus'],) + st['rand_plus'][1:]
+    st['rand_feas'] = (L['rand_feas'],) + st['rand_feas'][1:]
+    return st
+
+
+def _line(ax, med, key, st, i, k, col=None, **kw):
+    lab, c, ls, mk = st[key]
+    s = med.xs(key, level='series').dropna(subset=['m'])
+    x = s.index.values + (i - k / 2) * 0.09
+    ax.errorbar(x, s.m, yerr=[s.m - s.a, s.b - s.m], color=col or c, ls=ls, marker=mk, ms=kw.pop('ms', 6),
+                lw=kw.pop('lw', 1.6), capsize=2, mfc=kw.pop('mfc', col or c), label=kw.pop('label', lab), **kw)
+
+
+def _med(tab, col):
+    m = tab.groupby(['series', 'N'])[col].agg(['median', lambda v: v.quantile(.25), lambda v: v.quantile(.75)])
+    m.columns = ['m', 'a', 'b']
+    return m
+
+
+def all_variants_figures(df, methods, out, lang='en', dpi=None):
+    """All variants on one axis (team methods + prog-qaoa branch + random), as one plot, as small multiples,
+    and the circuit depth (per layer, total at p*) of every variant."""
+    L = LANG[lang]
+    tab = tts_depth_table(df)
+    if tab.empty or 'D' not in tab:
+        return
+    st = _styles(methods, L)
+    prog = [k for k, *_ in PROG_SERIES if not k.startswith('rand')]
+    keys = [k for k in methods + prog if k in set(tab.series)]
+    rnd = [k for k in ('rand_plus', 'rand_feas') if k in set(tab.series)]
+    med = _med(tab, 'TTS')
+    sfx = '' if lang == 'en' else '_de'
+    kw = dict(dpi=dpi) if dpi else {}
+
+    # (1) one plot, everything
+    fig, ax = plt.subplots(figsize=(12, 6))
+    for i, key in enumerate(keys + rnd):
+        _line(ax, med, key, st, i, len(keys + rnd), mfc=None if key in methods else 'white', lw=2.2 if key in rnd else 1.6)
+    ax.set(yscale='log', xlabel=L['x'], ylabel=L['tts'])
+    ax.grid(alpha=.3, which='both')
+    ax.legend(fontsize=9, loc='upper left', bbox_to_anchor=(1.01, 1), frameon=False)
+    if L['t_all']:
+        ax.set_title(L['t_all'], fontsize=11)
+    fig.tight_layout()
+    fig.savefig(out / f'fig_tts_all{sfx}.png', **kw) if kw else save(fig, out / f'fig_tts_all{sfx}.png')
+    plt.close(fig)
+
+    # (2) small multiples: one panel per variant
+    nc = 4
+    nr = int(np.ceil(len(keys) / nc))
+    fig, axes = plt.subplots(nr, nc, figsize=(3.6 * nc, 2.9 * nr), sharex=True, sharey=True, squeeze=False)
+    for ax, key in zip(axes.flat, keys):
+        for other in keys:
+            if other != key:
+                s = med.xs(other, level='series')
+                ax.plot(s.index, s.m, color='0.8', lw=1, zorder=1)
+        for j, r in enumerate(rnd):
+            s = med.xs(r, level='series')
+            ax.plot(s.index, s.m, color=st[r][1], ls='-.', lw=1.4, zorder=2)
+        _line(ax, med, key, st, 0, 0, ms=5, lw=2.2, zorder=3)
+        ax.set_title(st[key][0], fontsize=10, color=st[key][1] if st[key][1] not in ('black',) else 'k')
+        ax.set_yscale('log')
+        ax.grid(alpha=.3, which='major')
+    for ax in axes.flat[len(keys):]:
+        ax.axis('off')
+    for ax in axes[:, 0]:
+        ax.set_ylabel(L['tts'], fontsize=9)
+    for ax in axes[-1, :]:
+        ax.set_xlabel(L['x'], fontsize=9)
+        ax.tick_params(labelbottom=True)
+    from matplotlib.lines import Line2D
+    hand = [Line2D([], [], color=st[r][1], ls='-.', lw=1.4, label=st[r][0]) for r in rnd] + \
+           [Line2D([], [], color='0.8', lw=1, label='andere Varianten' if lang == 'de' else 'other variants')]
+    (axes.flat[len(keys)] if len(keys) < nr * nc else axes.flat[-1]).legend(handles=hand, loc='center', fontsize=10, frameon=False)
+    if L['t_pan']:
+        fig.suptitle(L['t_pan'], fontsize=11)
+    fig.tight_layout()
+    fig.savefig(out / f'fig_tts_panels{sfx}.png', **kw) if kw else save(fig, out / f'fig_tts_panels{sfx}.png')
+    plt.close(fig)
+
+    # (3) depth: per layer and total at p*
+    dl, dt = _med(tab, 'Dl'), _med(tab, 'D')
+    ps = _med(tab, 'p')
+    fig, axes = plt.subplots(1, 3, figsize=(16, 5.4), gridspec_kw=dict(width_ratios=[1, 1, .8]))
+    for i, key in enumerate(keys):
+        mfc = None if key in methods else 'white'
+        _line(axes[0], dl, key, st, i, len(keys), mfc=mfc)
+        _line(axes[1], dt, key, st, i, len(keys), mfc=mfc)
+        lab, c, ls, mk = st[key]
+        q = ps.xs(key, level='series')
+        axes[2].plot(q.index.values + (i - len(keys) / 2) * 0.09, q.m, color=c, ls=ls, marker=mk, ms=6, lw=1.4,
+                     mfc=mfc or c, label=lab)
+    for ax, lab in zip(axes, (L['layer'], L['total'], L['pstar'])):
+        ax.set(xlabel=L['x'], title=lab)
+        ax.grid(alpha=.3, which='both')
+    for ax in axes[:2]:
+        ax.set_yscale('log')
+        ax.set_ylabel(L['layer'] if ax is axes[0] else L['total'].split(' (')[0])
+    axes[2].set(ylim=(0, 17), yticks=[1, 2, 4, 6, 8, 12, 16], ylabel='p*')
+    axes[2].legend(fontsize=8.5, loc='upper left', bbox_to_anchor=(1.02, 1), frameon=False)
+    if L['t_dep']:
+        fig.suptitle(L['t_dep'], fontsize=11)
+    fig.tight_layout()
+    fig.savefig(out / f'fig_depth_all{sfx}.png', **kw) if kw else save(fig, out / f'fig_depth_all{sfx}.png')
+    plt.close(fig)
+    pd.concat({'TTS': med, 'D_layer': dl, 'D_total': dt, 'p_star': ps}, axis=1).round(1).to_csv(out / f'fig_all_variants{sfx}.csv')
 
 
 def depth_figure(df, methods, out):
