@@ -1,0 +1,4 @@
+backend: CPU (numpy)
+n2_k3_T2/seed_001      X mixer + penalty   P*(p=16)=0.006 RAAR=0.196 TTS*=5.06e+04 (p=1) 4s
+n2_k3_T2/seed_002      X mixer + penalty   P*(p=16)=0.076 RAAR=0.204 TTS*=4.48e+04 (p=16) 4s
+n2_k3_T2/seed_003      X mixer + penalty   P*(p=16)=0.076 RAAR=0.204 TTS*=4.46e+04 (p=16) 5s

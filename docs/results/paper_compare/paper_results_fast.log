@@ -1,0 +1,23 @@
+backend: CPU (numpy)
+n2_k3_T2/seed_001      GM-QAOA             P*(p=16)=0.162 RAAR=0.996 TTS*=1.49e+05 (p=1) 0s
+n2_k3_T2/seed_001      IF-QAOA             P*(p=16)=0.184 RAAR=0.979 TTS*=1.32e+05 (p=8) 1s
+n2_k3_T2/seed_001      GM-QAOA (log)       P*(p=16)=0.246 RAAR=0.998 TTS*=2.42e+05 (p=1) 0s
+n2_k3_T2/seed_001      IF-QAOA (log)       P*(p=16)=0.103 RAAR=0.985 TTS*=5.41e+04 (p=2) 1s
+n2_k3_T2/seed_001      Prog-QAOA (X)       P*(p=16)=0.251 RAAR=1.000 TTS*=2.29e+05 (p=6) 1s
+n2_k3_T2/seed_001      Prog-QAOA (Grover)  P*(p=16)=0.162 RAAR=0.996 TTS*=3.22e+05 (p=1) 0s
+n2_k3_T2/seed_002      GM-QAOA             P*(p=16)=0.544 RAAR=0.987 TTS*=1.52e+05 (p=16) 0s
+n2_k3_T2/seed_002      IF-QAOA             P*(p=16)=0.510 RAAR=0.912 TTS*=6.55e+04 (p=1) 1s
+n2_k3_T2/seed_002      GM-QAOA (log)       P*(p=16)=0.986 RAAR=0.995 TTS*=4.53e+04 (p=16) 0s
+n2_k3_T2/seed_002      IF-QAOA (log)       P*(p=16)=0.733 RAAR=0.882 TTS*=3.05e+04 (p=1) 1s
+n2_k3_T2/seed_002      Prog-QAOA (X)       P*(p=16)=0.016 RAAR=0.874 TTS*=5.25e+05 (p=4) 1s
+n2_k3_T2/seed_002      Prog-QAOA (Grover)  P*(p=16)=0.541 RAAR=0.986 TTS*=2.91e+05 (p=16) 0s
+n2_k3_T2/seed_003      GM-QAOA             P*(p=16)=0.543 RAAR=0.987 TTS*=1.52e+05 (p=16) 0s
+n2_k3_T2/seed_003      IF-QAOA             P*(p=16)=0.354 RAAR=0.896 TTS*=6.54e+04 (p=1) 1s
+n2_k3_T2/seed_003      GM-QAOA (log)       P*(p=16)=0.985 RAAR=0.995 TTS*=4.62e+04 (p=16) 0s
+n2_k3_T2/seed_003      IF-QAOA (log)       P*(p=16)=0.747 RAAR=0.864 TTS*=3.02e+04 (p=1) 1s
+n2_k3_T2/seed_003      Prog-QAOA (X)       P*(p=16)=0.000 RAAR=0.928 TTS*=5.25e+05 (p=4) 1s
+n2_k3_T2/seed_003      Prog-QAOA (Grover)  P*(p=16)=0.547 RAAR=0.986 TTS*=2.86e+05 (p=16) 0s
+n2_k3_T2/seed_004      GM-QAOA             P*(p=16)=0.494 RAAR=0.998 TTS*=1.58e+05 (p=12) 0s
+n2_k3_T2/seed_004      IF-QAOA             P*(p=16)=0.343 RAAR=0.893 TTS*=1.3e+05 (p=1) 1s
+n2_k3_T2/seed_004      GM-QAOA (log)       P*(p=16)=0.722 RAAR=1.000 TTS*=6.81e+04 (p=3) 0s
+n2_k3_T2/seed_004      IF-QAOA (log)       P*(p=16)=0.404 RAAR=0.780 TTS*=8.98e+04 (p=1) 1s
