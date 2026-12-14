@@ -1,0 +1,112 @@
+{
+  "instance": {
+    "outputs": [
+      [
+        0.0,
+        50.0,
+        465.0
+      ],
+      [
+        0.0,
+        50.0,
+        450.0
+      ],
+      [
+        0.0,
+        686.855,
+        1373.71
+      ]
+    ],
+    "unit_costs": [
+      52.23061084240858,
+      41.6609812033558,
+      85.19744142407268
+    ],
+    "demand": [
+      1166.954357443,
+      576.4544124429999
+    ],
+    "sensitivity": [
+      [
+        0.0014271126128733158,
+        0.001054542837664485,
+        0.892953097820282
+      ]
+    ],
+    "limits": [
+      [
+        621.6135864257812,
+        610.453369140625
+      ]
+    ],
+    "switch_factor": 1.0
+  },
+  "metadata": {
+    "source": "SimBench power flow (run_and_record_profiles) + S.npy of the original repository",
+    "grid": "1-EHV-mixed--0-sw",
+    "seed": 40,
+    "time_step_indices": [
+      0,
+      8
+    ],
+    "profile_step_hours": 0.25,
+    "generators": [
+      {
+        "id": 37,
+        "name": "EHV Gen 38",
+        "type": "lignite",
+        "min_p_mw": 50.0,
+        "max_p_mw": 465.0
+      },
+      {
+        "id": 39,
+        "name": "EHV Gen 40",
+        "type": "lignite",
+        "min_p_mw": 50.0,
+        "max_p_mw": 450.0
+      },
+      {
+        "id": 315,
+        "name": "EHV Gen 316",
+        "type": "imp0",
+        "min_p_mw": 0.0,
+        "max_p_mw": 1373.71
+      }
+    ],
+    "baseline_outputs_mw": [
+      [
+        325.5,
+        315.0,
+        526.4543574429999
+      ],
+      [
+        50.000054999999996,
+        0.0,
+        526.4543574429999
+      ]
+    ],
+    "line_ids": [
+      315
+    ],
+    "physical_line_count": 1,
+    "selection": "seed picks line 315 among 9 switchable lines; its 3 most influential generators; all lines they can switch are monitored",
+    "fixed_line_contribution_mw": [
+      [
+        158.55165846316157
+      ],
+      [
+        159.7527210149608
+      ]
+    ],
+    "cost_source": "RedispatchModel: uniform samples from paper Table II",
+    "demand_definition": "Selected generator output from the power flow; all other resources fixed"
+  },
+  "weights": {
+    "Illustrative fixed weights": [
+      1,
+      0,
+      100,
+      100
+    ]
+  }
+}

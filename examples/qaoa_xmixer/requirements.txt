@@ -1,0 +1,5 @@
+numpy
+scipy
+matplotlib  # optional, only for --plot
+# qaoa_baseline.py additionally needs what examples/qubo_adapter.py needs (see main README):
+# simbench, pandapower (only for --simbench)

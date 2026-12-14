@@ -1,0 +1,30 @@
+2 generators, 2 time steps, 3 states -> 12 qubits; ansatz=grover, 81 one-hot schedules enumerated
+
+Cost priority; weights (C,W,O,D)=[1, 0, 0, 100]
+  feasible set: 49 of 81 schedules (simulated dimension); optimum F=70 at [(2, 0, 2, 1)]; F_ub=130000
+  p=0: <H>=-0.7470  P(feasible)=1.000  P(optimum)=0.0204  E[F|feasible]=3.294e+04  ratio=0.747  best of 1000 shots: (2, 0, 2, 1) F=70 (rank 1)
+  p=1: <H>=-0.8639  P(feasible)=1.000  P(optimum)=0.0381  E[F|feasible]=1.776e+04  ratio=0.864  best of 1000 shots: (2, 0, 2, 1) F=70 (rank 1)
+  p=2: <H>=-0.9142  P(feasible)=1.000  P(optimum)=0.0611  E[F|feasible]=1.122e+04  ratio=0.914  best of 1000 shots: (2, 0, 2, 1) F=70 (rank 1)
+  p=3: <H>=-0.9333  P(feasible)=1.000  P(optimum)=0.0782  E[F|feasible]=8740  ratio=0.933  best of 1000 shots: (2, 0, 2, 1) F=70 (rank 1)
+  p=4: <H>=-0.9511  P(feasible)=1.000  P(optimum)=0.1200  E[F|feasible]=6423  ratio=0.951  best of 1000 shots: (2, 0, 2, 1) F=70 (rank 1)
+  p=5: <H>=-0.9685  P(feasible)=1.000  P(optimum)=0.1603  E[F|feasible]=4163  ratio=0.969  best of 1000 shots: (2, 0, 2, 1) F=70 (rank 1)
+
+Overload priority; weights (C,W,O,D)=[1, 0, 100, 100]
+  feasible set: 49 of 81 schedules (simulated dimension); optimum F=110 at [(1, 1, 1, 2)]; F_ub=130000
+  p=0: <H>=-0.7468  P(feasible)=1.000  P(optimum)=0.0204  E[F|feasible]=3.299e+04  ratio=0.747  best of 1000 shots: (1, 1, 1, 2) F=110 (rank 1)
+  p=1: <H>=-0.8636  P(feasible)=1.000  P(optimum)=0.0382  E[F|feasible]=1.782e+04  ratio=0.864  best of 1000 shots: (1, 1, 1, 2) F=110 (rank 1)
+  p=2: <H>=-0.9139  P(feasible)=1.000  P(optimum)=0.0612  E[F|feasible]=1.129e+04  ratio=0.914  best of 1000 shots: (1, 1, 1, 2) F=110 (rank 1)
+  p=3: <H>=-0.9330  P(feasible)=1.000  P(optimum)=0.0784  E[F|feasible]=8810  ratio=0.933  best of 1000 shots: (1, 1, 1, 2) F=110 (rank 1)
+  p=4: <H>=-0.9509  P(feasible)=1.000  P(optimum)=0.1204  E[F|feasible]=6494  ratio=0.951  best of 1000 shots: (1, 1, 1, 2) F=110 (rank 1)
+  p=5: <H>=-0.9640  P(feasible)=1.000  P(optimum)=0.1508  E[F|feasible]=4784  ratio=0.964  best of 1000 shots: (1, 1, 1, 2) F=110 (rank 1)
+
+Switching priority; weights (C,W,O,D)=[1, 10, 100, 100]
+  feasible set: 49 of 81 schedules (simulated dimension); optimum F=210 at [(1, 1, 1, 2)]; F_ub=130000
+  p=0: <H>=-0.7465  P(feasible)=1.000  P(optimum)=0.0204  E[F|feasible]=3.311e+04  ratio=0.747  best of 1000 shots: (1, 1, 1, 2) F=210 (rank 1)
+  p=1: <H>=-0.8635  P(feasible)=1.000  P(optimum)=0.0382  E[F|feasible]=1.793e+04  ratio=0.863  best of 1000 shots: (1, 1, 1, 2) F=210 (rank 1)
+  p=2: <H>=-0.9138  P(feasible)=1.000  P(optimum)=0.0613  E[F|feasible]=1.14e+04  ratio=0.914  best of 1000 shots: (1, 1, 1, 2) F=210 (rank 1)
+  p=3: <H>=-0.9329  P(feasible)=1.000  P(optimum)=0.0784  E[F|feasible]=8925  ratio=0.933  best of 1000 shots: (1, 1, 1, 2) F=210 (rank 1)
+  p=4: <H>=-0.9508  P(feasible)=1.000  P(optimum)=0.1207  E[F|feasible]=6596  ratio=0.951  best of 1000 shots: (1, 1, 1, 2) F=210 (rank 1)
+  p=5: <H>=-0.9682  P(feasible)=1.000  P(optimum)=0.1614  E[F|feasible]=4331  ratio=0.968  best of 1000 shots: (1, 1, 1, 2) F=210 (rank 1)
+
+Saved: ../docs/results/gm_qaoa/G1_small.json

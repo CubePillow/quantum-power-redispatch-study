@@ -9,9 +9,9 @@ and compare constraint-aware QAOA variants on them.
 | Task | Goal | Where |
 |---|---|---|
 | 1 · Reproduce | Model (C, W, O, D + one-hot / ramp), small instances, exact optimum | `examples/` (enumeration), `package/.../reduce.py` (instances), `redispatch_stats.py` (evaluation) |
-| 2 · QAOA variants | Baseline (penalties), GM-QAOA, IF-QAOA | QUBO: `package/.../qubo.py`, `examples/qubo_adapter.py` · IF-QAOA: `examples/if_qaoa.py` (+ `if_qaoa_pennylane.py`, `if_qaoa_batch.py`, `if_qaoa_weights.py`, `if_qaoa_benchmark.py`) · baseline/GM-QAOA: *to do* |
+| 2 · QAOA variants | Baseline (penalties), GM-QAOA, IF-QAOA, Prog-QAOA | QUBO: `package/.../qubo.py`, `examples/qubo_adapter.py` · baseline (X mixer): `examples/qaoa_xmixer/` · GM-QAOA: `examples/gm_qaoa.py` (+ `gm_qaoa_qiskit_check.py`, `gm_state_prep.py`) · IF-QAOA: `examples/if_qaoa.py` (+ `if_qaoa_pennylane.py`, `if_qaoa_batch.py`, `if_qaoa_weights.py`, `if_qaoa_benchmark.py`) · Prog-QAOA (X mixer + programs, Grover mixer): `examples/prog_qaoa/`, [docs/prog-qaoa.md](docs/prog-qaoa.md), [docs/prog-qaoa-schaltkreis.md](docs/prog-qaoa-schaltkreis.md) |
 | 3 · Multi-objective | Weights μ, non-dominated samples → Pareto front, Kotil et al. | *to do* (paper's weight search: `package/quantum_energy/moo.py`) |
-| 4 · Benchmark | Quality, feasibility, hypervolume, resources vs. classical / α-expansion | *to do* (α-expansion: `package/quantum_energy/decompose.py`) |
+| 4 · Benchmark | Quality, feasibility, hypervolume, resources vs. classical / α-expansion | `examples/make_benchmarks.py` (50 instances) · `examples/benchmarks/paper_compare.py` + `paper_compare.ipynb` (IF-QAOA paper protocol, Colab) |
 
 ## Structure
 
@@ -30,7 +30,8 @@ experiments/
   data/sensitivity/S.npy         fitted sensitivity matrix S (lines x devices)
 examples/                        NEW: QUBO from SimBench, exact check (see "How to run")
   legacy/                        Z-enumeration CLI and JSON examples (see docs/build-instance.md)
-docs/                            notes on the small example and QUBO terms
+  prog_qaoa/                     NEW: Prog-QAOA (programs -> PennyLane circuits), tests, diagrams
+docs/                            notes on the small example, QUBO terms, Prog-QAOA (German)
 paper/                           LaTeX source of the paper
 ```
 
@@ -39,6 +40,13 @@ paper/                           LaTeX source of the paper
 Python ≥ 3.10.
 ```bash
 pip install numpy numba simbench pandapower dimod dwave-samplers dwave-hybrid
+```
+
+Prog-QAOA (`examples/prog_qaoa/`) additionally needs PennyLane. Tested with Python 3.12;
+SimBench power flow only converges with the pinned versions:
+```bash
+uv venv env --python 3.12
+VIRTUAL_ENV=env uv pip install "numpy<2" scipy pennylane "simbench==1.4.0" "pandapower<3" "pandas<2.2" numba tqdm dimod dwave-samplers pytest matplotlib
 ```
 
 ## How to run
@@ -152,6 +160,50 @@ python if_qaoa_benchmark.py --sizes 2x2x3 2x3x3 3x2x5 --devices default.qubit li
 python if_qaoa_benchmark.py --sizes 3x2x5 2x5x3 --cupy --devices lightning.gpu --out R1_gpu.json   # CUDA GPU
 ```
 
+### `gm_qaoa.py`, `gm_state_prep.py` – GM-QAOA (Grover mixer)
+
+The state never leaves the feasible set: initial state |F⟩ = uniform superposition of all feasible
+schedules, Grover mixer exp(-iβ|F⟩⟨F|), same cost diagonal and metrics as `if_qaoa.py`.
+`gm_qaoa.py` simulates on the feasible set only; `gm_state_prep.py` builds the PennyLane circuit
+(path-counting state preparation, cost layer as local Pauli-Z terms without indicator, Grover mixer),
+checks it against `gm_qaoa.py` and counts gates.
+
+```bash
+python gm_qaoa.py legacy/instances/small.json --p 5 --check-fair
+python gm_state_prep.py --check
+python gm_state_prep.py --layer benchmarks/n3_k3_T2/seed_001.json
+```
+
+Options, method, results and findings: [docs/gm-qaoa.md](docs/gm-qaoa.md).
+
+### `make_benchmarks.py` – small benchmark instances
+
+```bash
+python make_benchmarks.py                       # 50 instances -> benchmarks/n2_k3_T2/seed_001.json ...
+```
+
+| Option | Meaning | Default |
+|---|---|---|
+| `--count`, `--first-seed` | seeds first … first+count−1, one JSON each (same format as `qubo_adapter.py --output`) | 50, 1 |
+| `--gens`, `--states`, `--T`, `--grid` | as for `qubo_adapter.py` | 2, 3, 2 |
+| `--out` | folder | `benchmarks/n<gens>_k<states>_T<T>` |
+
+### `benchmarks/paper_compare.py` – X mixer vs. GM-QAOA vs. IF-QAOA vs. Prog-QAOA (IF-QAOA paper protocol)
+
+```bash
+python paper_compare.py n2_k3_T2 n2_k3_T3 n2_k5_T2   # -> paper_results.csv (resumable)
+python paper_compare.py n2_k3_T2 n2_k3_T3 n2_k5_T2 --sample 5   # quick sample: 5 random instances per size
+```
+
+Instances: `n2_k3_T2` (N = 12), `n2_k3_T3` (N = 18), `n2_k5_T2` (N = 20), 50 each (seeds 1–50). Only n = 2 generators, so N grows by one parameter at a time (T, then k).
+
+p = 1, 2, 3, 4, 6, 8, 12, 16 optimised in sequence (L-BFGS, adjoint gradients, start 0.1, interpolation),
+penalty λ as in the paper, metrics P\*, RAAR, TTS = CNOTs · log 0.01 / log(1 − P\*).
+Prog-QAOA runs in both variants (X mixer + penalty programs, Grover mixer) on its binary encoding;
+its CNOTs include the program ancillas (`prog_qaoa/resources.py`).
+Uses the GPU if `cupy` works, otherwise numpy. `paper_compare.ipynb` runs it on Google Colab
+(T4 GPU, results on Drive) and draws Fig. 4 (RAAR, P\* over p), Fig. 5b (TTS\* over N), Fig. 5c (TTS\* per instance).
+
 ### `print_data.py` – preview of the data used by the model
 
 ```bash
@@ -165,6 +217,20 @@ python print_data.py --show flow instance --seed 2
 | `--rows` | rows per table | 3 |
 | `--T` | time points, 2 h apart | 2 |
 | `--seed`, `--gens`, `--states` | small instance shown in `instance` (same selection as `qubo_adapter.py`) | 1, 2, 3 |
+
+### `prog_qaoa/prog_qaoa.py` – Prog-QAOA (Bakó et al.)
+
+Run from `examples/prog_qaoa/`. Integer registers (log k qubits per variable), programs for C, W, O (exact),
+D compiled to compute / phase / uncompute circuits; X mixer + ramp programs or feasible initial state +
+Grover mixer. Details and results: [docs/prog-qaoa.md](docs/prog-qaoa.md); circuit walk-through:
+[docs/prog-qaoa-schaltkreis.md](docs/prog-qaoa-schaltkreis.md).
+
+```bash
+python prog_qaoa.py ../legacy/instances/small.json --variant both --p 3 --verify --resources
+python prog_qaoa.py --simbench --seed 1 --gens 2 --states 3 --T 2 --variant both --p 3
+python draw_circuits.py ../legacy/instances/small.json --trace     # diagrams -> docs/figures/prog_qaoa/
+python -m pytest -q
+```
 
 ## How the paper uses SimBench (and what we change)
 
