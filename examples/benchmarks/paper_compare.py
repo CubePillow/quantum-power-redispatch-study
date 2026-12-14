@@ -1,5 +1,6 @@
 """Compare X mixer + penalty, GM-QAOA, IF-QAOA and Prog-QAOA (X / Grover) with the protocol of the
-IF-QAOA paper (Bucher et al., Sec. V and App. C).
+IF-QAOA paper (Bucher et al., Sec. V and App. C), plus GM-QAOA and IF-QAOA with the
+log-transformed objective ('(log)', docs/if-qaoa.md section 11).
 
 Per instance and method:
   * depths p in P_LIST, optimised one after another with L-BFGS and exact
@@ -66,7 +67,12 @@ except Exception:
     BACKEND = 'CPU (numpy)'
 
 P_LIST = [1, 2, 3, 4, 6, 8, 12, 16]
-METHODS = ['X mixer + penalty', 'GM-QAOA', 'IF-QAOA', 'Prog-QAOA (X)', 'Prog-QAOA (Grover)']
+METHODS = ['X mixer + penalty', 'GM-QAOA', 'IF-QAOA', 'Prog-QAOA (X)', 'Prog-QAOA (Grover)',
+           'GM-QAOA (log)', 'IF-QAOA (log)']
+# (log): the angles are optimised on the log-transformed objective
+# log(F - F_lb + eps), F_lb = 0 (if_qaoa.build_if_diagonal(norm='log0'); docs/if-qaoa.md
+# section 11). Same optimum, so P*, P(feasible) and RAAR are evaluated on the raw h
+# like for every other method.
 FIELDS = ['size', 'N', 'qubits', 'instance', 'method', 'p', 'P_opt', 'P_feasible', 'RAAR',
           'shots', 'L_init', 'L_layer', 'L', 'TTS', 'iterations', 'seconds']
 
@@ -277,17 +283,29 @@ def run_xmixer(inst, w, d, opt, h_rand, p_list):
         yield p, metrics(ps, float(ps[d.feasible].sum()), d, opt, h_rand), nit, sec
 
 
-def run_if(inst, w, d, opt, h_rand, p_list):
+def log_diagonal(inst, w, d):
+    """IF diagonal of log(F - 0 + eps); checks that the optimum is the same as for d."""
+    dl = ifq.build_if_diagonal(inst, w, norm='log0')
+    assert np.array_equal(dl.feasible, d.feasible)
+    assert np.array_equal(dl.feasible & np.isclose(dl.F, dl.F_min, rtol=1e-9, atol=1e-9),
+                          d.feasible & np.isclose(d.F, d.F_min, rtol=1e-9, atol=1e-9))
+    return dl
+
+
+def run_if(inst, w, d, opt, h_rand, p_list, cost_d=None):
+    """cost_d: diagonal used for the optimisation (default d; log variant: log_diagonal)."""
     m = inst.n * inst.T
-    sim = OneHotSim(scale_to(d.h, m * ring_width(inst.k)), inst.k, m)
+    c = (d if cost_d is None else cost_d).h
+    sim = OneHotSim(scale_to(c, m * ring_width(inst.k)), inst.k, m)
     for p, angles, nit, sec in optimise(sim, p_list):
         ps = to_np(xp.abs(state(sim, angles)) ** 2)
         yield p, metrics(ps, float(ps[d.feasible].sum()), d, opt, h_rand), nit, sec
 
 
-def run_gm(inst, w, d, opt, h_rand, p_list):
+def run_gm(inst, w, d, opt, h_rand, p_list, cost_d=None):
     idx = np.flatnonzero(d.feasible)
-    sim = GroverSim(scale_to(d.h[idx], 1.0))
+    c = (d if cost_d is None else cost_d).h
+    sim = GroverSim(scale_to(c[idx], 1.0))
     for p, angles, nit, sec in optimise(sim, p_list):
         ps = np.zeros(len(d.F))
         ps[idx] = to_np(xp.abs(state(sim, angles)) ** 2)
@@ -336,8 +354,17 @@ def run_prog_grover(inst, w, d, opt, h_rand, p_list):
         yield p, metrics(ps, float(ps[d.feasible].sum()), d, opt, h_rand), nit, sec
 
 
+def run_if_log(inst, w, d, opt, h_rand, p_list):
+    yield from run_if(inst, w, d, opt, h_rand, p_list, log_diagonal(inst, w, d))
+
+
+def run_gm_log(inst, w, d, opt, h_rand, p_list):
+    yield from run_gm(inst, w, d, opt, h_rand, p_list, log_diagonal(inst, w, d))
+
+
 RUNNERS = {'X mixer + penalty': run_xmixer, 'GM-QAOA': run_gm, 'IF-QAOA': run_if,
-           'Prog-QAOA (X)': run_prog_x, 'Prog-QAOA (Grover)': run_prog_grover}
+           'Prog-QAOA (X)': run_prog_x, 'Prog-QAOA (Grover)': run_prog_grover,
+           'GM-QAOA (log)': run_gm_log, 'IF-QAOA (log)': run_if_log}
 
 
 # ---------------------------------------------------------------------------
@@ -355,7 +382,12 @@ def resources(method, inst, w, d, Q=None):
     GM-QAOA: gm_state_prep.py (path-counting state preparation A, Grover mixer
              2A + multi-controlled phase, local cost terms without indicator).
     Prog-QAOA: examples/prog_qaoa/resources.py, full circuit incl. ancillas
-             (programs compute / phase / uncompute) decomposed by PennyLane."""
+             (programs compute / phase / uncompute) decomposed by PennyLane.
+    IF-QAOA (log): as IF-QAOA, Pauli-Z terms of the masked log diagonal (the
+             masked diagonal couples all blocks anyway, so the log costs little extra).
+    GM-QAOA (log): as GM-QAOA, but log F does not split into local pieces: the
+             cost layer is the Pauli-Z expansion of log F on all one-hot strings
+             (onehot_z_terms, up to (k+1)^(nT) terms), no indicator."""
     n, k, T = inst.n, inst.k, inst.T
     m, N = n * T, n * k * T
     if method == 'X mixer + penalty':
@@ -367,9 +399,10 @@ def resources(method, inst, w, d, Q=None):
         from resources import prog_resources
         rows, _, _ = prog_resources(RedispatchPrograms(inst, w, 'x' if '(X)' in method else 'grover'))
         return rows[0][2]['cnot'], rows[-1][2]['cnot']
-    if method == 'IF-QAOA':
+    if method in ('IF-QAOA', 'IF-QAOA (log)'):
         from if_qaoa_pennylane import onehot_z_terms, cost_cnot_estimate, ring_pairs
-        _, terms = onehot_z_terms(d.h, k, m)
+        dd = d if method == 'IF-QAOA' else log_diagonal(inst, w, d)
+        _, terms = onehot_z_terms(dd.h, k, m)
         return m * 3 * (k - 1), cost_cnot_estimate(terms) + m * 2 * len(ring_pairs(k))
     import gm_state_prep as gsp
     key = (n, k, T)
@@ -379,6 +412,11 @@ def resources(method, inst, w, d, Q=None):
         mix = gsp.count(gsp.decompose(lambda: gsp.grover_mixer(0.7, prep, list(range(N)))))[0]
         _GM_CACHE[key] = (a, mix)
     a, mix = _GM_CACHE[key]
+    if method == 'GM-QAOA (log)':
+        from if_qaoa_pennylane import onehot_z_terms, cost_cnot_estimate
+        dl = log_diagonal(inst, w, d)
+        _, terms = onehot_z_terms(dl.F, k, m)        # log F on all one-hot strings, unmasked
+        return a, cost_cnot_estimate(terms) + mix
     terms, _ = gsp.gm_cost_terms(gsp.local_pieces(inst, w, d), k)
     return a, gsp.z_cnots(terms) + mix
 
