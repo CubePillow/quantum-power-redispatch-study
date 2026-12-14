@@ -707,7 +707,7 @@ i.e. an estimate, not a decomposed IF circuit.
 
 **Corrected F10 (gate part).** Neither variant is cheaper in general. GM-QAOA pays for its
 Grover mixer (an $N$-qubit controlled phase, 95–99 % of its layer), IF-QAOA for its cost
-layer, because the product $\mathbb 1(z)\cdot F(z)$ couples all blocks ((k+1)^{nT} terms).
+layer, because the product $\mathbb 1(z)\cdot F(z)$ couples all blocks ($(k+1)^{nT}$ terms).
 IF-QAOA is cheaper when there are few time steps and generators relative to the qubit count
 (`small.json` ≈ 2×, n2_k5_T2 ≈ 2.7×) and more expensive when $nT$ grows (18 qubits with
 $nT = 6$: ≈ 3.3–3.7× per layer). Since the IF cost layer grows exponentially in $nT$ and the GM
