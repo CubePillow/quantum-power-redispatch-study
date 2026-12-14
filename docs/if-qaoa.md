@@ -20,7 +20,7 @@ them. Every result can be traced to the commit that produced it:
 | §11 | CVaR and log transform E1c/E1l/E1m, B3–B5, F14–F15 | `507e0c2`, `70797f4`, `46e0220` |
 | §12 | runtime R1, F16 | `b49f984` |
 | §8.5 | correction of the GM-QAOA gate comparison in §8.3/F10 (2026-12-14) | see `git log docs/if-qaoa.md` |
-| §13 | paper-protocol comparison X / GM / IF / Prog, raw and log, figures for all findings, F17–F20; §13.4 how to read the figures (2026-12-14) | see `git log docs/if-qaoa.md` |
+| §13 | paper-protocol comparison X / GM / IF / Prog, raw and log, figures for all findings, F17–F20; §13.4 how to read the figures, §13.5 circuit depth, F21 (2026-12-14) | see `git log docs/if-qaoa.md` |
 
 (Git tags such as `ifqaoa-v1-E1-E4` can be set on these commits locally; this
 environment cannot push tags.)
@@ -1176,3 +1176,42 @@ values, so points lie in tight clusters; the legend gives the number of instance
 **In one sentence:** the figures of the paper protocol show *what* each method achieves; our
 figures show *why* – mainly a trade-off between circuit cost and success probability, which the
 log transform moves in favour of IF-QAOA at no extra circuit cost.
+
+### 13.5 Circuit depth (not only CNOTs)
+
+Added 2026-12-14. `paper_compare.py` counts CNOTs only. `examples/benchmarks/circuit_depth.py`
+builds the same circuits in PennyLane (first 5 instances per size), decomposes them into
+CNOT + single-qubit gates and counts the depth: gates placed as early as their qubits allow
+(ASAP), in the order the circuit is written, without reordering commuting gates, with
+all-to-all connectivity (no SWAPs). The depth of p layers is D_init + p·D_layer (upper bound).
+Raw data `docs/results/paper_compare/circuit_depth.csv`, figure `figures/fig_depth.png`,
+table `figures/depth_summary.csv`.
+
+| N | method | depth start | depth / layer | p\* (median) | depth at p\* |
+|---|---|---|---|---|---|
+| 12 | X mixer + penalty | 1 | 47 | 1 | 48 |
+| 12 | GM-QAOA / (log) | 78 | 2 464 / 3 631 | 1 / 1 | 2 542 / 3 709 |
+| 12 | IF-QAOA / (log) | 9 | 850 | 2 / 2 | 1 709 / 1 709 |
+| 12 | Prog-QAOA (X) / (Grover) | 1 / 951 | 2 240 / 4 497 | 6 / 1 | 13 441 / 5 448 |
+| 18 | X mixer + penalty (5 inst.) | 1 | 68 | 16 | 1 089 |
+| 18 | GM-QAOA / (log) | 132 | 7 565 / 39 245 | 1 / 12 | 7 697 / 471 072 |
+| 18 | IF-QAOA / (log) | 9 | 17 961 | 1 / 3 | 17 970 / 53 892 |
+| 18 | Prog-QAOA (X) / (Grover) | 1 / 1 895 | 3 496 / 9 205 | 6 / 1 | 20 977 / 11 100 |
+| 20 | X mixer + penalty (1 inst.) | 1 | 92 | 8 | 737 |
+| 20 | GM-QAOA / (log) | 150 | 9 916 / 16 867 | 1 / 16 | 10 066 / 270 022 |
+| 20 | IF-QAOA / (log) | 17 | 2 632 | 1 / 8 | 2 649 / 21 073 |
+| 20 | Prog-QAOA (X) / (Grover) | 1 / 10 976 | 13 158 / 31 687 | 8 / 1 | 105 265 / 42 663 |
+
+**F21 – Depth follows the CNOT count for IF-QAOA, but not for GM- and Prog-QAOA.** The IF
+layer is a long sequence of MultiRZ ladders, so its depth is close to its CNOT count
+(850 vs 772 at N = 12). GM-QAOA's Grover mixer contains a multi-controlled phase over all
+qubits and two copies of the state preparation, which run almost serially: its layer is
+deeper than its CNOT count suggests (2 464 vs 1 620 at N = 12, 9 916 vs 6 276 at N = 20), so
+per layer IF-QAOA is shallower than GM-QAOA at N = 12 and N = 20 (2 632 vs 9 916) and deeper
+only at N = 18 (17 961 vs 7 565). The log variants with many layers at p\* reach the deepest
+circuits (GM-QAOA (log) ≈ 4.7·10⁵ at N = 18). The X mixer is by far the shallowest, but needs
+the most shots (§13.2). Caveats: the depth of a straightforward compilation is an upper
+bound (reordering commuting MultiRZ gates would shorten the IF and GM cost layers); hardware
+connectivity (SWAPs) is not included. Note also that PennyLane decomposes IsingXY with
+4 CNOTs, so the IF layer has 772 CNOTs here vs 748 in `paper_compare.py` (which assumes 2 per
+ring edge); the difference is 3 %.

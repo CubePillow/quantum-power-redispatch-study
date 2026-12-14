@@ -215,6 +215,15 @@ python paper_compare.py n2_k3_T3 n2_k5_T2 --methods "X mixer + penalty" --sample
 
 Results of the full run: `docs/results/paper_compare/`, discussed in [docs/if-qaoa.md](docs/if-qaoa.md) §13.
 
+### `benchmarks/circuit_depth.py` – circuit depth of every method (not only CNOTs)
+
+```bash
+python circuit_depth.py n2_k3_T2 n2_k3_T3 n2_k5_T2 --seeds 5 --output ../../docs/results/paper_compare/circuit_depth.csv
+```
+
+Builds the circuits of `paper_compare.py` in PennyLane, decomposes them into CNOT + single-qubit gates and
+counts the ASAP depth of the initial state and of one layer; `plot_results.py` draws `fig_depth.png` from it.
+
 ### `plot_results.py` – figures for all findings
 
 ```bash

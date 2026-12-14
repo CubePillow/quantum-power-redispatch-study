@@ -202,6 +202,46 @@ def paper_figures(df, out):
     axes[1].legend(fontsize=7, loc='upper left', bbox_to_anchor=(1.01, 1))
     save(fig, out / 'fig_cnot_resources.png')
 
+    depth_figure(df, methods, out)
+
+
+def depth_figure(df, methods, out):
+    """Circuit depth (benchmarks/circuit_depth.py): per layer, and of the whole circuit at p*."""
+    path = PC / 'circuit_depth.csv'
+    if not path.exists() or path.stat().st_size == 0:
+        print('skip depth figure (run benchmarks/circuit_depth.py first)')
+        return
+    dep = pd.read_csv(path).groupby(['N', 'method'])[['D_init', 'D_layer']].median()
+    best = df.loc[df.groupby(['instance', 'method']).TTS.idxmin()]
+    best = best.join(dep, on=['N', 'method'])
+    best['D_total'] = best.D_init + best.p * best.D_layer
+    tot = best.groupby(['N', 'method']).D_total.agg(['median', lambda s: s.quantile(.25), lambda s: s.quantile(.75)])
+    tot.columns = ['median', 'q25', 'q75']
+    Ns = sorted(df.N.unique())
+    ms = [m for m in methods if m in set(dep.index.get_level_values('method'))]
+    w = .8 / len(ms)
+    fig, axes = plt.subplots(1, 2, figsize=(12, 4.2), sharey=True)
+    for i, m in enumerate(ms):
+        x = np.arange(len(Ns)) + (i - (len(ms) - 1) / 2) * w
+        r = dep.xs(m, level='method').reindex(Ns)
+        axes[0].bar(x, r.D_layer, w, color=COLORS[m], label=m)
+        t = tot.xs(m, level='method').reindex(Ns) if m in tot.index.get_level_values('method') else None
+        if t is not None:
+            axes[1].bar(x, t['median'], w, color=COLORS[m], label=m,
+                        yerr=[t['median'] - t.q25, t.q75 - t['median']], capsize=2, error_kw=dict(lw=.8))
+    axes[0].set(title='depth of one QAOA layer (cost + mixer)', ylabel='circuit depth (CNOT + 1q gates)')
+    axes[1].set(title='depth of the whole circuit at p* (start + p* layers, median, bars 25-75 %)')
+    for ax in axes:
+        ax.set(yscale='log', xticks=range(len(Ns)), xticklabels=[f'N={n}' for n in Ns])
+        ax.grid(alpha=.3, axis='y', which='both')
+        ax.title.set_fontsize(10)
+    axes[1].legend(fontsize=7, loc='upper left', bbox_to_anchor=(1.01, 1))
+    fig.suptitle('circuit depth after decomposition into CNOT + single-qubit gates (ASAP, no reordering, all-to-all)', fontsize=10)
+    fig.tight_layout()
+    save(fig, out / 'fig_depth.png')
+    s = best.groupby(['N', 'method']).agg(p_star=('p', 'median'), D_total=('D_total', 'median'))
+    dep.join(s).round(0).to_csv(out / 'depth_summary.csv')
+
 
 # ----------------------------------------------------------------------------------------
 # IF-QAOA experiments
