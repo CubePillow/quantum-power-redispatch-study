@@ -1,0 +1,422 @@
+"""Figures for all IF-QAOA findings and the paper comparison.
+
+Reads only result files that are already in docs/results/ and writes PNGs:
+
+    docs/results/paper_compare/figures/   paper protocol (X / GM / IF / Prog, raw and log)
+    docs/results/if_qaoa/figures/         our own experiments (B1-B5, P2, G1/G2, W1, R1, E1)
+
+Missing inputs are skipped with a note, so the script can run on partial results.
+
+    python plot_results.py            # all figures
+    python plot_results.py --paper    # only the paper comparison
+    python plot_results.py --ifqaoa   # only the IF-QAOA figures
+"""
+import argparse
+import json
+from pathlib import Path
+
+import matplotlib
+matplotlib.use('Agg')
+import matplotlib.pyplot as plt  # noqa: E402
+import numpy as np  # noqa: E402
+import pandas as pd  # noqa: E402
+
+ROOT = Path(__file__).resolve().parent.parent
+PC = ROOT / 'docs' / 'results' / 'paper_compare'
+IF = ROOT / 'docs' / 'results' / 'if_qaoa'
+
+# same methods and colours as examples/benchmarks/paper_compare.ipynb
+METHODS = ['X mixer + penalty', 'GM-QAOA', 'IF-QAOA', 'Prog-QAOA (X)', 'Prog-QAOA (Grover)',
+           'GM-QAOA (log)', 'IF-QAOA (log)']
+COLORS = {'X mixer + penalty': 'tab:grey', 'GM-QAOA': 'tab:orange', 'IF-QAOA': 'tab:blue',
+          'Prog-QAOA (X)': 'tab:green', 'Prog-QAOA (Grover)': 'tab:purple',
+          'GM-QAOA (log)': 'tab:red', 'IF-QAOA (log)': 'tab:cyan'}
+CASES = ['Cost priority', 'Overload priority', 'Switching priority']
+
+
+def save(fig, path):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(path, dpi=150, bbox_inches='tight')
+    plt.close(fig)
+    print('wrote', path.relative_to(ROOT))
+
+
+# ----------------------------------------------------------------------------------------
+# paper comparison
+# ----------------------------------------------------------------------------------------
+def load_paper():
+    files = [f for f in sorted(PC.glob('paper_results*.csv')) if f.stat().st_size > 0]
+    if not files:
+        return None
+    df = pd.concat([pd.read_csv(f) for f in files], ignore_index=True)
+    df = df.drop_duplicates(['instance', 'method', 'p'], keep='last')
+    return df
+
+
+def sizes_of(df):
+    return sorted(df['size'].unique(), key=lambda s: (df[df['size'] == s].N.iloc[0], s))
+
+
+def paper_figures(df, out):
+    methods = [m for m in METHODS if m in set(df.method)]
+    print(df.groupby(['size', 'method']).instance.nunique().unstack().to_string())
+
+    # Fig. 4: RAAR and P* over p (median, 25-75 % band)
+    sizes = sizes_of(df)
+    fig, axes = plt.subplots(2, len(sizes), figsize=(3.8 * len(sizes), 6.5), sharex=True, squeeze=False)
+    for j, size in enumerate(sizes):
+        for i, key in enumerate(['RAAR', 'P_opt']):
+            ax = axes[i, j]
+            for m in methods:
+                g = df[(df['size'] == size) & (df.method == m)].groupby('p')[key]
+                if g.ngroups == 0:
+                    continue
+                n = df[(df['size'] == size) & (df.method == m)].instance.nunique()
+                ax.plot(g.median().index, g.median(), marker='o', ms=3, color=COLORS[m],
+                        label=f'{m} ({n})')
+                ax.fill_between(g.median().index, g.quantile(.25), g.quantile(.75),
+                                color=COLORS[m], alpha=.15)
+            N = df[df['size'] == size].N.iloc[0]
+            ax.set(xscale='log', ylim=(0, 1.02), title=f'{size} (N={N})' if i == 0 else None,
+                   xlabel='p' if i == 1 else None, ylabel=('RAAR' if i == 0 else 'P*') if j == 0 else None)
+            ps = sorted(df.p.unique())
+            ax.set_xticks(ps)
+            ax.set_xticklabels(ps)
+            ax.grid(alpha=.3)
+        axes[0, j].legend(fontsize=6, title='method (instances)', title_fontsize=6)
+    fig.suptitle('RAAR and P* over depth p (median, band = 25-75 %)')
+    fig.tight_layout()
+    save(fig, out / 'fig4_raar_popt_vs_p.png')
+
+    # TTS* = min over p per instance and method
+    best = df.loc[df.groupby(['instance', 'method']).TTS.idxmin()]
+    summary = best.groupby(['N', 'method']).agg(
+        TTS_median=('TTS', 'median'), q25=('TTS', lambda s: s.quantile(.25)),
+        q75=('TTS', lambda s: s.quantile(.75)), instances=('TTS', 'size'))
+    summary.to_csv(out / 'tts_summary.csv')
+
+    # Fig. 5b: median TTS* over N with exponential fit
+    fig, ax = plt.subplots(figsize=(6.5, 4.5))
+    for m in methods:
+        if m not in summary.index.get_level_values('method'):
+            continue
+        s = summary.xs(m, level='method')
+        lab = m
+        if len(s) > 1:
+            slope, icpt = np.polyfit(s.index, np.log10(s.TTS_median), 1)
+            xs = np.linspace(s.index.min(), s.index.max(), 50)
+            ax.plot(xs, 10 ** (icpt + slope * xs), '--', lw=1, color=COLORS[m])
+            lab = f'{m}: {10 ** slope:.2f}$^N$'
+        ax.errorbar(s.index, s.TTS_median, yerr=[s.TTS_median - s.q25, s.q75 - s.TTS_median],
+                    marker='s', capsize=4, color=COLORS[m], lw=2, label=lab)
+    ax.set(yscale='log', xlabel='problem size N (qubits)', ylabel='TTS* [CNOT x shots]',
+           title='median TTS* (bars = 25-75 %), fit TTS* ~ a b$^N$')
+    ax.grid(alpha=.3, which='both')
+    ax.legend(fontsize=7, loc='upper left', bbox_to_anchor=(1.01, 1))
+    save(fig, out / 'fig5b_tts_vs_N.png')
+
+    # Fig. 5c: TTS* per instance against the X mixer baseline
+    piv = best.pivot(index='instance', columns='method', values='TTS')
+    base = 'X mixer + penalty'
+    if base in piv:
+        others = [m for m in methods if m != base]
+        ncol = 3
+        nrow = int(np.ceil(len(others) / ncol))
+        fig, axes = plt.subplots(nrow, ncol, figsize=(4.3 * ncol, 4 * nrow), squeeze=False)
+        Nmap = best.drop_duplicates('instance').set_index('instance').N
+        sc = None
+        for ax, m in zip(axes.flat, others):
+            ok = piv[[m, base]].dropna()
+            if ok.empty:
+                ax.set_axis_off()
+                continue
+            sc = ax.scatter(ok[m], ok[base], c=Nmap.loc[ok.index], cmap='viridis', s=14,
+                            vmin=df.N.min(), vmax=df.N.max())
+            lim = [ok.min().min() / 2, ok.max().max() * 2]
+            ax.plot(lim, lim, 'k--', lw=1)
+            ax.set(xscale='log', yscale='log', xlim=lim, ylim=lim, xlabel=f'TTS* {m}',
+                   ylabel=f'TTS* {base}',
+                   title=f'{m}: faster on {(ok[m] < ok[base]).mean():.0%} of {len(ok)}')
+            ax.title.set_fontsize(9)
+        for ax in list(axes.flat)[len(others):]:
+            ax.set_axis_off()
+        if sc is not None:
+            fig.colorbar(sc, ax=axes, label='N')
+        save(fig, out / 'fig5c_tts_scatter.png')
+
+    # log vs raw, paired per instance: P* at the largest p and TTS*
+    pairs = [('GM-QAOA', 'GM-QAOA (log)'), ('IF-QAOA', 'IF-QAOA (log)')]
+    pairs = [pr for pr in pairs if set(pr) <= set(df.method)]
+    if pairs:
+        pmax = df.p.max()
+        top = df[df.p == pmax].pivot(index='instance', columns='method', values='P_opt')
+        Nmap = df.drop_duplicates('instance').set_index('instance').N
+        fig, axes = plt.subplots(2, len(pairs), figsize=(4.6 * len(pairs), 8.4), squeeze=False)
+        for j, (raw, lg) in enumerate(pairs):
+            for i, (tab, lab, logscale) in enumerate([(top, f'P* at p={pmax}', False),
+                                                      (piv, 'TTS*', True)]):
+                ax = axes[i, j]
+                ok = tab[[raw, lg]].dropna()
+                ax.scatter(ok[raw], ok[lg], c=Nmap.loc[ok.index], cmap='viridis', s=14,
+                           vmin=df.N.min(), vmax=df.N.max())
+                lo, hi = ok.min().min(), ok.max().max()
+                lim = [lo / 2, hi * 2] if logscale else [0, max(hi * 1.05, 1e-3)]
+                ax.plot(lim, lim, 'k--', lw=1)
+                better = (ok[lg] < ok[raw]) if logscale else (ok[lg] > ok[raw])
+                ratio = (ok[lg] / ok[raw]).median()
+                ax.set(xlim=lim, ylim=lim, xlabel=f'{lab} {raw}', ylabel=f'{lab} {lg}',
+                       title=f'log better on {better.mean():.0%} of {len(ok)}, median ratio {ratio:.2f}')
+                ax.title.set_fontsize(9)
+                if logscale:
+                    ax.set(xscale='log', yscale='log')
+                ax.grid(alpha=.3)
+        fig.suptitle('log transform vs raw cost, paired per instance (colour = N)')
+        fig.tight_layout()
+        save(fig, out / 'fig_log_vs_raw.png')
+
+    # circuit cost: CNOTs of state preparation and of one layer per method and size
+    res = df.groupby(['N', 'method'])[['L_init', 'L_layer']].median().reset_index()
+    Ns = sorted(res.N.unique())
+    fig, axes = plt.subplots(1, 2, figsize=(11, 4), sharey=True)
+    w = .8 / len(methods)
+    for ax, key, title in [(axes[0], 'L_init', 'state preparation'), (axes[1], 'L_layer', 'one QAOA layer')]:
+        for i, m in enumerate(methods):
+            r = res[res.method == m].set_index('N').reindex(Ns)
+            ax.bar(np.arange(len(Ns)) + (i - (len(methods) - 1) / 2) * w, r[key].where(r[key] > 0),
+                   w, color=COLORS[m], label=m)
+        ax.set(yscale='log', xticks=range(len(Ns)), xticklabels=[f'N={n}' for n in Ns],
+               title=f'CNOT count, {title} (median)')
+        ax.grid(alpha=.3, axis='y', which='both')
+    axes[0].set_ylabel('CNOT')
+    axes[1].legend(fontsize=7, loc='upper left', bbox_to_anchor=(1.01, 1))
+    save(fig, out / 'fig_cnot_resources.png')
+
+
+# ----------------------------------------------------------------------------------------
+# IF-QAOA experiments
+# ----------------------------------------------------------------------------------------
+VARIANTS = [  # (norm, objective, label, colour)
+    ('none', 'energy', 'raw', 'tab:blue'),
+    ('rank', 'energy', 'rank', 'tab:green'),
+    ('log0', 'energy', 'log0', 'tab:cyan'),
+    ('logmin', 'energy', 'logmin (oracle F_min)', 'tab:purple'),
+    ('none', 'cvar0.1', 'CVaR 0.1', 'tab:red'),
+]
+
+
+def batch_figure(out):
+    f2, f3 = IF / 'B1-B5_g2k3T2_summary.csv', IF / 'B2_simbench_g2k3T3_summary.csv'
+    if not f2.exists():
+        print('skip B1-B5 (missing summary)')
+        return
+    t2 = pd.read_csv(f2)
+    t3 = pd.read_csv(f3) if f3.exists() else None
+    if t3 is not None and 'objective' not in t3:
+        t3['objective'] = 'energy'
+    rows = [('P_optimum', 'P(optimum)'), ('P_feasible', 'P(feasible)')]
+    fig, axes = plt.subplots(2, 4, figsize=(15, 6.8), squeeze=False)
+    for j, case in enumerate(CASES):
+        for i, (key, lab) in enumerate(rows):
+            ax = axes[i, j]
+            for norm, obj, name, col in VARIANTS:
+                s = t2[(t2.case == case) & (t2.norm == norm) & (t2.objective == obj)].sort_values('p')
+                if s.empty:
+                    continue
+                ax.plot(s.p, s[f'{key}_median'], marker='o', ms=3, color=col, label=name)
+                if key == 'P_optimum':
+                    ax.fill_between(s.p, s.P_optimum_q25, s.P_optimum_q75, color=col, alpha=.12)
+            ax.set(title=f'T=2 (12 qubits), {case}' if i == 0 else None,
+                   xlabel='p' if i == 1 else None, ylabel=lab if j == 0 else None)
+            ax.title.set_fontsize(9)
+            ax.grid(alpha=.3)
+    if t3 is not None:
+        for i, (key, lab) in enumerate(rows):
+            ax = axes[i, 3]
+            for norm, obj, name, col in VARIANTS:
+                for case, ls in zip(CASES, ['-', '--', ':']):
+                    s = t3[(t3.case == case) & (t3.norm == norm) & (t3.objective == obj)].sort_values('p')
+                    if s.empty:
+                        continue
+                    ax.plot(s.p, s[f'{key}_median'], ls, marker='o', ms=3, color=col,
+                            label=f'{name}, {case.split()[0]}')
+            ax.set(title='T=3 (18 qubits), raw vs rank' if i == 0 else None, xlabel='p' if i == 1 else None)
+            ax.title.set_fontsize(9)
+            ax.grid(alpha=.3)
+        axes[0, 3].legend(fontsize=6)
+    axes[0, 0].legend(fontsize=7)
+    fig.suptitle('B1-B5: 30 SimBench instances, median (band = 25-75 % for P(optimum))')
+    fig.tight_layout()
+    save(fig, out / 'B_popt_pfeas_vs_p.png')
+
+    # paired gain vs raw at p=5 (from the per-instance JSONL files)
+    files = {'rank': 'B1_simbench_g2k3T2.jsonl', 'log0': 'B4_log0_g2k3T2.jsonl',
+             'logmin': 'B5_logmin_g2k3T2.jsonl', 'CVaR 0.1': 'B3_cvar_g2k3T2.jsonl'}
+    recs = []
+    for fn in set(files.values()):
+        p = IF / fn
+        if not p.exists():
+            continue
+        for line in p.open():
+            r = json.loads(line)
+            res = r['results'][-1]
+            obj = r.get('config', {}).get('objective', 'energy') if isinstance(r.get('config'), dict) else 'energy'
+            if 'cvar' in res:
+                obj = 'cvar'
+            recs.append(dict(inst=r['instance_file'], case=r['name'], norm=r.get('norm', 'none'),
+                             obj=obj, P=res['P_optimum']))
+    if not recs:
+        return
+    d = pd.DataFrame(recs).drop_duplicates(['inst', 'case', 'norm', 'obj'])
+    raw = d[(d.norm == 'none') & (d.obj == 'energy')].set_index(['inst', 'case']).P
+    fig, ax = plt.subplots(figsize=(7, 4))
+    data, labels = [], []
+    for lab, norm, obj in [('rank', 'rank', 'energy'), ('log0', 'log0', 'energy'),
+                           ('logmin', 'logmin', 'energy'), ('CVaR 0.1', 'none', 'cvar')]:
+        v = d[(d.norm == norm) & (d.obj == obj)].set_index(['inst', 'case']).P
+        g = (v / raw).dropna()
+        if g.empty:
+            continue
+        data.append(g.values)
+        labels.append(f'{lab}\nmedian x{g.median():.2f}\nbetter {(g > 1).sum()}/{len(g)}')
+    ax.boxplot(data, showfliers=True)
+    ax.set_xticks(range(1, len(labels) + 1))
+    ax.set_xticklabels(labels, fontsize=8)
+    ax.axhline(1, color='k', lw=1, ls='--')
+    ax.set(yscale='log', ylabel='P(optimum) / P(optimum) raw  (p=5)',
+           title='paired gain per instance and case vs raw cost (T=2, 30 instances x 3 cases)')
+    ax.title.set_fontsize(9)
+    ax.grid(alpha=.3, axis='y', which='both')
+    save(fig, out / 'B_paired_gain_vs_raw.png')
+
+
+def small_figure(out):
+    runs = [('E1_small_onehot.json', 'raw'), ('E1r_small_onehot_rank.json', 'rank'),
+            ('E1l_small_onehot_log0.json', 'log0'), ('E1m_small_onehot_logmin.json', 'logmin'),
+            ('E1c_small_onehot_cvar.json', 'CVaR 0.1')]
+    vals = {}
+    for fn, lab in runs:
+        p = IF / fn
+        if p.exists():
+            d = json.load(p.open())
+            vals[lab] = {c['name']: c['results'][-1]['P_optimum'] for c in d['cases']}
+    if not vals:
+        return
+    cases = list(next(iter(vals.values())))
+    fig, ax = plt.subplots(figsize=(7.5, 3.8))
+    w = .8 / len(vals)
+    cols = dict(zip(['raw', 'rank', 'log0', 'logmin', 'CVaR 0.1'],
+                    ['tab:blue', 'tab:green', 'tab:cyan', 'tab:purple', 'tab:red']))
+    for i, (lab, v) in enumerate(vals.items()):
+        x = np.arange(len(cases)) + (i - (len(vals) - 1) / 2) * w
+        ax.bar(x, [v.get(c, np.nan) for c in cases], w, color=cols[lab], label=lab)
+    ax.set(xticks=range(len(cases)), xticklabels=cases, ylabel='P(optimum) at p=5',
+           title='E1: small instance (12 qubits), cost transforms')
+    ax.legend(fontsize=8)
+    ax.grid(alpha=.3, axis='y')
+    save(fig, out / 'E1_small_transforms.png')
+
+
+def pennylane_figure(out):
+    runs = [('P2_small_pennylane_trotter1.json', 'Trotter r=1'), ('P2_small_pennylane_trotter4.json', 'Trotter r=4')]
+    runs = [(IF / f, l) for f, l in runs if (IF / f).exists()]
+    if not runs:
+        return
+    fig, axes = plt.subplots(1, 2, figsize=(11, 4))
+    for (path, lab), ls in zip(runs, ['-', '--']):
+        d = json.load(path.open())
+        for case, col in zip(d['cases'], ['tab:blue', 'tab:orange', 'tab:green']):
+            r = pd.DataFrame(case['results'])
+            axes[0].plot(r.p, r.energy, ls, marker='o', ms=3, color=col, label=f"{case['name']}, {lab}")
+            axes[1].plot(r.p, r.P_optimum, ls, marker='o', ms=3, color=col, label=f"{case['name']}, {lab}")
+    axes[0].set(xlabel='p', ylabel='<H>', title='P2 (PennyLane): energy is about the same in all cases ...')
+    axes[1].set(xlabel='p', ylabel='P(optimum)', yscale='log', title='... but P(optimum) differs by orders of magnitude')
+    for ax in axes:
+        ax.grid(alpha=.3, which='both')
+        ax.title.set_fontsize(9)
+    axes[1].legend(fontsize=7, loc='upper left', bbox_to_anchor=(1.01, 1))
+    save(fig, out / 'P2_energy_vs_popt.png')
+
+
+def gatecount_figure(out):
+    runs = [('G1_small_gatecount.json', 'small (12 qubits)'), ('G2_simbench7_gatecount.json', 'SimBench seed 7 (30 qubits)')]
+    runs = [(IF / f, l) for f, l in runs if (IF / f).exists()]
+    if not runs:
+        return
+    fig, ax = plt.subplots(figsize=(6.5, 4))
+    for (path, lab), col in zip(runs, ['tab:blue', 'tab:red']):
+        d = json.load(path.open())
+        rb = d['cases'][0]['resources_by_p']
+        ps = sorted(int(k) for k in rb)
+        cn = [rb[str(p)]['decomposed']['gate_types'].get('CNOT', 0) for p in ps]
+        ax.plot(ps, cn, marker='o', color=col, label=lab)
+        for p, c in zip(ps, cn):
+            ax.annotate(f'{c:,}', (p, c), textcoords='offset points', xytext=(4, 4), fontsize=7)
+    ax.set(yscale='log', xlabel='p', ylabel='CNOT (decomposed circuit)',
+           title='G1/G2: CNOT count of the IF-QAOA circuit (Trotter r=1)')
+    ax.grid(alpha=.3, which='both')
+    ax.legend(fontsize=8)
+    save(fig, out / 'G_cnot_vs_p.png')
+
+
+def weights_figure(out):
+    p = IF / 'W1_weights_simbench_g2k3T2.json'
+    if not p.exists():
+        return
+    d = json.load(p.open())
+    fig, ax = plt.subplots(figsize=(6.5, 4))
+    for case, col in zip(d['cases'], ['tab:blue', 'tab:orange', 'tab:green']):
+        g = pd.DataFrame([dict(a_O=x['a_O'], a_D=x['a_D'], train=x['train']['P_optimum_median'],
+                               test=x['test']['P_optimum_median']) for x in case['grid']])
+        g = g[g.a_O == 1.0].sort_values('a_D')
+        ax.plot(g.a_D, g.test, marker='o', color=col, label=f"{case['case']} (test)")
+        ax.plot(g.a_D, g.train, ':', color=col, alpha=.7)
+        s = case['summary']
+        ax.axhline(s['rank_transform_P_optimum_median']['test'], color=col, ls='--', lw=1)
+    ax.set(xscale='log', xlabel='scale a_D of the switching weight', ylabel='median P(optimum), p=3',
+           title='W1: weight tuning (solid = test, dotted = train, dashed = rank transform)')
+    ax.title.set_fontsize(9)
+    ax.grid(alpha=.3, which='both')
+    ax.legend(fontsize=7)
+    save(fig, out / 'W1_weights.png')
+
+
+def runtime_figure(out):
+    p = IF / 'R1_runtime.json'
+    if not p.exists():
+        return
+    r = pd.DataFrame(json.load(p.open())['rows']).sort_values('qubits')
+    fig, ax = plt.subplots(figsize=(6.5, 4))
+    for key, lab, col in [('brute_force_s', 'brute force (all schedules)', 'black'),
+                          ('numpy_eval_s', 'numpy subspace sim (1 eval)', 'tab:blue'),
+                          ('lightning.qubit_eval_s', 'PennyLane lightning.qubit (1 eval)', 'tab:orange'),
+                          ('default.qubit_eval_s', 'PennyLane default.qubit (1 eval)', 'tab:red')]:
+        if key in r:
+            s = r.dropna(subset=[key]).groupby('qubits')[key].median()
+            ax.plot(s.index, s.values, marker='o', color=col, label=lab)
+    ax.set(yscale='log', xlabel='qubits', ylabel='seconds',
+           title='R1: runtime of one circuit evaluation (p=3)')
+    ax.grid(alpha=.3, which='both')
+    ax.legend(fontsize=7)
+    save(fig, out / 'R1_runtime.png')
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument('--paper', action='store_true', help='only the paper comparison')
+    ap.add_argument('--ifqaoa', action='store_true', help='only the IF-QAOA figures')
+    a = ap.parse_args()
+    both = not (a.paper or a.ifqaoa)
+    if a.paper or both:
+        df = load_paper()
+        if df is None:
+            print('skip paper comparison (no CSV)')
+        else:
+            paper_figures(df, PC / 'figures')
+    if a.ifqaoa or both:
+        out = IF / 'figures'
+        for f in (batch_figure, small_figure, pennylane_figure, gatecount_figure, weights_figure, runtime_figure):
+            f(out)
+
+
+if __name__ == '__main__':
+    main()
