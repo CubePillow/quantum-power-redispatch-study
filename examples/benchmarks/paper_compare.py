@@ -5,6 +5,10 @@ Per instance and method:
   * depths p in P_LIST, optimised one after another with L-BFGS and exact
     (adjoint) gradients, start gamma = beta = 0.1, linear interpolation of
     the angles to the next p, at most 100 iterations per p;
+  * weights: every objective min-max normalised over the feasible schedules,
+    mu = (1/3, 1/3, 1/3) for C, W, O and lambda_D = 1 for D, i.e. raw weights
+    w = (mu, lambda_D) / span (`--weights file`: the fixed weights 1/0/100/100
+    stored in the instance files, as in the earlier runs);
   * cost scaled so that its range equals the range of the mixer spectrum
     (paper: max - min of the cost = 2N for the X mixer);
   * X mixer: penalty weight chosen as in the paper, so that the lowest
@@ -34,9 +38,9 @@ Usage (from examples/benchmarks/):
     python paper_compare.py n2_k3_T2 n2_k4_T2 n2_k5_T2 --sample 15  # 15 random instances per size
     python paper_compare.py n2_k6_T2 --sample 3 --methods "X mixer + penalty" --shard 0/3 --output part0.csv
                          # one of 3 processes for the slow X mixer, each with its own file
-    python paper_compare.py --update-resources --output paper_results.csv
+    python paper_compare.py --update-resources --weights file --output paper_results.csv
                          # recompute depth / CNOT / gate counts and all TTS of an existing file
-Results are appended to paper_results.csv; finished (instance, method)
+Results are appended to paper_results_norm.csv (paper_results.csv with --weights file); finished (instance, method)
 pairs are skipped, so an interrupted run can simply be restarted.
 """
 import argparse
@@ -73,6 +77,9 @@ except Exception:
     BACKEND = 'CPU (numpy)'
 
 P_LIST = [1, 2, 3, 4, 6, 8, 12, 16]
+MU = (1 / 3, 1 / 3, 1 / 3)          # C, W, O on the normalised scale
+LAMBDA_D = 1.0                      # D on the normalised scale
+WEIGHTS = 'norm'                    # 'norm' or 'file' (set from --weights)
 METHODS = ['X mixer + penalty', 'GM-QAOA', 'IF-QAOA', 'Prog-QAOA (X)', 'Prog-QAOA (Grover)']
 FIELDS = ['size', 'N', 'qubits', 'instance', 'method', 'p', 'P_opt', 'P_feasible', 'RAAR',
           'shots', 'L_init', 'L_layer', 'L', 'TTS', 'D_init', 'D_layer', 'D', 'TTS_depth',
@@ -195,9 +202,21 @@ def optimise(sim, p_list, maxiter=100):
 # ---------------------------------------------------------------------------
 # Instance data shared by all methods
 # ---------------------------------------------------------------------------
+def normalised_weights(inst, mu=MU, lambda_d=LAMBDA_D):
+    """Raw weights of mu_C C~ + mu_W W~ + mu_O O~ + lambda_D D~, every term
+    min-max normalised over the feasible schedules: w = (mu, lambda_D) / span."""
+    d = ifq.build_if_diagonal(inst, [1, 1, 1, 1])
+    span = d.term_hi - d.term_lo
+    w = np.where(span > 0, np.r_[mu, lambda_d] / np.where(span > 0, span, 1), 0.0)
+    return [float(x) for x in w]
+
+
 def load(path):
     data = json.loads(Path(path).read_text(encoding='utf-8-sig'))
-    return RedispatchInstance(**data['instance']), list(next(iter(data['weights'].values())))
+    inst = RedispatchInstance(**data['instance'])
+    if WEIGHTS == 'file':
+        return inst, list(next(iter(data['weights'].values())))
+    return inst, normalised_weights(inst)
 
 
 def reference(inst, w):
@@ -495,10 +514,18 @@ def main():
     ap.add_argument('--sample', type=int, help='random instances per size, same draw for every size count')
     ap.add_argument('--sample-seed', type=int, default=0, help='seed for --sample')
     ap.add_argument('--shard', help='I/K: only every K-th instance from the I-th on (K processes, I = 0..K-1)')
-    ap.add_argument('--output', type=Path, default=HERE / 'paper_results.csv')
+    ap.add_argument('--weights', choices=['norm', 'file'], default='norm',
+                    help='norm: normalised, mu = 1/3 each, lambda_D = 1 (default); '
+                         'file: fixed weights of the instance files (1/0/100/100)')
+    ap.add_argument('--output', type=Path, help='result file (default paper_results_norm.csv, '
+                                                 'paper_results.csv with --weights file)')
     ap.add_argument('--update-resources', action='store_true',
                     help='recompute depth / CNOT / gate counts and TTS of --output, then exit')
     args = ap.parse_args()
+    global WEIGHTS
+    WEIGHTS = args.weights
+    if args.output is None:
+        args.output = HERE / ('paper_results.csv' if WEIGHTS == 'file' else 'paper_results_norm.csv')
     if args.update_resources:
         update_resources(args.output)
         return

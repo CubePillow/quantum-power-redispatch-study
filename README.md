@@ -194,12 +194,14 @@ Each seed draws its own start time in the 48 h profile (load situation, line, ge
 ### `benchmarks/paper_compare.py` – X mixer vs. GM-QAOA vs. IF-QAOA vs. Prog-QAOA (IF-QAOA paper protocol)
 
 ```bash
-python paper_compare.py n2_k3_T2 n2_k4_T2 n2_k5_T2 --sample 15   # -> paper_results.csv (resumable)
+python paper_compare.py n2_k3_T2 n2_k4_T2 n2_k5_T2 --sample 15   # -> paper_results_norm.csv (resumable)
 python paper_compare.py n2_k6_T2 --sample 3                        # N = 24, about 35 min per instance
 ```
 
 Instances: n = 2 generators, T = 2, k = 3…6 states: `n2_k3_T2`, `n2_k4_T2`, `n2_k5_T2`, `n2_k6_T2` (N = 12, 16, 20, 24), so N grows with k only; 50 each (seeds 1–50). Also `n2_k3_T3` (N = 18).
 
+Weights: every objective min-max normalised over the feasible schedules, μ = (⅓, ⅓, ⅓) for C, W, O and λ_D = 1;
+`--weights file` uses the old fixed weights 1/0/100/100 of the instance files (→ `paper_results.csv`).
 p = 1, 2, 3, 4, 6, 8, 12, 16 optimised in sequence (L-BFGS, adjoint gradients, start 0.1, interpolation),
 penalty λ as in the paper, metrics P\*, RAAR, TTS = L · log 0.01 / log(1 − P\*) with L the circuit depth (layers, as in the paper; also CNOT and gate counts). `--update-resources` recomputes these columns for an existing CSV.
 The notebook evaluates in three steps: solution quality (RAAR, P(feasible), P\* over p), quality against cost per run (Pareto plot), and TTS\* with two checks of the cost model (fixed time per shot, CNOT errors).
