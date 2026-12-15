@@ -10,7 +10,7 @@ and compare constraint-aware QAOA variants on them.
 |---|---|---|
 | 1 · Reproduce | Model (C, W, O, D + one-hot / ramp), small instances, exact optimum | `examples/` (enumeration), `package/.../reduce.py` (instances), `redispatch_stats.py` (evaluation) |
 | 2 · QAOA variants | Baseline (penalties), GM-QAOA, IF-QAOA, Prog-QAOA | QUBO: `package/.../qubo.py`, `examples/qubo_adapter.py` · baseline (X mixer): `examples/qaoa_xmixer/` · GM-QAOA: `examples/gm_qaoa.py` (+ `gm_qaoa_qiskit_check.py`, `gm_state_prep.py`) · IF-QAOA: `examples/if_qaoa.py` (+ `if_qaoa_pennylane.py`, `if_qaoa_batch.py`, `if_qaoa_weights.py`, `if_qaoa_benchmark.py`) · Prog-QAOA (X mixer + programs, Grover mixer): `examples/prog_qaoa/`, [docs/prog-qaoa.md](docs/prog-qaoa.md), [docs/prog-qaoa-schaltkreis.md](docs/prog-qaoa-schaltkreis.md) |
-| 3 · Multi-objective | Weights μ, non-dominated samples → Pareto front, Kotil et al. | *to do* (paper's weight search: `package/quantum_energy/moo.py`) |
+| 3 · Multi-objective | Weights μ, non-dominated samples → Pareto front, Kotil et al. | `examples/benchmarks/pareto_compare.py` + `pareto_compare.ipynb` (normalised weights, hypervolume, parameter transfer) · paper's adaptive weight search: `package/quantum_energy/moo.py` |
 | 4 · Benchmark | Quality, feasibility, hypervolume, resources vs. classical / α-expansion | `examples/make_benchmarks.py` (50 instances) · `examples/benchmarks/paper_compare.py` + `paper_compare.ipynb` (IF-QAOA paper protocol, Colab) |
 
 ## Structure
@@ -207,6 +207,23 @@ Prog-QAOA runs in both variants (X mixer + penalty programs, Grover mixer) on it
 its CNOTs include the program ancillas (`prog_qaoa/resources.py`).
 Uses the GPU if `cupy` works, otherwise numpy. `paper_compare.ipynb` runs it on Google Colab
 (T4 GPU, results on Drive) and draws Fig. 4 (RAAR, P\* over p), Fig. 5b (TTS\* over N), Fig. 5c (TTS\* per instance).
+
+### `benchmarks/pareto_compare.py` – Pareto fronts from QAOA samples (task 3)
+
+```bash
+python pareto_compare.py n2_k3_T2 n2_k4_T2 --sample 15     # -> pareto_results.csv + pareto_results_fronts.jsonl
+python pareto_compare.py n2_k3_T2 --limit 2 --methods GM-QAOA IF-QAOA   # quick test
+```
+
+C, W, O, D are min-max normalised over the feasible schedules; F = μ_C C̃ + μ_W W̃ + μ_O Õ + λ_D D̃ with
+μ on the simplex (step 1/3: 10 weights) and λ_D = 1. Per method and weight: QAOA (p = 1…4, as in
+`paper_compare.py`), 1000 measurements; the feasible samples of all weights are pooled and filtered to the
+non-dominated ones. Compared with the exact front (enumeration): hypervolume ratio, coverage, hit rate of the
+weighted-sum optimum, each for 1, 2, 5, … , 1000 measurements per weight.
+Mode `transfer` optimises the angles once (centre weight) and reuses them for all weights (Kotil et al.).
+References: uniform sampling of feasible schedules, and the exact optimum of every weight.
+`pareto_compare.ipynb` runs it on Colab and draws HV ratio over shots, optimiser iterations and an example front.
+`pareto_example.py`: one worked example (`n3_k3_T2/seed_005`, N = 18) with the exact front in real units (`pareto_example.md`) and two figures: HV ratio over shots, and which front schedules each method finds with 10 shots per weight.
 
 ### `print_data.py` – preview of the data used by the model
 

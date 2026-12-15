@@ -268,7 +268,9 @@ def ring_width(k):
     return ev.max() - ev.min()
 
 
-def run_xmixer(inst, w, d, opt, h_rand, p_list):
+# Every build_* returns (sim, probs): probs(psi) = probability of each schedule of d
+# (the probability of bit strings that are no schedule, e.g. not one-hot, is left out).
+def build_xmixer(inst, w, d):
     N = inst.n * inst.k * inst.T
     Q, energies, feasible, bits = penalty_qubo(inst, w)
     sim = XMixerSim(scale_to(energies, 2 * N), N)
@@ -279,27 +281,28 @@ def run_xmixer(inst, w, d, opt, h_rand, p_list):
         x = np.eye(inst.k, dtype=int)[z].ravel()
         sched_of[int(x @ powers)] = idx
     valid = sched_of >= 0
-    for p, angles, nit, sec in optimise(sim, p_list):
-        pr = to_np(xp.abs(state(sim, angles)) ** 2)
-        ps = np.bincount(sched_of[valid], weights=pr[valid], minlength=len(d.F))
-        yield p, metrics(ps, float(ps[d.feasible].sum()), d, opt, h_rand), nit, sec
+
+    def probs(psi):
+        pr = to_np(xp.abs(psi) ** 2)
+        return np.bincount(sched_of[valid], weights=pr[valid], minlength=len(d.F))
+    return sim, probs
 
 
-def run_if(inst, w, d, opt, h_rand, p_list):
+def build_if(inst, w, d):
     m = inst.n * inst.T
     sim = OneHotSim(scale_to(d.h, m * ring_width(inst.k)), inst.k, m)
-    for p, angles, nit, sec in optimise(sim, p_list):
-        ps = to_np(xp.abs(state(sim, angles)) ** 2)
-        yield p, metrics(ps, float(ps[d.feasible].sum()), d, opt, h_rand), nit, sec
+    return sim, lambda psi: to_np(xp.abs(psi) ** 2)
 
 
-def run_gm(inst, w, d, opt, h_rand, p_list):
+def build_gm(inst, w, d):
     idx = np.flatnonzero(d.feasible)
     sim = GroverSim(scale_to(d.h[idx], 1.0))
-    for p, angles, nit, sec in optimise(sim, p_list):
+
+    def probs(psi):
         ps = np.zeros(len(d.F))
-        ps[idx] = to_np(xp.abs(state(sim, angles)) ** 2)
-        yield p, metrics(ps, float(ps[d.feasible].sum()), d, opt, h_rand), nit, sec
+        ps[idx] = to_np(xp.abs(psi) ** 2)
+        return ps
+    return sim, probs
 
 
 def prog_setup(inst, w, variant):
@@ -314,7 +317,7 @@ def prog_setup(inst, w, variant):
     return progs, Z, sched_of
 
 
-def run_prog_x(inst, w, d, opt, h_rand, p_list):
+def build_prog_x(inst, w, d):
     """|+> on the binary data qubits, X mixer, ramp/domain violations as penalty programs."""
     progs, Z, sched_of = prog_setup(inst, w, 'x')
     t = progs.terms(Z)
@@ -325,27 +328,38 @@ def run_prog_x(inst, w, d, opt, h_rand, p_list):
     Nb = progs.layout.n_data
     sim = XMixerSim(scale_to(e_obj + lam * viol, 2 * Nb), Nb)
     valid = sched_of >= 0
-    for p, angles, nit, sec in optimise(sim, p_list):
-        pr = to_np(xp.abs(state(sim, angles)) ** 2)
-        ps = np.bincount(sched_of[valid], weights=pr[valid], minlength=len(d.F))
-        yield p, metrics(ps, float(ps[d.feasible].sum()), d, opt, h_rand), nit, sec
+
+    def probs(psi):
+        pr = to_np(xp.abs(psi) ** 2)
+        return np.bincount(sched_of[valid], weights=pr[valid], minlength=len(d.F))
+    return sim, probs
 
 
-def run_prog_grover(inst, w, d, opt, h_rand, p_list):
+def build_prog_grover(inst, w, d):
     """Uniform superposition of ramp-feasible schedules (binary), Grover mixer."""
     from mixers import feasible_state
     progs, Z, sched_of = prog_setup(inst, w, 'grover')
     idx = np.flatnonzero(np.abs(feasible_state(progs.layout)) > 1e-12)
     assert np.array_equal(np.sort(sched_of[idx]), np.flatnonzero(d.feasible))
     sim = GroverSim(scale_to(progs.objective(Z[idx]), 1.0))
-    for p, angles, nit, sec in optimise(sim, p_list):
+
+    def probs(psi):
         ps = np.zeros(len(d.F))
-        ps[sched_of[idx]] = to_np(xp.abs(state(sim, angles)) ** 2)
+        ps[sched_of[idx]] = to_np(xp.abs(psi) ** 2)
+        return ps
+    return sim, probs
+
+
+BUILDERS = {'X mixer + penalty': build_xmixer, 'GM-QAOA': build_gm, 'IF-QAOA': build_if,
+            'Prog-QAOA (X)': build_prog_x, 'Prog-QAOA (Grover)': build_prog_grover}
+
+
+def run(method, inst, w, d, opt, h_rand, p_list):
+    """Optimise p in p_list; per p the metrics, iterations and seconds."""
+    sim, probs = BUILDERS[method](inst, w, d)
+    for p, angles, nit, sec in optimise(sim, p_list):
+        ps = probs(state(sim, angles))
         yield p, metrics(ps, float(ps[d.feasible].sum()), d, opt, h_rand), nit, sec
-
-
-RUNNERS = {'X mixer + penalty': run_xmixer, 'GM-QAOA': run_gm, 'IF-QAOA': run_if,
-           'Prog-QAOA (X)': run_prog_x, 'Prog-QAOA (Grover)': run_prog_grover}
 
 
 # ---------------------------------------------------------------------------
@@ -535,7 +549,7 @@ def main():
                     Q = penalty_qubo(inst, w)[0] if method == 'X mixer + penalty' else None
                     res = resources(method, inst, w, d, Q)
                     rows = []
-                    for p, met, nit, sec in RUNNERS[method](inst, w, d, opt, h_rand, args.p_list):
+                    for p, met, nit, sec in run(method, inst, w, d, opt, h_rand, args.p_list):
                         rows.append(dict(size=size, N=N, qubits=qubits(method, inst), instance=name, method=method, p=p,
                                          **cost_columns(*res, p, met['shots']),
                                          iterations=nit, seconds=round(sec, 3), **met))
