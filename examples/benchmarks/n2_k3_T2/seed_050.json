@@ -4,32 +4,40 @@
       [
         0.0,
         50.0,
-        1060.0
+        778.0
       ],
       [
         0.0,
-        434.237,
-        868.474
+        180.399,
+        360.798
       ]
     ],
     "unit_costs": [
-      54.838049366140645,
+      69.78406582152085,
       45.965817311453534
     ],
     "demand": [
-      1074.8305328249999,
-      1074.8305328249999
+      682.8708051269999,
+      668.4100164859999
     ],
     "sensitivity": [
       [
-        0.005291796289384365,
-        0.9436893463134766
+        0.09724987298250198,
+        0.975104570388794
+      ],
+      [
+        0.08141365647315979,
+        0.0016119303181767464
       ]
     ],
     "limits": [
       [
-        561.224853515625,
-        558.4678955078125
+        355.7418212890625,
+        261.86663818359375
+      ],
+      [
+        29.166276931762695,
+        33.841514587402344
       ]
     ],
     "switch_factor": 1.0
@@ -39,47 +47,50 @@
     "grid": "1-EHV-mixed--0-sw",
     "seed": 50,
     "time_step_indices": [
-      0,
-      8
+      127,
+      135
     ],
     "profile_step_hours": 0.25,
     "generators": [
       {
-        "id": 21,
-        "name": "EHV Gen 22",
-        "type": "lignite",
+        "id": 74,
+        "name": "EHV Gen 75",
+        "type": "hard coal",
         "min_p_mw": 50.0,
-        "max_p_mw": 1060.0
+        "max_p_mw": 778.0
       },
       {
-        "id": 329,
-        "name": "EHV Gen 330",
+        "id": 323,
+        "name": "EHV Gen 324",
         "type": "imp0",
         "min_p_mw": 0.0,
-        "max_p_mw": 868.474
+        "max_p_mw": 360.798
       }
     ],
     "baseline_outputs_mw": [
       [
-        742.0,
-        332.830532825
+        544.5999999999999,
+        138.270805127
       ],
       [
-        742.0,
-        332.830532825
+        544.5999999999999,
+        123.810016486
       ]
     ],
     "line_ids": [
-      329
+      323,
+      579
     ],
-    "physical_line_count": 1,
-    "selection": "seed picks line 329 among 8 switchable lines; its 2 most influential generators; all lines they can switch are monitored",
+    "physical_line_count": 2,
+    "selection": "seed picks line 323 among 10 switchable lines; its 2 most influential generators; all lines they can switch are monitored",
     "fixed_line_contribution_mw": [
       [
-        62.82089711591379
+        909.4812396513887,
+        426.59023963422663
       ],
       [
-        61.821577936499075
+        820.4948025972385,
+        382.1572386781521
       ]
     ],
     "cost_source": "RedispatchModel: uniform samples from paper Table II",

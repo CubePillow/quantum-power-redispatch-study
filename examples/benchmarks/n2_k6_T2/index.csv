@@ -1,51 +1,51 @@
-file,seed,qubits,lines,generators,line_ids
-seed_001.json,1,24,2,EHV Gen 22 EHV Gen 23,653 556
-seed_002.json,2,24,1,EHV Gen 22 EHV Gen 330,329
-seed_003.json,3,24,1,EHV Gen 22 EHV Gen 330,329
-seed_004.json,4,24,1,EHV Gen 42 EHV Gen 324,323
-seed_005.json,5,24,1,EHV Gen 42 EHV Gen 324,323
-seed_006.json,6,24,2,EHV Gen 22 EHV Gen 23,653 556
-seed_007.json,7,24,1,EHV Gen 42 EHV Gen 315,314
-seed_008.json,8,24,1,EHV Gen 42 EHV Gen 324,323
-seed_009.json,9,24,2,EHV Gen 22 EHV Gen 23,653 556
-seed_010.json,10,24,1,EHV Gen 22 EHV Gen 330,329
-seed_011.json,11,24,2,EHV Gen 327 EHV Gen 328,593 79
-seed_012.json,12,24,1,EHV Gen 38 EHV Gen 316,315
-seed_013.json,13,24,1,EHV Gen 42 EHV Gen 315,314
-seed_014.json,14,24,2,EHV Gen 327 EHV Gen 328,593 79
-seed_015.json,15,24,1,EHV Gen 42 EHV Gen 315,314
-seed_016.json,16,24,1,EHV Gen 38 EHV Gen 316,315
-seed_017.json,17,24,1,EHV Gen 42 EHV Gen 324,323
-seed_018.json,18,24,1,EHV Gen 42 EHV Gen 315,314
-seed_019.json,19,24,1,EHV Gen 38 EHV Gen 316,315
-seed_020.json,20,24,1,EHV Gen 42 EHV Gen 315,314
-seed_021.json,21,24,2,EHV Gen 327 EHV Gen 328,79 593
-seed_022.json,22,24,1,EHV Gen 22 EHV Gen 330,329
-seed_023.json,23,24,2,EHV Gen 22 EHV Gen 23,556 653
-seed_024.json,24,24,2,EHV Gen 22 EHV Gen 23,653 556
-seed_025.json,25,24,1,EHV Gen 38 EHV Gen 316,315
-seed_026.json,26,24,1,EHV Gen 22 EHV Gen 330,329
-seed_027.json,27,24,2,EHV Gen 22 EHV Gen 23,556 653
-seed_028.json,28,24,1,EHV Gen 42 EHV Gen 324,323
-seed_029.json,29,24,1,EHV Gen 42 EHV Gen 315,314
-seed_030.json,30,24,2,EHV Gen 22 EHV Gen 23,556 653
-seed_031.json,31,24,1,EHV Gen 38 EHV Gen 316,315
-seed_032.json,32,24,1,EHV Gen 42 EHV Gen 315,314
-seed_033.json,33,24,1,EHV Gen 42 EHV Gen 315,314
-seed_034.json,34,24,2,EHV Gen 22 EHV Gen 23,556 653
-seed_035.json,35,24,2,EHV Gen 22 EHV Gen 23,556 653
-seed_036.json,36,24,2,EHV Gen 22 EHV Gen 23,653 556
-seed_037.json,37,24,2,EHV Gen 327 EHV Gen 328,593 79
-seed_038.json,38,24,2,EHV Gen 327 EHV Gen 328,593 79
-seed_039.json,39,24,1,EHV Gen 42 EHV Gen 315,314
-seed_040.json,40,24,1,EHV Gen 38 EHV Gen 316,315
-seed_041.json,41,24,1,EHV Gen 42 EHV Gen 324,323
-seed_042.json,42,24,2,EHV Gen 22 EHV Gen 23,556 653
-seed_043.json,43,24,1,EHV Gen 38 EHV Gen 316,315
-seed_044.json,44,24,1,EHV Gen 42 EHV Gen 324,323
-seed_045.json,45,24,1,EHV Gen 42 EHV Gen 315,314
-seed_046.json,46,24,1,EHV Gen 38 EHV Gen 316,315
-seed_047.json,47,24,2,EHV Gen 22 EHV Gen 23,556 653
-seed_048.json,48,24,2,EHV Gen 327 EHV Gen 328,593 79
-seed_049.json,49,24,2,EHV Gen 22 EHV Gen 23,556 653
-seed_050.json,50,24,1,EHV Gen 22 EHV Gen 330,329
+file,seed,qubits,lines,time_steps,generators,line_ids
+seed_001.json,1,24,4,34 42,EHV Gen 60 EHV Gen 106,169 362 363 236
+seed_002.json,2,24,2,14 22,EHV Gen 53 EHV Gen 330,329 653
+seed_003.json,3,24,1,60 68,EHV Gen 75 EHV Gen 330,329
+seed_004.json,4,24,3,60 68,EHV Gen 53 EHV Gen 316,315 79 593
+seed_005.json,5,24,1,159 167,EHV Gen 77 EHV Gen 78,579
+seed_006.json,6,24,1,146 154,EHV Gen 22 EHV Gen 23,614
+seed_007.json,7,24,1,82 90,EHV Gen 42 EHV Gen 315,314
+seed_008.json,8,24,1,58 66,EHV Gen 75 EHV Gen 330,329
+seed_009.json,9,24,1,156 164,EHV Gen 15 EHV Gen 53,14
+seed_010.json,10,24,2,8 16,EHV Gen 22 EHV Gen 330,329 653
+seed_011.json,11,24,1,115 123,EHV Gen 60 EHV Gen 170,169
+seed_012.json,12,24,4,68 76,EHV Gen 53 EHV Gen 56,593 669 668 79
+seed_013.json,13,24,1,66 74,EHV Gen 75 EHV Gen 330,329
+seed_014.json,14,24,3,27 35,EHV Gen 105 EHV Gen 106,362 363 425
+seed_015.json,15,24,1,53 61,EHV Gen 42 EHV Gen 315,314
+seed_016.json,16,24,4,123 131,EHV Gen 80 EHV Gen 105,79 362 593 363
+seed_017.json,17,24,2,133 141,EHV Gen 75 EHV Gen 324,323 579
+seed_018.json,18,24,1,46 54,EHV Gen 75 EHV Gen 330,329
+seed_019.json,19,24,1,11 19,EHV Gen 42 EHV Gen 324,323
+seed_020.json,20,24,1,38 46,EHV Gen 104 EHV Gen 330,329
+seed_021.json,21,24,3,107 115,EHV Gen 80 EHV Gen 105,79 593 169
+seed_022.json,22,24,1,35 43,EHV Gen 75 EHV Gen 324,323
+seed_023.json,23,24,1,21 29,EHV Gen 77 EHV Gen 78,579
+seed_024.json,24,24,1,182 190,EHV Gen 53 EHV Gen 316,315
+seed_025.json,25,24,1,3 11,EHV Gen 42 EHV Gen 324,323
+seed_026.json,26,24,3,51 59,EHV Gen 53 EHV Gen 330,329 593 79
+seed_027.json,27,24,2,122 130,EHV Gen 60 EHV Gen 170,169 614
+seed_028.json,28,24,1,28 36,EHV Gen 105 EHV Gen 316,315
+seed_029.json,29,24,1,22 30,EHV Gen 106 EHV Gen 315,314
+seed_030.json,30,24,1,74 82,EHV Gen 77 EHV Gen 78,579
+seed_031.json,31,24,2,137 145,EHV Gen 75 EHV Gen 324,323 579
+seed_032.json,32,24,3,54 62,EHV Gen 60 EHV Gen 331,330 614 653
+seed_033.json,33,24,1,42 50,EHV Gen 104 EHV Gen 330,329
+seed_034.json,34,24,2,7 15,EHV Gen 327 EHV Gen 328,593 79
+seed_035.json,35,24,5,93 101,EHV Gen 105 EHV Gen 106,362 669 668 363 169
+seed_036.json,36,24,1,14 22,EHV Gen 15 EHV Gen 53,14
+seed_037.json,37,24,5,170 178,EHV Gen 105 EHV Gen 106,593 79 315 363 362
+seed_038.json,38,24,2,84 92,EHV Gen 68 EHV Gen 70,669 668
+seed_039.json,39,24,1,66 74,EHV Gen 42 EHV Gen 315,314
+seed_040.json,40,24,1,134 142,EHV Gen 53 EHV Gen 316,315
+seed_041.json,41,24,1,97 105,EHV Gen 53 EHV Gen 80,79
+seed_042.json,42,24,4,163 171,EHV Gen 105 EHV Gen 106,593 79 363 362
+seed_043.json,43,24,2,73 81,EHV Gen 68 EHV Gen 70,668 669
+seed_044.json,44,24,3,133 141,EHV Gen 105 EHV Gen 316,315 593 79
+seed_045.json,45,24,4,65 73,EHV Gen 42 EHV Gen 315,314 668 669 614
+seed_046.json,46,24,3,10 18,EHV Gen 38 EHV Gen 316,315 593 79
+seed_047.json,47,24,3,116 124,EHV Gen 75 EHV Gen 172,236 579 653
+seed_048.json,48,24,2,182 190,EHV Gen 22 EHV Gen 60,653 614
+seed_049.json,49,24,2,56 64,EHV Gen 53 EHV Gen 56,593 79
+seed_050.json,50,24,2,127 135,EHV Gen 75 EHV Gen 324,323 579

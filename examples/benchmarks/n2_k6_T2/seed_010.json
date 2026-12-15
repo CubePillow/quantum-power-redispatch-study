@@ -30,12 +30,20 @@
       [
         0.005291796289384365,
         0.9436893463134766
+      ],
+      [
+        0.0460578016936779,
+        0.002040158724412322
       ]
     ],
     "limits": [
       [
-        561.224853515625,
-        558.4678955078125
+        558.4678955078125,
+        560.5488891601562
+      ],
+      [
+        40.65388488769531,
+        34.753387451171875
       ]
     ],
     "switch_factor": 1.0
@@ -45,8 +53,8 @@
     "grid": "1-EHV-mixed--0-sw",
     "seed": 10,
     "time_step_indices": [
-      0,
-      8
+      8,
+      16
     ],
     "profile_step_hours": 0.25,
     "generators": [
@@ -76,16 +84,19 @@
       ]
     ],
     "line_ids": [
-      329
+      329,
+      653
     ],
-    "physical_line_count": 1,
+    "physical_line_count": 2,
     "selection": "seed picks line 329 among 8 switchable lines; its 2 most influential generators; all lines they can switch are monitored",
     "fixed_line_contribution_mw": [
       [
-        62.82089711591379
+        61.82157793649907,
+        379.55351908691205
       ],
       [
-        61.821577936499075
+        62.03405473684272,
+        383.76992955012304
       ]
     ],
     "cost_source": "RedispatchModel: uniform samples from paper Table II",

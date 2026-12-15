@@ -4,32 +4,32 @@
       [
         0.0,
         50.0,
-        1060.0
+        778.0
       ],
       [
         0.0,
-        434.237,
-        868.474
+        180.399,
+        360.798
       ]
     ],
     "unit_costs": [
-      46.25381612076528,
+      58.3384214943537,
       63.71767432343561
     ],
     "demand": [
-      1074.8305328249999,
-      1074.8305328249999
+      682.8708051269999,
+      682.8708051269999
     ],
     "sensitivity": [
       [
-        0.005291796289384365,
-        0.9436893463134766
+        0.09724987298250198,
+        0.975104570388794
       ]
     ],
     "limits": [
       [
-        561.224853515625,
-        558.4678955078125
+        310.0407409667969,
+        304.0916442871094
       ]
     ],
     "switch_factor": 1.0
@@ -39,47 +39,47 @@
     "grid": "1-EHV-mixed--0-sw",
     "seed": 22,
     "time_step_indices": [
-      0,
-      8
+      35,
+      43
     ],
     "profile_step_hours": 0.25,
     "generators": [
       {
-        "id": 21,
-        "name": "EHV Gen 22",
-        "type": "lignite",
+        "id": 74,
+        "name": "EHV Gen 75",
+        "type": "hard coal",
         "min_p_mw": 50.0,
-        "max_p_mw": 1060.0
+        "max_p_mw": 778.0
       },
       {
-        "id": 329,
-        "name": "EHV Gen 330",
+        "id": 323,
+        "name": "EHV Gen 324",
         "type": "imp0",
         "min_p_mw": 0.0,
-        "max_p_mw": 868.474
+        "max_p_mw": 360.798
       }
     ],
     "baseline_outputs_mw": [
       [
-        742.0,
-        332.830532825
+        544.5999999999999,
+        138.270805127
       ],
       [
-        742.0,
-        332.830532825
+        544.5999999999999,
+        138.270805127
       ]
     ],
     "line_ids": [
-      329
+      323
     ],
     "physical_line_count": 1,
-    "selection": "seed picks line 329 among 8 switchable lines; its 2 most influential generators; all lines they can switch are monitored",
+    "selection": "seed picks line 323 among 12 switchable lines; its 2 most influential generators; all lines they can switch are monitored",
     "fixed_line_contribution_mw": [
       [
-        62.82089711591379
+        1027.2870244890182
       ],
       [
-        61.821577936499075
+        1028.927523690612
       ]
     ],
     "cost_source": "RedispatchModel: uniform samples from paper Table II",

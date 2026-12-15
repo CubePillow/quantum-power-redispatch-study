@@ -4,7 +4,7 @@
       [
         0.0,
         50.0,
-        750.0
+        731.0
       ],
       [
         0.0,
@@ -13,23 +13,23 @@
       ]
     ],
     "unit_costs": [
-      65.9127995671025,
+      84.55039942280331,
       49.94341756593387
     ],
     "demand": [
-      1051.454357443,
-      526.4543574429999
+      526.4543574429999,
+      687.406668443
     ],
     "sensitivity": [
       [
-        0.013675541616976261,
+        0.015255888924002647,
         0.892977237701416
       ]
     ],
     "limits": [
       [
-        924.7235717773438,
-        930.2333984375
+        949.4918212890625,
+        965.451904296875
       ]
     ],
     "switch_factor": 1.0
@@ -39,17 +39,17 @@
     "grid": "1-EHV-mixed--0-sw",
     "seed": 29,
     "time_step_indices": [
-      0,
-      8
+      22,
+      30
     ],
     "profile_step_hours": 0.25,
     "generators": [
       {
-        "id": 41,
-        "name": "EHV Gen 42",
-        "type": "lignite",
+        "id": 105,
+        "name": "EHV Gen 106",
+        "type": "hard coal",
         "min_p_mw": 50.0,
-        "max_p_mw": 750.0
+        "max_p_mw": 731.0
       },
       {
         "id": 314,
@@ -61,11 +61,11 @@
     ],
     "baseline_outputs_mw": [
       [
-        525.0,
+        0.0,
         526.4543574429999
       ],
       [
-        0.0,
+        160.95231099999998,
         526.4543574429999
       ]
     ],
@@ -76,10 +76,10 @@
     "selection": "seed picks line 314 among 8 switchable lines; its 2 most influential generators; all lines they can switch are monitored",
     "fixed_line_contribution_mw": [
       [
-        134.67807081527593
+        166.53103629624988
       ],
       [
-        122.47037988960815
+        196.57691312772727
       ]
     ],
     "cost_source": "RedispatchModel: uniform samples from paper Table II",

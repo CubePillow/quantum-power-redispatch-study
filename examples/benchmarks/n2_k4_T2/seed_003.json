@@ -4,8 +4,8 @@
       [
         0.0,
         50.0,
-        555.0,
-        1060.0
+        414.0,
+        778.0
       ],
       [
         0.0,
@@ -15,23 +15,23 @@
       ]
     ],
     "unit_costs": [
-      56.523937077237264,
+      72.03191610298302,
       79.57034758326733
     ],
     "demand": [
-      1074.8305328249999,
-      1074.8305328249999
+      0.0,
+      877.4305328249999
     ],
     "sensitivity": [
       [
-        0.005291796289384365,
+        0.012946415692567825,
         0.9436893463134766
       ]
     ],
     "limits": [
       [
-        561.224853515625,
-        558.4678955078125
+        244.69076538085938,
+        558.6810913085938
       ]
     ],
     "switch_factor": 1.0
@@ -41,17 +41,17 @@
     "grid": "1-EHV-mixed--0-sw",
     "seed": 3,
     "time_step_indices": [
-      0,
-      8
+      60,
+      68
     ],
     "profile_step_hours": 0.25,
     "generators": [
       {
-        "id": 21,
-        "name": "EHV Gen 22",
-        "type": "lignite",
+        "id": 74,
+        "name": "EHV Gen 75",
+        "type": "hard coal",
         "min_p_mw": 50.0,
-        "max_p_mw": 1060.0
+        "max_p_mw": 778.0
       },
       {
         "id": 329,
@@ -63,11 +63,11 @@
     ],
     "baseline_outputs_mw": [
       [
-        742.0,
-        332.830532825
+        0.0,
+        0.0
       ],
       [
-        742.0,
+        544.5999999999999,
         332.830532825
       ]
     ],
@@ -75,13 +75,13 @@
       329
     ],
     "physical_line_count": 1,
-    "selection": "seed picks line 329 among 8 switchable lines; its 2 most influential generators; all lines they can switch are monitored",
+    "selection": "seed picks line 329 among 10 switchable lines; its 2 most influential generators; all lines they can switch are monitored",
     "fixed_line_contribution_mw": [
       [
-        62.82089711591379
+        75.14391779543796
       ],
       [
-        61.821577936499075
+        95.54793924083471
       ]
     ],
     "cost_source": "RedispatchModel: uniform samples from paper Table II",

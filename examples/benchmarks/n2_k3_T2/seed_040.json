@@ -4,7 +4,7 @@
       [
         0.0,
         50.0,
-        465.0
+        726.0
       ],
       [
         0.0,
@@ -13,23 +13,23 @@
       ]
     ],
     "unit_costs": [
-      52.23061084240858,
+      66.30748112321145,
       33.875622807830204
     ],
     "demand": [
-      851.9543574429999,
-      576.4544124429999
+      997.9486561599999,
+      508.2
     ],
     "sensitivity": [
       [
-        0.0014271126128733158,
+        0.08655666559934616,
         0.892953097820282
       ]
     ],
     "limits": [
       [
-        621.2814331054688,
-        610.453369140625
+        653.8359375,
+        194.505126953125
       ]
     ],
     "switch_factor": 1.0
@@ -39,17 +39,17 @@
     "grid": "1-EHV-mixed--0-sw",
     "seed": 40,
     "time_step_indices": [
-      0,
-      8
+      134,
+      142
     ],
     "profile_step_hours": 0.25,
     "generators": [
       {
-        "id": 37,
-        "name": "EHV Gen 38",
-        "type": "lignite",
+        "id": 52,
+        "name": "EHV Gen 53",
+        "type": "hard coal",
         "min_p_mw": 50.0,
-        "max_p_mw": 465.0
+        "max_p_mw": 726.0
       },
       {
         "id": 315,
@@ -61,25 +61,25 @@
     ],
     "baseline_outputs_mw": [
       [
-        325.5,
-        526.4543574429999
+        508.2,
+        489.74865616
       ],
       [
-        50.000054999999996,
-        526.4543574429999
+        508.2,
+        0.0
       ]
     ],
     "line_ids": [
       315
     ],
     "physical_line_count": 1,
-    "selection": "seed picks line 315 among 8 switchable lines; its 2 most influential generators; all lines they can switch are monitored",
+    "selection": "seed picks line 315 among 6 switchable lines; its 2 most influential generators; all lines they can switch are monitored",
     "fixed_line_contribution_mw": [
       [
-        158.8838394570259
+        177.59621948089344
       ],
       [
-        159.7527210149608
+        183.5608504637855
       ]
     ],
     "cost_source": "RedispatchModel: uniform samples from paper Table II",

@@ -19,8 +19,8 @@
       42.522714744469894
     ],
     "demand": [
-      1051.454357443,
-      526.4543574429999
+      853.8146481419999,
+      525.0
     ],
     "sensitivity": [
       [
@@ -30,8 +30,8 @@
     ],
     "limits": [
       [
-        924.7235717773438,
-        930.2333984375
+        771.3695068359375,
+        473.57330322265625
       ]
     ],
     "switch_factor": 1.0
@@ -41,8 +41,8 @@
     "grid": "1-EHV-mixed--0-sw",
     "seed": 15,
     "time_step_indices": [
-      0,
-      8
+      53,
+      61
     ],
     "profile_step_hours": 0.25,
     "generators": [
@@ -64,24 +64,24 @@
     "baseline_outputs_mw": [
       [
         525.0,
-        526.4543574429999
+        328.81464814199995
       ],
       [
-        0.0,
-        526.4543574429999
+        525.0,
+        0.0
       ]
     ],
     "line_ids": [
       314
     ],
     "physical_line_count": 1,
-    "selection": "seed picks line 314 among 8 switchable lines; its 2 most influential generators; all lines they can switch are monitored",
+    "selection": "seed picks line 314 among 9 switchable lines; its 2 most influential generators; all lines they can switch are monitored",
     "fixed_line_contribution_mw": [
       [
-        134.67807081527593
+        135.9561380225347
       ],
       [
-        122.47037988960815
+        134.1259001859425
       ]
     ],
     "cost_source": "RedispatchModel: uniform samples from paper Table II",

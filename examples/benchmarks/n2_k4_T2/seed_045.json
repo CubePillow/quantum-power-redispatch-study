@@ -19,19 +19,43 @@
       68.46813087913078
     ],
     "demand": [
-      1051.454357443,
-      526.4543574429999
+      656.6134262329999,
+      1051.454357443
     ],
     "sensitivity": [
       [
         0.013675541616976261,
         0.892977237701416
+      ],
+      [
+        0.034718796610832214,
+        0.019927464425563812
+      ],
+      [
+        0.03429710119962692,
+        0.019523780792951584
+      ],
+      [
+        0.006612192373722792,
+        0.004162097815424204
       ]
     ],
     "limits": [
       [
-        924.7235717773438,
-        930.2333984375
+        589.3058471679688,
+        945.878173828125
+      ],
+      [
+        10.959623336791992,
+        33.95460510253906
+      ],
+      [
+        10.804182052612305,
+        33.72665786743164
+      ],
+      [
+        5.628961563110352,
+        2.1891238689422607
       ]
     ],
     "switch_factor": 1.0
@@ -41,8 +65,8 @@
     "grid": "1-EHV-mixed--0-sw",
     "seed": 45,
     "time_step_indices": [
-      0,
-      8
+      65,
+      73
     ],
     "profile_step_hours": 0.25,
     "generators": [
@@ -64,24 +88,33 @@
     "baseline_outputs_mw": [
       [
         525.0,
-        526.4543574429999
+        131.61342623299998
       ],
       [
-        0.0,
+        525.0,
         526.4543574429999
       ]
     ],
     "line_ids": [
-      314
+      314,
+      668,
+      669,
+      614
     ],
-    "physical_line_count": 1,
-    "selection": "seed picks line 314 among 8 switchable lines; its 2 most influential generators; all lines they can switch are monitored",
+    "physical_line_count": 4,
+    "selection": "seed picks line 314 among 11 switchable lines; its 2 most influential generators; all lines they can switch are monitored",
     "fixed_line_contribution_mw": [
       [
-        134.67807081527593
+        147.2681340975086,
+        1273.4604657139048,
+        1271.4805697735408,
+        485.16144086316825
       ],
       [
-        122.47037988960815
+        168.362555709155,
+        1436.9378562173893,
+        1432.1990130579948,
+        548.1320835738378
       ]
     ],
     "cost_source": "RedispatchModel: uniform samples from paper Table II",

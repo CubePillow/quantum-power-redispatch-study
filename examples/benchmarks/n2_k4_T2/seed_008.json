@@ -4,34 +4,34 @@
       [
         0.0,
         50.0,
-        400.0,
-        750.0
+        414.0,
+        778.0
       ],
       [
         0.0,
-        120.266,
-        240.532,
-        360.798
+        289.49133333333333,
+        578.9826666666667,
+        868.4739999999999
       ]
     ],
     "unit_costs": [
-      66.20288208375449,
+      84.93717611167264,
       97.79784639746524
     ],
     "demand": [
-      663.270805127,
-      138.270805127
+      0.0,
+      216.415509875
     ],
     "sensitivity": [
       [
-        0.02813391201198101,
-        0.975104570388794
+        0.012946415692567825,
+        0.9436893463134766
       ]
     ],
     "limits": [
       [
-        324.45721435546875,
-        319.0041198730469
+        244.9574432373047,
+        401.9967346191406
       ]
     ],
     "switch_factor": 1.0
@@ -41,47 +41,47 @@
     "grid": "1-EHV-mixed--0-sw",
     "seed": 8,
     "time_step_indices": [
-      0,
-      8
+      58,
+      66
     ],
     "profile_step_hours": 0.25,
     "generators": [
       {
-        "id": 41,
-        "name": "EHV Gen 42",
-        "type": "lignite",
+        "id": 74,
+        "name": "EHV Gen 75",
+        "type": "hard coal",
         "min_p_mw": 50.0,
-        "max_p_mw": 750.0
+        "max_p_mw": 778.0
       },
       {
-        "id": 323,
-        "name": "EHV Gen 324",
+        "id": 329,
+        "name": "EHV Gen 330",
         "type": "imp0",
         "min_p_mw": 0.0,
-        "max_p_mw": 360.798
+        "max_p_mw": 868.474
       }
     ],
     "baseline_outputs_mw": [
       [
-        525.0,
-        138.270805127
+        0.0,
+        0.0
       ],
       [
-        0.0,
-        138.270805127
+        50.0000372,
+        166.415472675
       ]
     ],
     "line_ids": [
-      323
+      329
     ],
     "physical_line_count": 1,
-    "selection": "seed picks line 323 among 8 switchable lines; its 2 most influential generators; all lines they can switch are monitored",
+    "selection": "seed picks line 329 among 10 switchable lines; its 2 most influential generators; all lines they can switch are monitored",
     "fixed_line_contribution_mw": [
       [
-        535.1958906810682
+        75.6074572584605
       ],
       [
-        516.2015879639144
+        87.50698002579374
       ]
     ],
     "cost_source": "RedispatchModel: uniform samples from paper Table II",
