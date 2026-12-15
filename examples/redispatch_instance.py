@@ -49,7 +49,7 @@ class RedispatchInstance:
 
     @classmethod
     def from_simbench(cls, seed=None, time_steps=(0, 8),
-                      grid="1-EHV-mixed--0-sw", gens=3, states=5):
+                      grid="1-EHV-mixed--0-sw", gens=3, states=5, time_start=0):
         """Return (instance, metadata) built with the original repository,
         as in Lee et al.'s experiments/create_models.py:
 
@@ -58,6 +58,8 @@ class RedispatchInstance:
         its `gens` most influential generators, every line they can switch
         is monitored, the rest is fixed -> RedispatchModel (levels, costs,
         tau, M). `seed` picks the line among all candidates and the costs.
+        `time_start`: first profile step (15 min each, 48 h profile); the
+        time points are time_start + time_steps.
         """
         import copy
         import random
@@ -69,8 +71,7 @@ class RedispatchInstance:
         sys.path.insert(0, str(root / 'package'))
         import simbench as sb
         from quantum_energy.problem.simulator import (
-            add_line_capacity_to_net, run_and_record_profiles,
-            get_even_first_T_time_points)
+            GridResults, add_line_capacity_to_net, run_and_record_profiles)
         from quantum_energy.problem.reduce import create_line_aware_subset
 
         time_steps = list(time_steps)
@@ -89,7 +90,15 @@ class RedispatchInstance:
             S = np.load(root / 'experiments/data/sensitivity/S.npy').astype('float32')
             _SIMBENCH_CACHE[grid] = (net, all_res, S)
         net, all_res, S = copy.deepcopy(_SIMBENCH_CACHE[grid])
-        sim_res = get_even_first_T_time_points(all_res, len(time_steps), 2)
+        ts = [time_start + t for t in time_steps]
+        if time_start < 0 or ts[-1] >= all_res.line_loads.shape[1]:
+            raise ValueError(f'time points {ts} outside the profile '
+                             f'(0..{all_res.line_loads.shape[1] - 1})')
+        # same as simulator.get_even_first_T_time_points, from time_start on
+        sim_res = GridResults(all_res.net, len(ts), 2, all_res.line_loads[:, ts],
+                              all_res.reso_group, all_res.reso_prods[:, ts],
+                              all_res.sgen_group, all_res.sgen_prods[:, ts],
+                              all_res.load_group, all_res.load_prods[:, ts])
         Rd = create_line_aware_subset(sim_res, S, k=states, n_lines=None,
                                       n_gen=gens, seed=seed % 2**32,
                                       line_seed=seed)
@@ -100,7 +109,7 @@ class RedispatchInstance:
                        limits=np.asarray(Rd.M, float).tolist())
         metadata = {
             'source': 'SimBench power flow (run_and_record_profiles) + S.npy of the original repository',
-            'grid': grid, 'seed': seed, 'time_step_indices': time_steps,
+            'grid': grid, 'seed': seed, 'time_step_indices': ts,
             'profile_step_hours': 0.25,
             'generators': [{'id': int(i), 'name': str(row['name']),
                             'type': str(row['type']), 'min_p_mw': float(row.min_p_mw),

@@ -182,10 +182,13 @@ Options, method, results and findings: [docs/gm-qaoa.md](docs/gm-qaoa.md).
 python make_benchmarks.py                       # 50 instances -> benchmarks/n2_k3_T2/seed_001.json ...
 ```
 
+Each seed draws its own start time in the 48 h profile (load situation, line, generators); a draw whose problem repeats an earlier one (same feasible schedules, objective within 2 % after scaling to [0, 1]) is drawn again.
+
 | Option | Meaning | Default |
 |---|---|---|
 | `--count`, `--first-seed` | seeds first … first+count−1, one JSON each (same format as `qubo_adapter.py --output`) | 50, 1 |
 | `--gens`, `--states`, `--T`, `--grid` | as for `qubo_adapter.py` | 2, 3, 2 |
+| `--tries` | start times drawn per seed before giving up | 100 |
 | `--out` | folder | `benchmarks/n<gens>_k<states>_T<T>` |
 
 ### `benchmarks/paper_compare.py` – X mixer vs. GM-QAOA vs. IF-QAOA vs. Prog-QAOA (IF-QAOA paper protocol)
