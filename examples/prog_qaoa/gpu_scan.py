@@ -153,7 +153,9 @@ def metrics(psi, feasible, objective):
     return {'P_opt': p_opt, 'P_feasible': p_feas, 'approx_ratio': ratio}
 
 
-def run_instance(npz, ps, starts, maxiter, device, info=None):
+def run_instance(npz, ps, starts, maxiter, device, info=None, warm=None, with_p0=True):
+    """warm: optimized angles of a smaller depth (e.g. p = 5 of an earlier
+    run) for the first depth in ps; with_p0: also write the p = 0 row."""
     from cuaoa_backend import CuaoaSimulator
     with np.load(npz) as d:
         diagonal, feasible, objective = d['diagonal'], d['feasible'], d['objective']
@@ -168,8 +170,9 @@ def run_instance(npz, ps, starts, maxiter, device, info=None):
         uniform = np.full(len(diagonal), 2 ** (-sim.N / 2), complex)
         records = [{**base, 'p': 0, **metrics(uniform, feasible, objective),
                     'depth': None, 'TTS': None, 'evaluations': 0,
-                    'seconds_p': round(time.time() - t0, 2)}]
-        warm = None
+                    'seconds_p': round(time.time() - t0, 2)}] if with_p0 else []
+        if warm is not None:
+            base['warm_start_p'] = len(warm) // 2
         for p in ps:
             tp = time.time()
             params, _, evals = optimize(sim, p, starts, maxiter, 0, warm)
@@ -184,14 +187,29 @@ def run_instance(npz, ps, starts, maxiter, device, info=None):
     return records
 
 
-def run(data, ps, starts, maxiter, device, out, shard):
-    files = sorted(data.glob('*.npz'))
+def read_rows(paths):
+    rows = []
+    for path in paths:
+        if Path(path).exists():
+            rows += [json.loads(s) for s in Path(path).read_text(encoding='utf-8').splitlines()]
+    return rows
+
+
+def run(data, ps, starts, maxiter, device, out, shard, warm_from=()):
+    """Resumable per (instance, p). warm_from: JSON lines of earlier runs;
+    depths found there count as done, and the angles of the largest depth
+    below the first missing one warm-start it: --p 1 ... 10 with the p 1-5
+    results continues from p = 5."""
+    def size(npz):                         # largest first, so shards get equal shares
+        with np.load(npz) as d:
+            return -json.loads(str(d['base']))['N_data'], npz.name
+    files = sorted(data.glob('*.npz'), key=size)
     i, m = shard
     files = files[i::m]
-    done = set()
-    if out.exists():
-        done = {(r['source'], tuple(r['weights'])) for r in
-                map(json.loads, out.read_text(encoding='utf-8').splitlines())}
+    done = {(r['source'], tuple(r['weights']), r['p']) for r in read_rows([out])}
+    earlier = defaultdict(dict)
+    for r in read_rows(warm_from):
+        earlier[(r['source'], tuple(r['weights']))][r['p']] = r.get('params')
     out.parent.mkdir(parents=True, exist_ok=True)
     info = node_info()
     print(f"{len(files)} instances (shard {i}/{m}), p {ps}, {starts} starts, "
@@ -199,9 +217,14 @@ def run(data, ps, starts, maxiter, device, out, shard):
     for npz in files:
         with np.load(npz) as d:
             base = json.loads(str(d['base']))
-        if (base['source'], tuple(base['weights'])) in done:
+        key = (base['source'], tuple(base['weights']))
+        todo = [p for p in ps if key + (p,) not in done and p not in earlier[key]]
+        if not todo:
             continue
-        records = run_instance(npz, ps, starts, maxiter, device, info)
+        below = {p: v for p, v in earlier[key].items() if v is not None and p < todo[0]}
+        warm = np.array(below[max(below)]) if below else None
+        records = run_instance(npz, todo, starts, maxiter, device, info, warm=warm,
+                               with_p0=key + (0,) not in done and not earlier[key])
         with out.open('a', encoding='utf-8') as stream:
             for r in records:
                 stream.write(json.dumps(r) + '\n')
@@ -218,7 +241,8 @@ ENV_PACKAGES = ('python', 'cuda-version', 'cuda-nvcc', 'cuda-cudart-dev', 'custa
 
 
 def read_slurm_logs(folder):
-    """{instance stem: (host, gpu dict, slurm job)} from prog-gpu-<job>_<task>.out."""
+    """{instance stem: [(host, gpu dict, slurm job), ...]} from prog-gpu-<job>_<task>.out,
+    one entry per run that finished the instance (in log order)."""
     found = {}
     for log in sorted(Path(folder).glob('*.out')):
         m = re.search(r'(\d+)_(\d+)\.out$', log.name)
@@ -229,7 +253,7 @@ def read_slurm_logs(folder):
         for line in lines[2:]:
             hit = re.match(r'\s+(\S+): P_opt\(p\)', line)
             if hit:
-                found[hit.group(1)] = (host, gpu, f'{m.group(1)}_{m.group(2)}')
+                found.setdefault(hit.group(1), []).append((host, gpu, f'{m.group(1)}_{m.group(2)}'))
     return found
 
 
@@ -286,6 +310,16 @@ def git_state():
             'uncommitted_changes': bool(dirty)}
 
 
+def instance_seconds(rows):
+    """GPU seconds of one instance: every run (Slurm job) writes its total
+    into 'seconds' of each of its rows; runs that continue at larger p add up."""
+    runs = {}
+    for r in rows:
+        run = r.get('slurm_job') or r.get('started')
+        runs[run] = max(runs.get(run, 0.0), r.get('seconds') or 0.0)
+    return sum(runs.values())
+
+
 def merge(results, logs, data, out, meta_path):
     rows = {}
     for path in sorted(Path(results).glob('gpu_scan_*.jsonl')):
@@ -301,15 +335,22 @@ def merge(results, logs, data, out, meta_path):
         for key, value in settings.get((r['source'], tuple(r['weights'])), {}).items():
             r.setdefault(key, value)
     gpus, local = {}, {'host': socket.gethostname().split('.')[0], 'cpu': cpu_model()}
+    # rows of runs that record their job themselves (after 246612) must not lend
+    # it to older rows of the same instance: those take a log of another job
+    explicit = {r['slurm_job'] for r in rows.values() if r.get('slurm_job')}
+    for host, gpu, _ in (x for runs in by_log.values() for x in runs):
+        if gpu:
+            gpus.setdefault(host, gpu)
     for r in rows.values():
         stem = f"{r['family']}_seed_{r['seed']:03d}"
-        if stem in by_log:
-            host, gpu, job = by_log[stem]
+        runs = by_log.get(stem, [])
+        if runs and not r.get('slurm_job'):
+            older = [x for x in runs if x[2] not in explicit]
+            runs = older or runs
+        for host, gpu, job in runs[:1]:
             r.setdefault('host', host)
             r.setdefault('slurm_job', job)
             r.setdefault('gpu', gpu['name'] if gpu else None)
-            if gpu:
-                gpus.setdefault(host, gpu)
         if 'prepare_seconds' not in r and stem in by_prep:
             r.update(prepare_seconds=by_prep[stem], prepare_host=local['host'],
                      prepare_cpu=local['cpu'])
@@ -328,7 +369,7 @@ def merge(results, logs, data, out, meta_path):
         families[family].append(rs)
     per_family = {}
     for family, groups in sorted(families.items(), key=lambda kv: (kv[1][0][0]['N_data'], kv[0])):
-        gpu_s = [g[0]['seconds'] for g in groups]
+        gpu_s = [instance_seconds(g) for g in groups]
         prep_s = [g[0]['prepare_seconds'] for g in groups if g[0].get('prepare_seconds') is not None]
         per_p = defaultdict(list)
         for g in groups:
@@ -360,7 +401,7 @@ def merge(results, logs, data, out, meta_path):
         'counts': {'instances': len(instances), 'rows': len(ordered)},
         'gpu_run': {'cluster': 'LMU CIP pool, Slurm', 'gpus': gpus, 'slurm_jobs': jobs,
                     'environment': read_environment(results),
-                    'gpu_seconds_total': round(sum(g[0]['seconds'] for g in instances.values()), 1),
+                    'gpu_seconds_total': round(sum(instance_seconds(g) for g in instances.values()), 1),
                     'wall_seconds_total': sum(seconds(j['elapsed']) for j in jobs) if jobs else None},
         'prepare': {'where': 'local CPU (gpu_scan.py prepare)',
                     'hosts': sorted({r.get('prepare_host') for r in ordered if r.get('prepare_host')}),
@@ -391,6 +432,8 @@ def main():
     gpu.add_argument('--device', type=int, default=0)
     gpu.add_argument('--shard', default='0/1', help='i/m: every m-th instance from i (default: 0/1)')
     gpu.add_argument('--out', type=Path, required=True, help='JSON lines')
+    gpu.add_argument('--warm-from', type=Path, nargs='*', default=[],
+                     help='JSON lines of earlier runs: continue from their largest depth below --p')
     mrg = sub.add_parser('merge', help='join shards, add metadata, recount L(p) and TTS (local)')
     mrg.add_argument('--results', type=Path, required=True,
                      help='folder with gpu_scan_*.jsonl, sacct_*.txt, env_*.txt')
@@ -416,7 +459,8 @@ def main():
                 stream.write(json.dumps(r) + '\n')
     else:
         shard = tuple(int(v) for v in args.shard.split('/'))
-        run(args.data, args.p, args.starts, args.maxiter, args.device, args.out, shard)
+        run(args.data, args.p, args.starts, args.maxiter, args.device, args.out, shard,
+            args.warm_from)
 
 
 if __name__ == '__main__':

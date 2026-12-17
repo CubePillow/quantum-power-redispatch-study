@@ -2,11 +2,12 @@
 
 Three panels over the number of Prog-QAOA data qubits (families of equal
 size pooled), median and min-max over the instances:
-  (a) P(opt) at p = 5 versus random sampling (p = 0, |+>^N),
+  (a) P(opt) at the largest depth p_max that every instance reached
+      (or --p) versus random sampling (p = 0, |+>^N),
   (b) TTS* = min over p of L(p) * shots(99 %) for the sequential and the
       parallel circuit (one accumulator per time step, tts_parallel.py
       "slice") versus random sampling,
-  (c) GPU time per instance (5 depths, 5 starts + warm start, L-BFGS).
+  (c) GPU time per instance (all depths, 5 starts + warm start, L-BFGS).
 A table of the same numbers is printed.
 
 Usage (from examples/prog_qaoa/):
@@ -48,6 +49,20 @@ def load(scan, par):
     return tasks
 
 
+def instance_seconds(rows):
+    """GPU seconds of one instance, as gpu_scan.instance_seconds: each run
+    (Slurm job) writes its total into every row; continued runs add up."""
+    runs = {}
+    for r in rows:
+        run = r.get('slurm_job') or r.get('started')
+        runs[run] = max(runs.get(run, 0.0), r.get('seconds') or 0.0)
+    return sum(runs.values())
+
+
+def truncate(tasks, pmax):
+    return {s: {p: r for p, r in t.items() if p <= pmax} for s, t in tasks.items()}
+
+
 def tts_star(task, key):
     vals = [r.get(key) for p, r in task.items() if p > 0 and r.get(key)]
     return min(vals) if vals else np.nan
@@ -66,7 +81,7 @@ def summarize(tasks):
         d['tts_rand'].append(r0['TTS'])
         d['tts_seq'].append(tts_star(task, 'TTS'))
         d['tts_par'].append(tts_star(task, 'TTS_slice'))
-        d['gpu_s'].append(r0['seconds'])
+        d['gpu_s'].append(instance_seconds(task.values()))   # all runs (p 1-5, then p 6-10)
     return {n: {k: (v if k == 'families' else np.array(v, float)) for k, v in d.items()}
             for n, d in sorted(by_n.items())}
 
@@ -108,8 +123,12 @@ def main():
     parser.add_argument('--scan', type=Path, default=SCAN)
     parser.add_argument('--par', type=Path, default=PAR)
     parser.add_argument('--out', type=Path, default=FIG)
+    parser.add_argument('--p', type=int, help='largest depth (default: common to all instances)')
     args = parser.parse_args()
-    data = summarize(load(args.scan, args.par))
+    tasks = load(args.scan, args.par)
+    reached = min(max(t) for t in tasks.values())
+    pmax = args.p or reached
+    data = summarize(truncate(tasks, pmax))
     sizes = list(data)
     gpu = ''
     if META.exists():
@@ -120,7 +139,7 @@ def main():
 
     ax = axes[0]
     style(ax)
-    opt = series(ax, sizes, data, 'p_opt', BLUE, 'X-Mixer, p = 5')
+    opt = series(ax, sizes, data, 'p_opt', BLUE, f'X-Mixer, p = {pmax}')
     rnd = series(ax, sizes, data, 'p_opt_rand', ORANGE, 'Raten |+⟩ᴺ (p = 0)', hollow=True)
     for n, a, b in zip(sizes, opt, rnd):
         ax.text(n, 0.03, f'{a / b:.0f}×', transform=ax.get_xaxis_transform(),
@@ -139,7 +158,7 @@ def main():
         ax.text(n, 0.03, f'{a / b:.0f}×\n{c / b:.0f}×', transform=ax.get_xaxis_transform(),
                 ha='center', va='bottom', fontsize=7.5, color=MUTED, linespacing=1.3)
     ax.set_ylabel('TTS* [Schaltkreisschichten]', color=TEXT)
-    ax.set_title('(b) TTS*: Abstand zum Raten schrumpft', loc='left', color=TEXT, fontsize=11)
+    ax.set_title(f'(b) TTS* (p ≤ {pmax}): Abstand zum Raten schrumpft', loc='left', color=TEXT, fontsize=11)
     ax.legend(frameon=False, fontsize=8, loc='upper left')
     finish(ax, sizes)
 
@@ -151,7 +170,7 @@ def main():
     ax.plot(ref, anchor * 2.0 ** (ref - sizes[-1]), color=MUTED, linestyle='--', linewidth=1)
     ax.annotate('∝ 2ᴺ', (sizes[0] + 3, anchor * 2.0 ** (sizes[0] + 3 - sizes[-1])),
                 textcoords='offset points', xytext=(-6, 6), ha='right', color=MUTED, fontsize=9)
-    ax.set_ylabel('Sekunden je Instanz (p = 1…5)', color=TEXT)
+    ax.set_ylabel(f'Sekunden je Instanz (p = 1…{reached})', color=TEXT)
     finish(ax, sizes, room=False)
     ax.set_title(f'(c) GPU-Zeit ({gpu or "GPU"})', loc='left', color=TEXT, fontsize=11)
 
@@ -164,7 +183,7 @@ def main():
     fig.savefig(args.out, dpi=200, bbox_inches='tight')
     print(f'wrote {args.out}')
 
-    print(f"{'N':>3} {'inst':>4} {'P_opt rand':>10} {'P_opt p5':>9} {'×':>6} {'P_feas p5':>9} "
+    print(f"{'N':>3} {'inst':>4} {'P_opt rand':>10} {'P_opt':>9} {'×':>6} {'P_feas':>9} "
           f"{'TTS* seq':>9} {'TTS* par':>9} {'TTS rand':>9} {'seq/rand':>8} {'par/rand':>8} {'GPU s':>7}")
     for n, d in data.items():
         m = {k: np.nanmedian(v) for k, v in d.items() if k != 'families'}

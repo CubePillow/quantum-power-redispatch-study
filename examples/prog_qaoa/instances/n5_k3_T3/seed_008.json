@@ -1,0 +1,173 @@
+{
+  "instance": {
+    "outputs": [
+      [
+        0.0,
+        50.0,
+        1060.0
+      ],
+      [
+        0.0,
+        50.0,
+        450.0
+      ],
+      [
+        0.0,
+        50.0,
+        750.0
+      ],
+      [
+        0.0,
+        50.0,
+        750.0
+      ],
+      [
+        0.0,
+        180.399,
+        360.798
+      ]
+    ],
+    "unit_costs": [
+      66.20288208375449,
+      69.05621988462796,
+      66.07583620641759,
+      55.92567074666797,
+      46.29098295841035
+    ],
+    "demand": [
+      2245.270805127,
+      880.270805127,
+      1306.7815551269998
+    ],
+    "sensitivity": [
+      [
+        0.018214575946331024,
+        0.01825653202831745,
+        0.02813391201198101,
+        0.02032359130680561,
+        0.975104570388794
+      ],
+      [
+        0.017227092757821083,
+        0.008529708720743656,
+        0.00823478028178215,
+        0.008707234635949135,
+        0.0019499174086377025
+      ]
+    ],
+    "limits": [
+      [
+        354.8837890625,
+        332.9497375488281,
+        349.1116943359375
+      ],
+      [
+        18.933847427368164,
+        3.639268636703491,
+        23.390840530395508
+      ]
+    ],
+    "switch_factor": 1.0
+  },
+  "metadata": {
+    "source": "SimBench power flow (run_and_record_profiles) + S.npy of the original repository",
+    "grid": "1-EHV-mixed--0-sw",
+    "seed": 8,
+    "time_step_indices": [
+      0,
+      8,
+      16
+    ],
+    "profile_step_hours": 0.25,
+    "generators": [
+      {
+        "id": 21,
+        "name": "EHV Gen 22",
+        "type": "lignite",
+        "min_p_mw": 50.0,
+        "max_p_mw": 1060.0
+      },
+      {
+        "id": 39,
+        "name": "EHV Gen 40",
+        "type": "lignite",
+        "min_p_mw": 50.0,
+        "max_p_mw": 450.0
+      },
+      {
+        "id": 41,
+        "name": "EHV Gen 42",
+        "type": "lignite",
+        "min_p_mw": 50.0,
+        "max_p_mw": 750.0
+      },
+      {
+        "id": 42,
+        "name": "EHV Gen 43",
+        "type": "lignite",
+        "min_p_mw": 50.0,
+        "max_p_mw": 750.0
+      },
+      {
+        "id": 323,
+        "name": "EHV Gen 324",
+        "type": "imp0",
+        "min_p_mw": 0.0,
+        "max_p_mw": 360.798
+      }
+    ],
+    "baseline_outputs_mw": [
+      [
+        742.0,
+        315.0,
+        525.0,
+        525.0,
+        138.270805127
+      ],
+      [
+        742.0,
+        0.0,
+        0.0,
+        0.0,
+        138.270805127
+      ],
+      [
+        742.0,
+        315.0,
+        111.51075,
+        0.0,
+        138.270805127
+      ]
+    ],
+    "line_ids": [
+      323,
+      556
+    ],
+    "physical_line_count": 2,
+    "selection": "seed picks line 323 among 10 switchable lines; its 5 most influential generators; all lines they can switch are monitored",
+    "fixed_line_contribution_mw": [
+      [
+        505.25998230389774,
+        569.3042655617012
+      ],
+      [
+        502.68637261173683,
+        570.4257939225175
+      ],
+      [
+        512.1003844378046,
+        572.9966209715184
+      ]
+    ],
+    "cost_source": "RedispatchModel: uniform samples from paper Table II",
+    "demand_definition": "Selected generator output from the power flow; all other resources fixed"
+  },
+  "weights": {
+    "Illustrative fixed weights": [
+      1,
+      0,
+      100,
+      100
+    ]
+  }
+}

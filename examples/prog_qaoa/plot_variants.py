@@ -3,9 +3,10 @@
 Same instances, both optimized with L-BFGS and exact gradients. Two
 panels over the number of data qubits, median and min-max over the
 instances of that size:
-  (a) P(opt) at p = 5 and random sampling of the initial state (p = 0:
+  (a) P(opt) at the largest depth p_max that every instance of both
+      variants reached (or --p), and random sampling of the initial state (p = 0:
       |+>^N for X, U_feas = uniform over the feasible schedules for Grover),
-  (b) TTS* for the sequential and the parallel circuit (one accumulator
+  (b) TTS* over p = 1..p_max for the sequential and the parallel circuit (one accumulator
       per time step) and the two random baselines.
 A table of the medians is printed.
 
@@ -50,6 +51,10 @@ def load(scan, par):
     return tasks
 
 
+def truncate(tasks, pmax):
+    return {s: {p: r for p, r in t.items() if p <= pmax} for s, t in tasks.items()}
+
+
 def star(task, key):
     vals = [r.get(key) for p, r in task.items() if p > 0 and r.get(key)]
     return min(vals) if vals else np.nan
@@ -86,19 +91,21 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('--out', type=Path, default=FIG)
+    parser.add_argument('--p', type=int, help='largest depth (default: common to all instances)')
     args = parser.parse_args()
-    data = {v: summarize(load(*FILES[v])) for v in FILES}
-    sizes = sorted(set(data['x']) & set(data['grover']))
-    data = {v: {n: data[v][n] for n in sizes} for v in data}
+    tasks = {v: load(*FILES[v]) for v in FILES}
+    pmax = args.p or min(max(t) for v in tasks for t in tasks[v].values())
+    data = {v: summarize(truncate(tasks[v], pmax)) for v in FILES}
+    sizes = sorted(set(data['x']) | set(data['grover']))   # Grover alone above 24 qubits
 
     fig, axes = plt.subplots(1, 2, figsize=(11.5, 4.6), facecolor='white')
     ax = axes[0]
     style(ax)
     for v, dx in (('x', -0.15), ('grover', 0.15)):
-        draw(ax, data[v], 'p_opt', COLOR[v], f'{NAME[v]}, p = 5', dx=dx)
+        draw(ax, data[v], 'p_opt', COLOR[v], f'{NAME[v]}, p = {pmax}', dx=dx)
         draw(ax, data[v], 'p_rand', COLOR[v], f'Raten {RANDOM[v]} (p = 0)', ls=':', hollow=True, dx=dx)
     ax.set_ylabel('P(Optimum)', color=TEXT)
-    ax.set_title('(a) P(Optimum) bei p = 5', loc='left', color=TEXT, fontsize=11)
+    ax.set_title(f'(a) P(Optimum) bei p = {pmax}', loc='left', color=TEXT, fontsize=11)
     ax.legend(frameon=False, fontsize=8, loc='lower left')
 
     ax = axes[1]
@@ -108,13 +115,15 @@ def main():
         draw(ax, data[v], 'tts_par', COLOR[v], f'{NAME[v]} parallel', ls='--', dx=dx)
         draw(ax, data[v], 'tts_rand', COLOR[v], f'Raten {RANDOM[v]}', ls=':', hollow=True, dx=dx)
     ax.set_ylabel('TTS* [Schaltkreisschichten]', color=TEXT)
-    ax.set_title('(b) TTS*', loc='left', color=TEXT, fontsize=11)
+    ax.set_title(f'(b) TTS*, p ≤ {pmax}', loc='left', color=TEXT, fontsize=11)
     ax.legend(frameon=False, fontsize=8, loc='upper left', ncol=2)
     for ax in axes:
         ax.set_xticks(sizes)
 
-    counts = ', '.join(f'{n} q: {len(data["x"][n]["p_opt"])}' for n in sizes)
-    fig.text(0.01, -0.04, f'Median, Balken: Min–Max über die Instanzen ({counts}). X auf der GPU '
+    counts = ', '.join(f'{n} q: ' + '/'.join(str(len(data[v][n]['p_opt'])) if n in data[v] else '–'
+                                             for v in ('x', 'grover')) for n in sizes)
+    fig.text(0.01, -0.07, f'Median, Balken: Min–Max über die Instanzen (X/Grover: {counts}).'
+             '\nX auf der GPU '
              '(CUAOA), Grover im zulässigen Unterraum (CPU), beide L-BFGS mit exaktem Gradienten, '
              '5 Starts + Warmstart. Parallel = ein Akkumulator je Zeitschritt.',
              fontsize=8.5, color=MUTED)
@@ -122,10 +131,12 @@ def main():
     fig.savefig(args.out, dpi=200, bbox_inches='tight')
     print(f'wrote {args.out}')
 
-    print(f"{'N':>3} {'var':6} {'P_rand':>9} {'P_opt5':>9} {'TTS seq':>9} {'TTS par':>9} "
+    print(f"{'N':>3} {'var':6} {'P_rand':>9} {'P_opt':>9} {'TTS seq':>9} {'TTS par':>9} "
           f"{'TTS rand':>9} {'seq/rand':>8} {'par/rand':>8}")
     for n in sizes:
         for v in ('x', 'grover'):
+            if n not in data[v]:
+                continue
             m = {k: np.nanmedian(a) for k, a in data[v][n].items()}
             print(f"{n:3d} {v:6} {m['p_rand']:9.2e} {m['p_opt']:9.2e} {m['tts_seq']:9.2e} "
                   f"{m['tts_par']:9.2e} {m['tts_rand']:9.2e} {m['tts_seq'] / m['tts_rand']:8.1f} "

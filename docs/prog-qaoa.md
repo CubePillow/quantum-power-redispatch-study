@@ -498,34 +498,34 @@ python tts_scan.py --sizes 2x4 2x5 2x6 --seeds 1-10 --variants x --backend cuaoa
 **GPU-Scan** (`gpu_scan.py`): Auf den GPU-Knoten soll keine hohe CPU-Last entstehen. Deshalb ist der Lauf dreigeteilt:
 
 1. `prepare` (lokal, CPU): je Instanz die Diagonale f/scale, die Indizes der zulässigen Zustände und ihre exakte Zielfunktion als `.npz`.
-2. `run` (GPU, Slurm-Array): Optimierung mit CUAOA für p = 1…5, 5 Starts + Warmstart, L-BFGS ≤ 300 Iterationen; auf der CPU nur Dateien laden und P_opt, P(zulässig), Ratio aufsummieren.
-3. `merge` (lokal): Shards zusammenführen, Knoten/GPU/Slurm-Job und Laufzeiten ergänzen, Tiefe L(p) und TTS nachzählen. Die parallelen Tiefen kommen von `tts_parallel.py --scan`, der Plot von `plot_gpu.py`.
+2. `run` (GPU, Slurm-Array): Optimierung mit CUAOA für p = 1…10, 5 Starts + Warmstart, L-BFGS ≤ 300 Iterationen; auf der CPU nur Dateien laden und P_opt, P(zulässig), Ratio aufsummieren. Mit `--warm-from` zählen Tiefen aus einem früheren Lauf als erledigt, und die größte davon startet die nächste: So kamen p = 6…10 (Jobs 249272 und 249476) auf den Lauf mit p = 1…5 (Job 246612).
+3. `merge` (lokal): Shards zusammenführen, Knoten/GPU/Slurm-Job und Laufzeiten ergänzen, Tiefe L(p) und TTS nachzählen. Die parallelen Tiefen kommen von `tts_parallel.py --scan`, die Plots von `plot_gpu.py`, `plot_variants.py` und `plot_depth.py`. Kommen zu einer Instanz neue Tiefen hinzu, muss `tts_parallel.py` in eine leere Datei schreiben, denn es überspringt Instanzen, die schon in `--out` stehen.
 
-Daten: `docs/results/prog_qaoa/gpu_scan.jsonl` (eine Zeile je Instanz und p), `gpu_scan_meta.json` (Commit, Einstellungen, GPUs, Slurm-Jobs, Paketversionen, Laufzeiten), `docs/results/prog_qaoa_parallel/gpu_scan.jsonl`. Instanzen: die Team-Instanzen aus `instances/benchmarks/` (8 und 12 Daten-Qubits, 27 Stück) und eigene SimBench-Instanzen mit k = 3 bis 24 Daten-Qubits (n2_k3_T4 bis T6, n3_k3_T3/T4, n4_k3_T3). Bei den eigenen sind nur Seeds mit verschiedenem Netz dabei (4–5 je Größe). Gewichte 1:0:100:100, nur Variante X.
+Daten: `docs/results/prog_qaoa/gpu_scan.jsonl` (eine Zeile je Instanz und p), `gpu_scan_meta.json` (Commit, Einstellungen, GPUs, Slurm-Jobs, Paketversionen, Laufzeiten), `docs/results/prog_qaoa_parallel/gpu_scan.jsonl`. Instanzen: die Team-Instanzen aus `instances/benchmarks/` (8 und 12 Daten-Qubits, 34 Stück, davon 7 × n3_k4_T2 mit dem Team-Generator neu erzeugt) und eigene SimBench-Instanzen mit k = 3 bis 24 Daten-Qubits (n2_k3_T4 bis T6, n3_k3_T3/T4, n4_k3_T3). Bei den eigenen sind nur Seeds mit verschiedenem Netz dabei (4–5 je Größe). Gewichte 1:0:100:100, nur Variante X.
 
 ![GPU-Scan](figures/prog_qaoa/17_gpu_scan.png)
 
-| Daten-Qubits | Instanzen | P(opt) Raten | P(opt) p = 5 | P(zulässig) p = 5 | TTS* seq. | TTS* parallel | TTS Raten | seq. / Raten | parallel / Raten | GPU-Zeit je Instanz |
-| -----------: | --------: | -----------: | -----------: | ----------------: | --------: | ------------: | --------: | -----------: | ---------------: | ------------------: |
-|            8 |         8 |      3,9·10⁻³ |      4,8·10⁻² |              0,99 |   5,9·10⁵ |       3,0·10⁵ |   1,2·10³ |         498× |             257× |                 2 s |
-|           12 |        19 |      2,4·10⁻⁴ |      6,5·10⁻³ |              0,98 |   7,9·10⁶ |       3,3·10⁶ |   1,9·10⁴ |         416× |             174× |                 3 s |
-|           16 |         4 |      1,5·10⁻⁵ |      1,6·10⁻³ |              0,99 |   6,8·10⁷ |       1,9·10⁷ |   3,0·10⁵ |         226× |              63× |                10 s |
-|           18 |         5 |      3,8·10⁻⁶ |      1,3·10⁻⁴ |              0,96 |   2,7·10⁸ |       7,6·10⁷ |   1,2·10⁶ |         225× |              63× |                36 s |
-|           20 |         4 |      9,5·10⁻⁷ |      1,4·10⁻⁴ |              0,98 |   6,5·10⁸ |       1,5·10⁸ |   4,8·10⁶ |         134× |              32× |               139 s |
-|           24 |        14 |      6,0·10⁻⁸ |      2,6·10⁻⁵ |              0,98 |   5,0·10⁹ |       1,2·10⁹ |   7,7·10⁷ |          65× |              16× |             48 min |
+| Daten-Qubits | Instanzen | P(opt) Raten | P(opt) p = 5 | P(opt) p = 10 | P(zulässig) p = 10 | TTS* seq. | TTS* parallel | TTS Raten | seq. / Raten | parallel / Raten | GPU-Zeit je Instanz |
+| -----------: | --------: | -----------: | -----------: | ------------: | -----------------: | --------: | ------------: | --------: | -----------: | ---------------: | ------------------: |
+|            8 |         8 |      3,9·10⁻³ |      4,8·10⁻² |       6,7·10⁻² |               1,00 |   5,9·10⁵ |       3,0·10⁵ |   1,2·10³ |         498× |             257× |                21 s |
+|           12 |        26 |      2,4·10⁻⁴ |      5,8·10⁻³ |       4,8·10⁻³ |               0,99 |   1,1·10⁷ |       4,4·10⁶ |   1,9·10⁴ |         604× |             236× |                32 s |
+|           16 |         4 |      1,5·10⁻⁵ |      1,6·10⁻³ |       3,5·10⁻³ |               0,99 |   6,2·10⁷ |       1,7·10⁷ |   3,0·10⁵ |         204× |              56× |                81 s |
+|           18 |         5 |      3,8·10⁻⁶ |      1,3·10⁻⁴ |       8,8·10⁻⁶ |               0,99 |   2,4·10⁸ |       7,1·10⁷ |   1,2·10⁶ |         198× |              59× |               5 min |
+|           20 |         4 |      9,5·10⁻⁷ |      1,4·10⁻⁴ |       2,1·10⁻⁴ |               1,00 |   6,5·10⁸ |       1,5·10⁸ |   4,8·10⁶ |         134× |              32× |              20 min |
+|           24 |        14 |      6,0·10⁻⁸ |      2,6·10⁻⁵ |       3,1·10⁻⁵ |               0,99 |   4,4·10⁹ |       1,1·10⁹ |   7,7·10⁷ |          56× |              14× |             6,6 h |
 
-Mediane über die Instanzen. „Parallel“ = ein Akkumulator je Zeitschritt (`slice`).
+Mediane über die Instanzen, TTS* = Minimum über p = 1…10. „Parallel“ = ein Akkumulator je Zeitschritt (`slice`). GPU-Zeit für alle zehn Tiefen zusammen. Bei 12 Qubits sind gegenüber dem ersten Lauf die 7 n3_k4_T2-Instanzen dazugekommen; ihr TTS ist höher, daher der größere Median.
 
-- **P(Optimum)** liegt bei p = 5 deutlich über dem Raten. Der Faktor wächst mit der Größe, aber nicht gleichmäßig: 12× bei 8, 34× bei 18 und gut 400× bei 24 Daten-Qubits. Die Streuung über die Instanzen ist groß, bei 24 Qubits fast drei Größenordnungen.
-- **TTS*:** Raten bleibt bis 24 Qubits vorn, der Abstand schrumpft aber stetig: sequentiell von etwa 500× auf 65×, parallel von etwa 260× auf 16×. Ob und wo sich die Kurven kreuzen, lässt sich aus sechs Größen mit wenigen Instanzen nicht belastbar vorhersagen.
-- **GPU-Zeit** wächst ab 16 Qubits etwa wie 2^N. Darunter dominiert der feste Aufwand je Aufruf. Der ganze Scan (54 Instanzen) brauchte auf 4 GPUs 2:10–3:23 h.
+- **P(Optimum)** liegt deutlich über dem Raten: bei p = 10 17× bei 8 und gut 500× bei 24 Daten-Qubits. Von p = 5 auf p = 10 steigt P(opt) aber nicht überall, siehe unten (Abschnitt „Größere Tiefe“). Bei 18 Qubits fällt der Median sogar auf das Doppelte des Ratens. Die Streuung über die Instanzen ist groß, bei 24 Qubits fast drei Größenordnungen.
+- **TTS*:** Raten bleibt bis 24 Qubits vorn, der Abstand schrumpft aber stetig: sequentiell von etwa 500× auf 56×, parallel von etwa 260× auf 14×. Gegenüber p ≤ 5 sinkt TTS* nur um 0–14 %. Ob und wo sich die Kurven kreuzen, lässt sich aus sechs Größen mit wenigen Instanzen nicht belastbar vorhersagen.
+- **GPU-Zeit** wächst ab 16 Qubits etwa wie 2^N. Darunter dominiert der feste Aufwand je Aufruf. p = 1…5 (54 Instanzen) brauchte auf 4 GPUs 2:10–3:23 h. p = 6…10 kostet rund 7-mal so viel: Jede Schicht kostet proportional zu p, und L-BFGS braucht mit mehr Winkeln mehr Aufrufe. Eine 24-Qubit-Instanz brauchte dafür 5,6–6,6 h, sodass drei von sieben Array-Tasks am 12-h-Limit abbrachen und neu eingereicht wurden (Job 249476).
 - **L-BFGS (GPU) gegen COBYLA (CPU)** auf den Team-Instanzen, P(opt) bei p = 5, Median: n2_k3_T2 0,048 / 0,045, n2_k5_T2 0,0084 / 0,0083, n3_k3_T2 0,0073 / 0,0020, n2_k3_T3 0,0043 / 0,0065. Kein Optimierer ist durchweg besser.
 
 **Grenzen:**
 
 - **Diagonale auf der CPU:** Sie wird mit `programs.phase` über alle 2^N Zustände berechnet und braucht dabei rund 2^N × Register × 8 Byte. Bei N = 24 sind das etwa 1,6 GB. Die Diagonale direkt auf der GPU zu berechnen (Hinweis des Betreuers) ist offen.
 - **Weitere CPU-Teile:** Metriken, Enumeration der zulässigen Fahrpläne und das Zählen der Schaltkreistiefe für die TTS bleiben auf der CPU. Die Tiefenzählung mit PennyLane wird ab N ≈ 20 der langsamste Teil.
-- **GPU-Speicher:** Zustand (16 B) plus Diagonale (8 B) plus Gradienten-Puffer (16 B) pro Basiszustand. Mit 24 GB passen etwa N = 29. Gemessen auf der RTX 2060 SUPER (8 GB): 0,9 GB bei N = 24, also wären dort etwa N = 27 möglich.
+- **GPU-Speicher:** Zustand (16 B) plus Diagonale (8 B) plus Gradienten-Puffer (16 B) pro Basiszustand. Mit 24 GB passen etwa N = 29. Gemessen auf der RTX 2060 SUPER (8 GB): 0,9 GB bei N = 24, also wären dort etwa N = 27 möglich. Bei p = 10 und 27 Qubits wären es aber etwa 8 × 6,6 h ≈ 2 Tage je Instanz; deshalb endet X bei 24 Qubits.
 - **Optimierer:** L-BFGS statt COBYLA. Die Ergebnisse sind deshalb nicht 1:1 mit den CPU-Läufen oben vergleichbar.
 
 ## Grover im zulässigen Unterraum (`subspace.py`)
@@ -546,26 +546,53 @@ Es genügt also ein Vektor über die F zulässigen Fahrpläne statt über alle 2
 
 **Tests** (`test_subspace.py`, 4 Instanzen): Träger und exakte Zielfunktion stimmen mit `encoding.exact_objective` überein, scale und Phase mit `RedispatchPrograms`, Zustand und Erwartungswert mit `prog_qaoa.Simulator` (Abweichung ≤ 10⁻¹²), ebenso die Metriken. Der Gradient stimmt mit finiten Differenzen überein. Zusätzlich liefern die optimierten Winkel des früheren CPU-Laufs (`benchmarks_p5.jsonl`, n3_k3_T2) im Unterraum dasselbe P_opt (Abweichung 2·10⁻¹⁷).
 
-**Lauf** (`grover_scan.py`, lokal auf der CPU): dieselben 54 Instanzen wie der GPU-Scan, p = 1…5, 5 Starts + Warmstart, L-BFGS-B. Eine 24-Qubit-Instanz braucht 30–90 s, X auf der GPU braucht dafür rund 48 min. Daten: `docs/results/prog_qaoa/grover_subspace.jsonl`, parallele Tiefen in `docs/results/prog_qaoa_parallel/grover_subspace.jsonl`, Plot `plot_variants.py`.
+**Lauf** (`grover_scan.py`, lokal auf der CPU): dieselben 61 Instanzen wie der GPU-Scan und 14 größere, die nur Grover rechnet (n5_k3_T3 und n3_k3_T5 mit 30, n4_k3_T4 mit 32 Daten-Qubits, F bis 2,8 Mio.). p = 1…10, 5 Starts + Warmstart, L-BFGS-B. Für p = 1…5 braucht eine 24-Qubit-Instanz 30–90 s (X auf der GPU: rund 48 min). Bis p = 10 brauchen 30 Qubits 1,2–2,1 h und 32 Qubits 3–4,4 h je Instanz. Die gespeicherten `seconds` sind Wanduhrzeit; bei den ersten vier n5_k3_T3-Instanzen (16,5 h) lief gleichzeitig ein zweiter Scan und der Rechner war zeitweise im Ruhezustand, diese Zeiten sind also zu hoch. Daten: `docs/results/prog_qaoa/grover_subspace.jsonl`, parallele Tiefen in `docs/results/prog_qaoa_parallel/grover_subspace.jsonl`, Plot `plot_variants.py`.
 
 ![X gegen Grover](figures/prog_qaoa/18_x_vs_grover.png)
 
-| Daten-Qubits | P(opt) p = 5 X / Grover | TTS* seq. X / Grover | TTS* parallel X / Grover | TTS Raten \|+⟩ / U_feas | Grover seq. / U_feas |
-| -----------: | ----------------------: | -------------------: | -----------------------: | ----------------------: | -------------------: |
-|            8 |         4,8·10⁻² / 0,11 |    5,9·10⁵ / 4,0·10⁵ |        3,0·10⁵ / 3,0·10⁵ |       1,2·10³ / 9,7·10⁴ |                 4,1× |
-|           12 |     6,5·10⁻³ / 2,8·10⁻² |    7,9·10⁶ / 5,4·10⁶ |        3,3·10⁶ / 3,9·10⁶ |       1,9·10⁴ / 1,1·10⁶ |                 4,7× |
-|           16 |     1,6·10⁻³ / 4,4·10⁻³ |    6,8·10⁷ / 4,9·10⁷ |        1,9·10⁷ / 3,9·10⁷ |       3,0·10⁵ / 9,9·10⁶ |                 5,0× |
-|           18 |     1,3·10⁻⁴ / 2,2·10⁻³ |    2,7·10⁸ / 1,3·10⁸ |        7,6·10⁷ / 9,8·10⁷ |       1,2·10⁶ / 2,0·10⁷ |                 6,5× |
-|           20 |     1,4·10⁻⁴ / 1,0·10⁻³ |    6,5·10⁸ / 3,7·10⁸ |        1,5·10⁸ / 3,0·10⁸ |       4,8·10⁶ / 7,7·10⁷ |                 4,7× |
-|           24 |     2,6·10⁻⁵ / 1,4·10⁻⁴ |    5,0·10⁹ / 3,5·10⁹ |        1,2·10⁹ / 2,8·10⁹ |       7,7·10⁷ / 4,1·10⁸ |                 8,6× |
+| Daten-Qubits | Instanzen X / Grover | P(opt) p = 10 X / Grover | TTS* seq. X / Grover | TTS* parallel X / Grover | TTS Raten \|+⟩ / U_feas | Grover seq. / U_feas |
+| -----------: | -------------------: | -----------------------: | -------------------: | -----------------------: | ----------------------: | -------------------: |
+|            8 |                8 / 8 |          6,7·10⁻² / 0,13 |    5,9·10⁵ / 4,0·10⁵ |        3,0·10⁵ / 3,0·10⁵ |       1,2·10³ / 9,7·10⁴ |                 4,1× |
+|           12 |              26 / 26 |      4,8·10⁻³ / 3,5·10⁻² |    1,1·10⁷ / 7,2·10⁶ |        4,4·10⁶ / 5,2·10⁶ |       1,9·10⁴ / 1,9·10⁶ |                 3,8× |
+|           16 |                4 / 4 |      3,5·10⁻³ / 9,2·10⁻³ |    6,2·10⁷ / 4,9·10⁷ |        1,7·10⁷ / 3,9·10⁷ |       3,0·10⁵ / 9,9·10⁶ |                 5,0× |
+|           18 |                5 / 5 |      8,8·10⁻⁶ / 4,3·10⁻³ |    2,4·10⁸ / 1,3·10⁸ |        7,1·10⁷ / 9,8·10⁷ |       1,2·10⁶ / 2,0·10⁷ |                 6,5× |
+|           20 |                4 / 4 |      2,1·10⁻⁴ / 2,1·10⁻³ |    6,5·10⁸ / 3,5·10⁸ |        1,5·10⁸ / 2,8·10⁸ |       4,8·10⁶ / 7,7·10⁷ |                 4,5× |
+|           24 |              14 / 14 |      3,1·10⁻⁵ / 2,9·10⁻⁴ |    4,4·10⁹ / 3,3·10⁹ |        1,1·10⁹ / 2,7·10⁹ |       7,7·10⁷ / 4,1·10⁸ |                 8,2× |
+|           30 |                – / 9 |             – / 2,1·10⁻⁵ |         – / 7,9·10¹⁰ |             – / 6,3·10¹⁰ |            – / 5,6·10⁹ |                  14× |
+|           32 |                – / 5 |             – / 6,9·10⁻⁶ |         – / 2,4·10¹¹ |             – / 2,0·10¹¹ |           – / 1,7·10¹⁰ |                  14× |
 
-Mediane über die Instanzen. Der TTS des Ratens über U_feas enthält die Tiefe der Zustandspräparation.
+Mediane über die Instanzen, TTS* = Minimum über p = 1…10. Der TTS des Ratens über U_feas enthält die Tiefe der Zustandspräparation.
 
-- **P(opt):** Grover liegt bei allen Größen über X, aber nur 5–11× über seinem eigenen Raten (U_feas). X verstärkt gegenüber |+⟩ viel stärker, startet aber auch viel tiefer.
-- **TTS* sequentiell:** Grover ist bei allen Größen etwas besser als X (1,4–2,2×).
-- **TTS* parallel:** Ab 12 Daten-Qubits ist X besser als Grover, bei 24 Qubits 2,3×. Die Parallelisierung hilft X viel mehr (bis 4×) als Grover (≈ 1,3×), weil bei Grover der Mixer mit zweimal U_feas je Schicht die Tiefe bestimmt.
-- **Raten bleibt vorn:** |+⟩-Raten hat überall den kleinsten TTS, weil seine Tiefe 1 ist. Grover bleibt 4–9× hinter dem Raten über U_feas und nähert sich ihm nicht an. Bei X schrumpft der Abstand zum Raten über |+⟩ mit der Größe (siehe GPU-Scan).
-- **Größere Instanzen:** Für Grover ist jetzt nicht mehr die Simulation die Grenze, sondern die Tiefenzählung mit PennyLane und die Prüfung der Festkomma-Auflösung über k^n Konfigurationen je Zeitscheibe.
+- **P(opt):** Grover liegt bei allen Größen über X, aber nur 6–30× über seinem eigenen Raten (U_feas). X verstärkt gegenüber |+⟩ viel stärker, startet aber auch viel tiefer.
+- **TTS* sequentiell:** Grover ist bei allen Größen etwas besser als X (1,2–1,9×).
+- **TTS* parallel:** Ab 12 Daten-Qubits ist X besser als Grover, bei 24 Qubits 2,4×. Die Parallelisierung hilft X viel mehr (bis 4×) als Grover (≈ 1,3×), weil bei Grover der Mixer mit zweimal U_feas je Schicht die Tiefe bestimmt.
+- **Raten bleibt vorn:** |+⟩-Raten hat überall den kleinsten TTS, weil seine Tiefe 1 ist. Grover bleibt 4–8× hinter dem Raten über U_feas bis 24 Qubits und 14× bei 30 und 32 Qubits; der Abstand wächst also mit der Größe. Bei X schrumpft der Abstand zum Raten über |+⟩ mit der Größe (siehe GPU-Scan).
+- **Größere Instanzen:** Für Grover ist nicht mehr die Simulation die Grenze (32 Qubits in wenigen Stunden auf dem Laptop), sondern die Tiefenzählung mit PennyLane und die Prüfung der Festkomma-Auflösung über k^n Konfigurationen je Zeitscheibe.
+
+## Größere Tiefe p (bis 10)
+
+Beide Varianten wurden auf allen Instanzen bis p = 10 optimiert, jeweils mit Warmstart aus p − 1 (`plot_depth.py`).
+
+![P(opt) und TTS über p](figures/prog_qaoa/19_depth_scan.png)
+
+| Daten-Qubits | X: Ratio p = 5 → 10 | X: P(opt) p = 5 → 10 | X: P(opt) gefallen | Grover: Ratio p = 5 → 10 | Grover: P(opt) p = 5 → 10 |
+| -----------: | ------------------: | -------------------: | -----------------: | -----------------------: | ------------------------: |
+|            8 |       0,844 → 0,962 |  4,8·10⁻² → 6,7·10⁻² |              1 / 8 |            0,986 → 0,993 |             0,11 → 0,13 |
+|           12 |       0,886 → 0,947 |  5,8·10⁻³ → 4,8·10⁻³ |             9 / 26 |            0,964 → 0,982 |     2,2·10⁻² → 3,5·10⁻² |
+|           16 |       0,905 → 0,948 |  1,6·10⁻³ → 3,5·10⁻³ |              0 / 4 |            0,954 → 0,975 |     4,4·10⁻³ → 9,2·10⁻³ |
+|           18 |       0,810 → 0,861 |  1,3·10⁻⁴ → 8,8·10⁻⁶ |              4 / 5 |            0,946 → 0,973 |     2,2·10⁻³ → 4,3·10⁻³ |
+|           20 |       0,905 → 0,933 |  1,4·10⁻⁴ → 2,1·10⁻⁴ |              2 / 4 |            0,937 → 0,960 |     1,0·10⁻³ → 2,1·10⁻³ |
+|           24 |       0,865 → 0,914 |  2,6·10⁻⁵ → 3,1·10⁻⁵ |             5 / 14 |            0,949 → 0,969 |     1,4·10⁻⁴ → 2,9·10⁻⁴ |
+|           30 |                   – |                    – |                  – |            0,951 → 0,970 |     9,2·10⁻⁶ → 2,1·10⁻⁵ |
+|           32 |                   – |                    – |                  – |            0,954 → 0,967 |     3,6·10⁻⁶ → 6,9·10⁻⁶ |
+
+Mediane; „Ratio“ = Approximationsverhältnis (Erwartungswert relativ zum Optimum), „P(opt) gefallen“ = Instanzen mit P(opt, 10) < P(opt, 5).
+
+- **Erwartungswert:** Das Approximationsverhältnis steigt von p = 5 auf p = 10 bei jeder Instanz beider Varianten. Optimierer und Warmstart funktionieren also auch bei größerem p.
+- **Grover:** P(opt) steigt bei allen 75 Instanzen, von p = 5 auf p = 10 um den Faktor 1,03–2,8 (Median je Größe 1,2–2,3). Die Kurven in (b) sind glatt und haben bis p = 10 nicht gesättigt.
+- **X:** P(opt) fällt bei 21 von 61 Instanzen zwischen p = 5 und p = 10, obwohl der Erwartungswert besser wird. L-BFGS minimiert den Erwartungswert; mit mehr Schichten verteilt der X-Mixer Gewicht auf viele fast optimale Fahrpläne, nicht unbedingt auf das eine Optimum. Am stärksten bei 18 Qubits (4 von 5 Instanzen). Für TTS zählt aber nur P(opt).
+- **TTS:** Weil die Tiefe L(p) linear mit p wächst, P(opt) aber langsamer, lohnt sich größeres p für TTS kaum. TTS* (Median) sinkt von p ≤ 5 auf p ≤ 10 um höchstens 14 % (X) bzw. 8 % (Grover), oft gar nicht. Die beste Tiefe (Median über die Instanzen) ist meist p = 1; bei X mit 16–24 Qubits p = 4–6, bei Grover mit 30 Qubits p = 10. Raten bleibt bei allen Größen vorn (alle Kurven in (c, d) über 1).
+- **Folgerung:** Wenn das Ziel P(opt) bzw. TTS ist, sollte der Optimierer auch darauf zielen, z. B. CVaR oder die Wahrscheinlichkeit der besten Zustände statt des Erwartungswerts. Das ist offen.
 
 ---
 
