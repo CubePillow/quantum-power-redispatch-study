@@ -9,7 +9,12 @@ get_qubo_obj_normed of Lee et al., with exact instead of analytic bounds), and
     F_mu = mu_C C~ + mu_W W~ + mu_O O~ + lambda_D D~
 
 with mu on a simplex grid (step 1/--grid, default 3 -> 10 weight vectors,
-corners included) and lambda_D fixed (--lambda-d, default 1). In raw units this
+corners included) or, with --weights random, --n-weights vectors drawn
+uniformly from the simplex (Dirichlet(1, 1, 1), --weight-seed; the same for
+every instance and method, as in Kotil et al.), and lambda_D fixed
+(--lambda-d, default 1). Many random weights go with --modes transfer (one
+optimisation); a fixed total budget is n_weights x shots, e.g. 10 x 10 =
+50 x 2 = 100 x 1. In raw units this
 is the weight vector (mu_C / span_C, ..., lambda_D / span_D), so every method
 of paper_compare.py runs unchanged on it (same penalty rule, cost scaling and
 optimiser).
@@ -43,7 +48,9 @@ References without a circuit (mode '-'):
 Usage (from examples/benchmarks/):
     python pareto_compare.py n2_k3_T2 --limit 2 --methods GM-QAOA      # quick test
     python pareto_compare.py n2_k3_T2 n2_k4_T2 --sample 15
-Results go to pareto_results.csv (one row per instance, method and mode) and
+    python pareto_compare.py n3_k3_T2 --weights random --n-weights 100 --modes transfer
+Results go to pareto_results.csv (random weights: pareto_results_random<K>_s<seed>.csv;
+one row per instance, method and mode) and
 the fronts (normalised C, W, O, D of the found and the exact front) to
 pareto_results_fronts.jsonl; finished rows are skipped on a restart.
 """
@@ -102,6 +109,11 @@ def hypervolume(P, ref):
 def weight_grid(H):
     """mu = (mu_C, mu_W, mu_O) on the simplex with step 1/H, corners included."""
     return [np.array(c) / H for c in itertools.product(range(H + 1), repeat=3) if sum(c) == H]
+
+
+def weight_random(K, seed):
+    """K weights mu drawn uniformly from the simplex (Dirichlet(1, 1, 1)), the same for every instance."""
+    return list(np.random.default_rng(seed).dirichlet(np.ones(3), size=K))
 
 
 # ---------------------------------------------------------------------------
@@ -220,16 +232,26 @@ def main():
     ap.add_argument('--modes', nargs='+', choices=['full', 'transfer'], default=['full', 'transfer'])
     ap.add_argument('--p-list', type=int, nargs='+', default=[1, 2, 3, 4],
                     help='depths optimised one after another, the last one is used (default 1 2 3 4)')
+    ap.add_argument('--weights', choices=['grid', 'random'], default='grid',
+                    help='mu on a simplex grid (default) or drawn uniformly from the simplex')
     ap.add_argument('--grid', type=int, default=3, help='simplex step 1/grid for mu (default 3: 10 weights)')
+    ap.add_argument('--n-weights', type=int, default=100, help='number of random weights (default 100)')
+    ap.add_argument('--weight-seed', type=int, default=0, help='seed of the random weights (default 0)')
     ap.add_argument('--lambda-d', type=float, default=1.0, help='fixed weight of the normalised D (default 1)')
     ap.add_argument('--shots', type=int, default=1000, help='measurements per weight vector (default 1000)')
     ap.add_argument('--limit', type=int, help='first instances per size only')
     ap.add_argument('--sample', type=int, help='random instances per size (same draw as paper_compare.py)')
     ap.add_argument('--shard', help='I/K: only every K-th instance from the I-th on')
-    ap.add_argument('--output', type=Path, default=HERE / 'pareto_results.csv')
+    ap.add_argument('--output', type=Path,
+                    help='default pareto_results.csv (grid) or pareto_results_random<K>_s<seed>.csv')
     args = ap.parse_args()
     print('backend:', pc.BACKEND, flush=True)
-    weights = weight_grid(args.grid)
+    if args.weights == 'random':
+        weights = weight_random(args.n_weights, args.weight_seed)
+        args.output = args.output or HERE / f'pareto_results_random{args.n_weights}_s{args.weight_seed}.csv'
+    else:
+        weights = weight_grid(args.grid)
+        args.output = args.output or HERE / 'pareto_results.csv'
     fronts_file = args.output.with_name(args.output.stem + '_fronts.jsonl')
 
     done = set()
@@ -266,7 +288,7 @@ def main():
                         if r['shots'] not in (10, args.shots, ''):
                             continue
                         print(f"{name:22s} {m:20s} {r['mode']:8s} shots={r['shots']!s:5s} HV={r['HV_ratio']:.3f} "
-                              f"cov={r['coverage']:.2f} ({r['front_found']}/{r['front_exact']}) "
+                              f"cov={r['coverage']:.2f} ({round(r['coverage'] * r['front_exact'])}/{r['front_exact']}) "
                               f"hit={r['hit_rate']:.2f} it={r['iterations']} {r['seconds']:.0f}s", flush=True)
                     wr.writerows(rows)
                     f.flush()
