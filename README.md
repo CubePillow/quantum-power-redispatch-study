@@ -72,6 +72,8 @@ Per weight: QAOA, then measurements; the feasible samples of all weights are poo
 compared with the exact front (coverage, hypervolume ratio).
 Modes: `full` (angles per weight) and `transfer` (angles once at the centre weight, reused).
 References: uniform sampling of feasible schedules, exact weighted-sum optimum.
+Experiment A (is transfer usable?): `--sample 15` on all sizes, then `python pareto_compare.py --exp-a pareto_results.csv`
+compares full and transfer paired by instance (table + two figures).
 `pareto_example.py`: one worked example (`n3_k3_T2/seed_005`) with figures.
 
 ## What we change compared with the paper

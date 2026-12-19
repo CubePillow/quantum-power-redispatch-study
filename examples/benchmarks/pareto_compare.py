@@ -49,6 +49,11 @@ Usage (from examples/benchmarks/):
     python pareto_compare.py n2_k3_T2 --limit 2 --methods GM-QAOA      # quick test
     python pareto_compare.py n2_k3_T2 n2_k4_T2 --sample 15
     python pareto_compare.py n3_k3_T2 --weights random --n-weights 100 --modes transfer
+Experiment A (is transfer usable?): run both modes on 15 instances per size,
+then compare them paired by instance (coverage, HV ratio, hit rate, optimiser
+iterations, share of instances with transfer >= full, Wilcoxon test):
+    python pareto_compare.py n2_k3_T2 n2_k4_T2 n2_k3_T3 n3_k3_T2 n2_k5_T2 n2_k6_T2 --sample 15
+    python pareto_compare.py --exp-a pareto_results.csv     # -> expA_summary.csv, expA_*.png
 Results go to pareto_results.csv (random weights: pareto_results_random<K>_s<seed>.csv;
 one row per instance, method and mode) and
 the fronts (normalised C, W, O, D of the found and the exact front) to
@@ -224,10 +229,110 @@ def run_instance(name, prob, methods, modes, weights, p_list, shots, front_shots
     return rows, fronts
 
 
+# ---------------------------------------------------------------------------
+# Experiment A: full vs. transfer (analysis of a results file)
+# ---------------------------------------------------------------------------
+SIZE_ORDER = ['n2_k3_T2', 'n2_k4_T2', 'n2_k3_T3', 'n3_k3_T2', 'n2_k5_T2', 'n2_k6_T2']
+COL = {'X mixer + penalty': 'C0', 'GM-QAOA': 'C1', 'IF-QAOA': 'C2', 'Prog-QAOA (X)': 'C4',
+       'Prog-QAOA (Grover)': 'C5'}
+
+
+def exp_a_paired(df, shots):
+    """One row per (size, N, method, instance) with the full and transfer values at `shots`."""
+    q = df[df['mode'].isin(['full', 'transfer']) & (df['shots'] == shots)]
+    w = q.pivot_table(index=['size', 'N', 'method', 'instance'], columns='mode',
+                      values=['coverage', 'HV_ratio', 'hit_rate', 'iterations'])
+    w.columns = [f'{v}_{m}' for v, m in w.columns]
+    return w.dropna().reset_index()
+
+
+def exp_a_summary(pr):
+    """Medians per (size, method); paired share and Wilcoxon test on coverage."""
+    import pandas as pd
+    from scipy.stats import wilcoxon
+    rows = []
+    for (size, N, m), g in pr.groupby(['size', 'N', 'method']):
+        r = dict(size=size, N=N, method=m, instances=len(g))
+        for v in ['coverage', 'HV_ratio', 'hit_rate', 'iterations']:
+            r[f'{v}_full'], r[f'{v}_transfer'] = g[f'{v}_full'].median(), g[f'{v}_transfer'].median()
+        d = g['coverage_transfer'] - g['coverage_full']
+        r['coverage_ratio'] = (g['coverage_transfer'] / g['coverage_full'].replace(0, np.nan)).median()
+        r['share_transfer_ge_full'] = (d >= 0).mean()
+        r['p_wilcoxon'] = (float(wilcoxon(d, zero_method='zsplit').pvalue)
+                           if len(d) > 1 and (d != 0).any() else np.nan)
+        rows.append(r)
+    out = pd.DataFrame(rows)
+    order = [s for s in SIZE_ORDER if s in set(out['size'])] + sorted(set(out['size']) - set(SIZE_ORDER))
+    out['size'] = pd.Categorical(out['size'], order)
+    return out.sort_values(['size', 'method']).reset_index(drop=True)
+
+
+def exp_a_plots(df, pr, out):
+    """expA_scatter.png: coverage full vs transfer per instance; expA_curves.png: median coverage over shots."""
+    import matplotlib.pyplot as plt
+    sizes = [s for s in SIZE_ORDER if s in set(pr['size'])]
+    methods = [m for m in COL if m in set(pr['method'])]
+    fig, axs = plt.subplots(1, len(methods), figsize=(3.2 * len(methods), 3.3), squeeze=False)
+    for ax, m in zip(axs[0], methods):
+        g = pr[pr['method'] == m]
+        for s, mk in zip(sizes, 'os^vDP'):
+            h = g[g['size'] == s]
+            if len(h):
+                ax.scatter(h['coverage_full'], h['coverage_transfer'], s=16, marker=mk, alpha=0.7,
+                           label=f"{s} (N = {h['N'].iloc[0]})")
+        ax.plot([0, 1], [0, 1], 'k:', lw=1)
+        ax.set(xlim=(0, 1), ylim=(0, 1), title=m, xlabel='coverage, full')
+    axs[0, 0].set_ylabel('coverage, transfer')
+    axs[0, -1].legend(fontsize=6, loc='lower right')
+    plt.tight_layout(); plt.savefig(out / 'expA_scatter.png', dpi=150); plt.close(fig)
+
+    q = df[df['mode'].isin(['full', 'transfer']) & df['shots'].notna()]
+    fig, axs = plt.subplots(1, len(sizes), figsize=(3.4 * len(sizes), 3.2), sharey=True, squeeze=False)
+    for ax, s in zip(axs[0], sizes):
+        d = q[q['size'] == s]
+        for (m, mo), g in d.groupby(['method', 'mode']):
+            c = g.groupby('shots')['coverage'].median()
+            ax.plot(c.index, c.values, color=COL.get(m, 'k'), ls='-' if mo == 'full' else '--',
+                    label=m if mo == 'full' else None)
+        ax.set(xscale='log', title=f"{s} (N = {d['N'].iloc[0]})", xlabel='measurements per weight')
+    axs[0, 0].set_ylabel('coverage (median)\nsolid: full, dashed: transfer')
+    axs[0, 0].legend(fontsize=6)
+    plt.tight_layout(); plt.savefig(out / 'expA_curves.png', dpi=150); plt.close(fig)
+
+
+def experiment_a(results, shots=10, out=None):
+    """Experiment A on a results file: paired full vs. transfer per method and instance set.
+    Writes expA_summary.csv, expA_scatter.png, expA_curves.png next to `results` (or into `out`)."""
+    import pandas as pd
+    results = Path(results)
+    out = Path(out) if out else results.parent
+    df = pd.read_csv(results)
+    df['shots'] = pd.to_numeric(df['shots'], errors='coerce')
+    pr = exp_a_paired(df, shots)
+    if pr.empty:
+        raise SystemExit(f'no instance with both modes at shots = {shots}')
+    tab = exp_a_summary(pr)
+    out.mkdir(parents=True, exist_ok=True)
+    tab.to_csv(out / 'expA_summary.csv', index=False)
+    exp_a_plots(df, pr, out)
+    show = ['size', 'N', 'method', 'instances', 'coverage_full', 'coverage_transfer', 'coverage_ratio',
+            'share_transfer_ge_full', 'p_wilcoxon', 'hit_rate_full', 'hit_rate_transfer',
+            'iterations_full', 'iterations_transfer']
+    with pd.option_context('display.width', 220, 'display.max_columns', 30):
+        print(f'Experiment A: {shots} measurements per weight, medians over instances')
+        print(tab[show].round(3).to_string(index=False))
+    print('wrote', out / 'expA_summary.csv', out / 'expA_scatter.png', out / 'expA_curves.png')
+    return tab
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument('sizes', nargs='+', help='benchmark folders, e.g. n2_k3_T2')
+    ap.add_argument('sizes', nargs='*', help='benchmark folders, e.g. n2_k3_T2')
+    ap.add_argument('--exp-a', type=Path, metavar='RESULTS',
+                    help='no run: analyse experiment A (full vs. transfer) of a results file')
+    ap.add_argument('--exp-a-shots', type=int, default=10,
+                    help='measurements per weight compared in experiment A (default 10)')
     ap.add_argument('--methods', nargs='+', choices=QAOA + REFS, default=QAOA + REFS)
     ap.add_argument('--modes', nargs='+', choices=['full', 'transfer'], default=['full', 'transfer'])
     ap.add_argument('--p-list', type=int, nargs='+', default=[1, 2, 3, 4],
@@ -245,6 +350,11 @@ def main():
     ap.add_argument('--output', type=Path,
                     help='default pareto_results.csv (grid) or pareto_results_random<K>_s<seed>.csv')
     args = ap.parse_args()
+    if args.exp_a:
+        experiment_a(args.exp_a, args.exp_a_shots)
+        return
+    if not args.sizes:
+        ap.error('give benchmark folders, or --exp-a RESULTS')
     print('backend:', pc.BACKEND, flush=True)
     if args.weights == 'random':
         weights = weight_random(args.n_weights, args.weight_seed)
