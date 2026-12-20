@@ -53,8 +53,8 @@ Experiment A (is transfer usable?): run both modes on 15 instances per size,
 then compare them paired by instance (coverage, HV ratio, hit rate, optimiser
 iterations, share of instances with transfer >= full, Wilcoxon test):
     python pareto_compare.py n2_k3_T2 n2_k4_T2 n2_k3_T3 n3_k3_T2 n2_k5_T2 n2_k6_T2 --sample 15
-    python pareto_compare.py --exp-a pareto_results.csv     # -> expA_summary.csv, expA_*.png
-Results go to pareto_results.csv (random weights: pareto_results_random<K>_s<seed>.csv;
+    python pareto_compare.py --exp-a pareto_results_crn.csv     # -> expA_summary.csv, expA_*.png
+Results go to pareto_results_crn.csv (random weights: pareto_results_crn_random<K>_s<seed>.csv;
 one row per instance, method and mode) and
 the fronts (normalised C, W, O, D of the found and the exact front) to
 pareto_results_fronts.jsonl; finished rows are skipped on a restart.
@@ -74,8 +74,13 @@ import paper_compare as pc
 HERE = Path(__file__).resolve().parent
 QAOA = pc.METHODS
 REFS = ['Uniform (feasible)', 'Exact (weighted sum)']
+# Version of the measurement random numbers. 'crn' = common random numbers: one seed per
+# instance for all methods and modes (since 2026-12-20). Files written before have no
+# column 'rng' (one seed per method); rows of the two kinds must not be mixed.
+RNG = 'crn'
 FIELDS = ['size', 'N', 'instance', 'method', 'mode', 'p', 'n_weights', 'shots', 'HV_ratio',
-          'coverage', 'front_found', 'front_exact', 'hit_rate', 'P_feasible', 'iterations', 'seconds']
+          'coverage', 'front_found', 'front_exact', 'hit_rate', 'P_feasible', 'iterations', 'seconds',
+          'rng']
 TERMS = ['C', 'W', 'O', 'D']
 
 
@@ -182,7 +187,10 @@ def run_instance(name, prob, methods, modes, weights, p_list, shots, front_shots
     for method in methods:
         for mode in (modes if method in QAOA else ['-']):
             t0 = time.time()
-            rng = np.random.default_rng(zlib.crc32(f'{name}|{method}|{mode}'.encode()))
+            # the same random numbers for every method and mode of an instance (common
+            # random numbers): equal probabilities give equal measurements, e.g. GM-QAOA and
+            # Prog-QAOA (Grover), whose states agree, so differences come from the methods only
+            rng = np.random.default_rng(zlib.crc32(name.encode()))
             seqs, p_feas, iters = [], [], 0              # per weight: measured schedules in order
             if method in QAOA and mode == 'transfer':
                 w = prob.raw_weights(centre)
@@ -220,7 +228,7 @@ def run_instance(name, prob, methods, modes, weights, p_list, shots, front_shots
                 if s in ('', fs):
                     front = dict(instance=name, method=method, mode=mode, shots=s,
                                  points=approx.round(6).tolist(), schedules=sorted(found))
-                rows.append(dict(instance=name, method=method, mode=mode,
+                rows.append(dict(instance=name, method=method, mode=mode, rng=RNG,
                                  p=p_list[-1] if method in QAOA else '', n_weights=len(weights),
                                  shots=s, hit_rate=hits / len(weights), P_feasible=float(np.mean(p_feas)),
                                  iterations=iters, seconds=sec, **met))
@@ -358,16 +366,20 @@ def main():
     print('backend:', pc.BACKEND, flush=True)
     if args.weights == 'random':
         weights = weight_random(args.n_weights, args.weight_seed)
-        args.output = args.output or HERE / f'pareto_results_random{args.n_weights}_s{args.weight_seed}.csv'
+        args.output = args.output or HERE / f'pareto_results_{RNG}_random{args.n_weights}_s{args.weight_seed}.csv'
     else:
         weights = weight_grid(args.grid)
-        args.output = args.output or HERE / 'pareto_results.csv'
+        args.output = args.output or HERE / f'pareto_results_{RNG}.csv'
     fronts_file = args.output.with_name(args.output.stem + '_fronts.jsonl')
 
     done = set()
     if args.output.exists():
         with args.output.open(encoding='utf-8') as f:
-            done = {(r['instance'], r['method'], r['mode']) for r in csv.DictReader(f)}
+            old = list(csv.DictReader(f))
+        if old and any(r.get('rng') != RNG for r in old):
+            raise SystemExit(f'{args.output} holds results of another random-number version '
+                             f'(column rng != {RNG!r}); continue in a new --output file')
+        done = {(r['instance'], r['method'], r['mode']) for r in old}
     new = not args.output.exists()
     with args.output.open('a', newline='', encoding='utf-8') as f, \
             fronts_file.open('a', encoding='utf-8') as ff:

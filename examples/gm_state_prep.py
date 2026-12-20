@@ -44,6 +44,18 @@ Modes:
                        reproduce the reported P(optimum).
   --layer INSTANCE...  gate count of one full GM-QAOA layer in one-hot encoding:
                        U_C + Grover mixer, plus the initial A (CSV with --output).
+  --check-mcp          the controlled phase with ancillas (--mcp chain / tree)
+                       against the exact operation, N = 1 .. 9.
+
+Controlled phase of the Grover mixer (--mcp, for the resource table, --layer
+and --qaoa). It dominates the mixer when decomposed without ancillas.
+  none   qml.ctrl(PhaseShift), PennyLane's decomposition without work wires
+         (about N^2 CNOT, the numbers in docs/gm-qaoa.md and the benchmark).
+  chain  N - 2 clean ancillas, Toffoli ladder computes the AND of the N
+         qubits, one controlled phase, ladder undone: 12 N - 22 CNOT,
+         depth linear in N.
+  tree   the same Toffolis as a balanced tree: same CNOT count and ancillas,
+         depth ~ log2 N. Ancillas start and end in |0>.
 
 Cost layer U_C in one-hot encoding (--layer, --qaoa --cost pauli). GM-QAOA
 never puts amplitude on infeasible schedules, so U_C may take any value there.
@@ -71,6 +83,10 @@ Usage (from examples/):
         --from-result ../docs/results/gm_qaoa/n3_k3_T2/seed_001.json --cost pauli
     python gm_state_prep.py --layer benchmarks/n3_k3_T2/seed_001.json \\
         benchmarks/n2_k3_T3/seed_001.json benchmarks/n2_k5_T2/seed_001.json
+    python gm_state_prep.py --check-mcp
+    python gm_state_prep.py --sizes 3x3x2 2x5x2 3x5x2 3x3x8 --mcp tree
+    python gm_state_prep.py --layer benchmarks/n3_k3_T2/seed_001.json --mcp tree
+    python gm_state_prep.py --qaoa legacy/instances/small.json --p 2 --mcp tree --cost pauli
 """
 import argparse
 import csv
@@ -223,18 +239,82 @@ def n_qubits(method, n, k, T):
     return n * T * (b_of(k) if method == 'binary-path' else k)
 
 
-def zero_phase(beta, wires):
-    """exp(-i beta) on |0...0>, identity elsewhere."""
+MCP_MODES = ['none', 'chain', 'tree']
+
+
+def n_ancillas(N, mcp='none'):
+    """Ancilla qubits of the N-qubit controlled phase: none, or N - 2 for chain/tree."""
+    return 0 if mcp == 'none' or N <= 2 else N - 2
+
+
+def ancilla_wires(N, mcp='none'):
+    """Ancilla wire labels after the data wires 0 .. N-1."""
+    return list(range(N, N + n_ancillas(N, mcp)))
+
+
+def phase_all_ones(phi, wires, mcp='none', work=()):
+    """exp(i phi) on |1...1> of `wires`, identity elsewhere.
+
+    mcp='none'   qml.ctrl(PhaseShift), decomposed by PennyLane without work
+                 wires (about N^2 CNOT).
+    mcp='chain'  Toffoli ladder: the AND of the controls is computed into
+                 N - 2 clean ancillas one after another, then one controlled
+                 phase, then the ladder is undone (ancillas back to |0>):
+                 2(N - 2) Toffoli + 1 CPhase, linear CNOT count and depth.
+    mcp='tree'   the same N - 2 Toffoli, but as a balanced tree: pairs are
+                 combined in parallel, so the depth grows like log2(N)."""
+    N = len(wires)
+    if N == 1:
+        qml.PhaseShift(phi, wires=wires[0])
+        return
+    if mcp == 'none' or N == 2:
+        qml.ctrl(qml.PhaseShift(phi, wires=wires[-1]), control=wires[:-1])
+        return
+    free = list(work)
+    if len(free) < N - 2:
+        raise ValueError(f'{mcp}: needs {N - 2} ancillas, got {len(free)}')
+    steps = []                                   # (control, control, target)
+    if mcp == 'chain':
+        prev = wires[0]
+        for q in wires[1:-1]:
+            t = free.pop(0)
+            steps.append((prev, q, t))
+            prev = t
+        last = [prev, wires[-1]]
+    elif mcp == 'tree':
+        queue = list(wires)
+        while len(queue) > 2:
+            nxt = []
+            for i in range(0, len(queue) - 1, 2):
+                t = free.pop(0)
+                steps.append((queue[i], queue[i + 1], t))
+                nxt.append(t)
+            if len(queue) % 2:
+                nxt.append(queue[-1])
+            queue = nxt
+        last = queue
+    else:
+        raise ValueError(f'unknown mcp {mcp!r}')
+    for a, b, t in steps:
+        qml.Toffoli(wires=[a, b, t])
+    qml.ControlledPhaseShift(phi, wires=last)
+    for a, b, t in reversed(steps):
+        qml.Toffoli(wires=[a, b, t])
+
+
+def zero_phase(beta, wires, mcp='none', work=()):
+    """exp(-i beta) on |0...0>, identity elsewhere (ancillas, if any, start
+    and end in |0>)."""
     for q in wires:
         qml.PauliX(q)
-    qml.ctrl(qml.PhaseShift(-beta, wires=wires[-1]), control=wires[:-1])
+    phase_all_ones(-beta, wires, mcp, work)
     for q in wires:
         qml.PauliX(q)
 
 
-def grover_mixer(beta, prep, wires):
+def grover_mixer(beta, prep, wires, mcp='none', work=()):
     qml.adjoint(prep)()
-    zero_phase(beta, wires)
+    zero_phase(beta, wires, mcp, work)
     prep()
 
 
@@ -401,9 +481,11 @@ def run_layer(paths, args):
     the IF-style expansion of the masked diagonal 1(z)(F - F_ub)."""
     _, build_if_diagonal, onehot_z_terms, _ = _imports()
     rows = []
-    hdr = (f'{"instance":32s} {"size":7s} {"qbits":>5s} | {"A":>5s} | {"U_C GM: terms":>13s} '
-           f'{"wmax":>4s} {"CNOT":>6s} {"(C+D/W/O)":>16s} | {"U_C IF-mask: terms":>18s} '
-           f'{"wmax":>4s} {"CNOT":>8s} | {"mixer":>6s} | {"layer GM":>8s}')
+    hdr = (f'{"instance":34s} {"size":7s} {"qbits":>5s} {"anc":>4s} | {"A":>5s} | '
+           f'{"U_C GM: terms":>13s} {"wmax":>4s} {"CNOT":>6s} {"(C+D/W/O)":>16s} | '
+           f'{"U_C IF-mask: terms":>18s} {"wmax":>4s} {"CNOT":>8s} | {"mixer":>6s} | '
+           f'{"layer GM: CNOT":>14s} {"depth":>7s}')
+    print(f'controlled phase in the mixer: {args.mcp}')
     print(hdr)
     for path in paths:
         inst, weights = load_instance(path, args.weights)
@@ -419,7 +501,10 @@ def run_layer(paths, args):
         uc = count(decompose(lambda: cost_layer(0.3, terms)))
         prep = lambda: prep_onehot_path(n, k, T)
         a = count(decompose(prep))
-        mix = count(decompose(lambda: grover_mixer(0.7, prep, list(range(N)))))
+        work = ancilla_wires(N, args.mcp)
+        mix = count(decompose(lambda: grover_mixer(0.7, prep, list(range(N)), args.mcp, work)))
+        lay = count(decompose(lambda: (cost_layer(0.3, terms),
+                                       grover_mixer(0.7, prep, list(range(N)), args.mcp, work))))
         if args.no_mask or not enumerate_all or (k + 1) ** m > 4 ** 12:
             mask_terms, mask_w, mask_cnot = None, None, None
         else:
@@ -429,18 +514,21 @@ def run_layer(paths, args):
         wmax = max((len(w) for w in terms), default=0)
         cd = by_term.get('C', 0) + by_term.get('C+D', 0) + by_term.get('D', 0)
         parts = f"{cd}/{by_term.get('W', 0)}/{by_term.get('O', 0)}"
-        row = dict(instance=str(path), size=f'{n}x{k}x{T}', qubits=N, weights=weights,
+        row = dict(instance=str(path), size=f'{n}x{k}x{T}', qubits=N, mcp=args.mcp,
+                   ancillas=len(work), weights=weights,
                    norm=args.norm, prep_cnot=a[0], prep_depth=a[2],
                    cost_terms=len(terms), cost_max_weight=wmax, cost_cnot=uc[0],
                    cost_depth=uc[2], cost_cnot_C_D=cd, cost_cnot_W=by_term.get('W', 0),
                    cost_cnot_O=by_term.get('O', 0), mask_terms=mask_terms,
                    mask_max_weight=mask_w, mask_cnot=mask_cnot, mixer_cnot=mix[0],
-                   mixer_depth=mix[2], layer_cnot=uc[0] + mix[0], piece_residual=err)
+                   mixer_depth=mix[2], layer_cnot=uc[0] + mix[0], layer_depth=lay[2],
+                   piece_residual=err)
         rows.append(row)
         fmt = lambda v: '-' if v is None else str(v)
-        print(f'{str(path)[-32:]:32s} {row["size"]:7s} {N:5d} | {a[0]:5d} | {len(terms):13d} '
-              f'{wmax:4d} {uc[0]:6d} {parts:>16s} | {fmt(mask_terms):>18s} {fmt(mask_w):>4s} '
-              f'{fmt(mask_cnot):>8s} | {mix[0]:6d} | {uc[0] + mix[0]:8d}')
+        print(f'{str(path)[-34:]:34s} {row["size"]:7s} {N:5d} {len(work):4d} | {a[0]:5d} | '
+              f'{len(terms):13d} {wmax:4d} {uc[0]:6d} {parts:>16s} | {fmt(mask_terms):>18s} '
+              f'{fmt(mask_w):>4s} {fmt(mask_cnot):>8s} | {mix[0]:6d} | {uc[0] + mix[0]:14d} '
+              f'{lay[2]:7d}')
     print('(C+D/W/O: CNOTs of the Z terms of each part before equal Z strings are merged;'
           ' one-site terms are RZ gates without CNOT)')
     if args.output:
@@ -483,31 +571,35 @@ def run_check(sizes, methods, max_qubits=20):
     print('-> all OK' if ok_all else '-> MISMATCH')
 
 
-def run_resources(sizes, methods, full_max, output):
+def run_resources(sizes, methods, full_max, output, mcp='none'):
     rows = []
-    print(f'{"size":8s} {"method":12s} {"qubits":>6s} {"|F|":>10s} | '
+    print(f'controlled phase in the mixer: {mcp}')
+    print(f'{"size":8s} {"method":12s} {"qubits":>6s} {"anc":>4s} {"|F|":>10s} | '
           f'{"A: CNOT":>9s} {"1q":>8s} {"depth":>8s} | {"mixer: CNOT":>11s} {"depth":>8s} '
-          f'{"of which MCP":>12s} {"time":>6s}')
+          f'{"of which MCP":>12s} {"MCP depth":>9s} {"time":>6s}')
     for n, k, T in sizes:
         nF = int(path_counts(k, T)[0].sum()) ** n          # |F| = (paths per generator)^n
         for m in methods:
             N = n_qubits(m, n, k, T)
             if m == 'onehot-full' and N > full_max:
-                print(f'{n}x{k}x{T:<4d} {m:12s} {N:6d} {"":>10s} |  skipped (> --full-max {full_max} qubits)')
+                print(f'{n}x{k}x{T:<4d} {m:12s} {N:6d} {"":>4s} {"":>10s} |  skipped (> --full-max {full_max} qubits)')
                 continue
             t0 = time.perf_counter()
             prep = lambda: PREP[m](n, k, T)
             a = count(decompose(prep))
-            mix = count(decompose(lambda: grover_mixer(0.7, prep, list(range(N)))))
-            mcp = count(decompose(lambda: zero_phase(0.7, list(range(N)))))
+            work = ancilla_wires(N, mcp)
+            mix = count(decompose(lambda: grover_mixer(0.7, prep, list(range(N)), mcp, work)))
+            zp = count(decompose(lambda: zero_phase(0.7, list(range(N)), mcp, work)))
             dt = time.perf_counter() - t0
             row = dict(size=f'{n}x{k}x{T}', n=n, k=k, T=T, method=m, qubits=N,
-                       n_feasible=nF, ancillas=0, prep_cnot=a[0], prep_1q=a[1],
+                       n_feasible=nF, mcp=mcp, ancillas=len(work), prep_cnot=a[0], prep_1q=a[1],
                        prep_depth=a[2], mixer_cnot=mix[0], mixer_1q=mix[1],
-                       mixer_depth=mix[2], zero_phase_cnot=mcp[0], seconds=round(dt, 2))
+                       mixer_depth=mix[2], zero_phase_cnot=zp[0], zero_phase_depth=zp[2],
+                       seconds=round(dt, 2))
             rows.append(row)
-            print(f'{row["size"]:8s} {m:12s} {N:6d} {nF:>10d} | '
-                  f'{a[0]:9d} {a[1]:8d} {a[2]:8d} | {mix[0]:11d} {mix[2]:8d} {mcp[0]:12d} {dt:6.1f}')
+            print(f'{row["size"]:8s} {m:12s} {N:6d} {len(work):4d} {nF:>10d} | '
+                  f'{a[0]:9d} {a[1]:8d} {a[2]:8d} | {mix[0]:11d} {mix[2]:8d} {zp[0]:12d} '
+                  f'{zp[2]:9d} {dt:6.1f}')
     if output:
         with output.open('x', newline='') as f:
             wr = csv.DictWriter(f, fieldnames=list(rows[0]))
@@ -516,13 +608,46 @@ def run_resources(sizes, methods, full_max, output):
         print('Saved:', output)
 
 
+def run_check_mcp(max_n=9, seed=0):
+    """zero_phase with ancillas vs. the exact operation: a random data state,
+    ancillas in |0>; afterwards only |0...0> has the extra phase e^{-i beta}
+    and the ancillas are back in |0>."""
+    print('Check: controlled phase with ancillas (chain, tree) vs. exact')
+    rng = np.random.default_rng(seed)
+    beta, ok_all = 0.7, True
+    for mcp in ('chain', 'tree'):
+        for N in range(1, max_n + 1):
+            work = ancilla_wires(N, mcp)
+            A = len(work)
+            psi = rng.normal(size=2 ** N) + 1j * rng.normal(size=2 ** N)
+            psi /= np.linalg.norm(psi)
+            dev = qml.device('default.qubit', wires=N + A)
+
+            @qml.qnode(dev)
+            def circ():
+                qml.StatePrep(psi, wires=list(range(N)))
+                zero_phase(beta, list(range(N)), mcp, work)
+                return qml.state()
+            st = np.asarray(circ()).reshape(2 ** N, 2 ** A)
+            want = psi.copy()
+            want[0] *= np.exp(-1j * beta)
+            err = max(float(np.abs(st[:, 0] - want).max()), float(np.linalg.norm(st[:, 1:])))
+            ok = err < 1e-10
+            ok_all &= ok
+            c = count(decompose(lambda: zero_phase(beta, list(range(N)), mcp, work)))
+            print(f'  {mcp:5s} N = {N}: {A} ancillas, {c[0]:3d} CNOT, depth {c[2]:3d}, '
+                  f'max error {err:.1e}  {"OK" if ok else "MISMATCH"}')
+    print('-> all OK' if ok_all else '-> MISMATCH')
+
+
 def run_qaoa(args):
     GMSim, build_if_diagonal, _, _ = _imports()
     inst, weights = load_instance(args.qaoa, args.weights)
     n, k, T = inst.n, inst.k, inst.T
     N = n * k * T
-    if N > 22:
-        raise SystemExit(f'{N} qubits: too large for a statevector check')
+    work = ancilla_wires(N, args.mcp)
+    if N + len(work) > 24:
+        raise SystemExit(f'{N} + {len(work)} ancilla qubits: too large for a statevector check')
     p_opt_reported = None
     if args.from_result:
         res = json.loads(args.from_result.read_text())
@@ -548,7 +673,7 @@ def run_qaoa(args):
 
     wires = list(range(N))
     prep = lambda: prep_onehot_path(n, k, T)
-    dev = qml.device(args.device, wires=N)
+    dev = qml.device(args.device, wires=N + len(work))     # data wires first, then ancillas
 
     # A and the Grover mixers run as PennyLane circuits. U_C is either applied to the
     # state vector (--cost diag: exactly what a DiagonalQubitUnitary does, without
@@ -561,6 +686,14 @@ def run_qaoa(args):
         err = check_pieces(pieces, d, k)
         if err > 1e-8:
             raise SystemExit(f'local pieces do not reproduce F (residual {err:.1e})')
+    anc_leak = [0.0]
+
+    def data_part(state):
+        """Data amplitudes with all ancillas in |0>; records the largest ancilla leak."""
+        st = np.asarray(state).reshape(2 ** N, 2 ** len(work))
+        anc_leak[0] = max(anc_leak[0], float(np.linalg.norm(st[:, 1:])))
+        return st[:, 0]
+
     @qml.qnode(dev)
     def prepare():
         prep()
@@ -576,19 +709,20 @@ def run_qaoa(args):
             qml.StatePrep(psi, wires=wires)
             if terms is not None:
                 cost_layer(gamma, terms)                # U_C as gates
-            grover_mixer(beta, prep, wires)
+            grover_mixer(beta, prep, wires, args.mcp, work)
         tape = decompose(fn, keep=lambda op: len(op.wires) <= 3 or op.name == 'StatePrep')
         tape = qml.tape.QuantumScript(tape.operations, [qml.state()])
-        return qml.execute([tape], dev)[0]
+        return data_part(qml.execute([tape], dev)[0])
 
     def circuit():
-        psi = np.asarray(prepare())
+        psi = data_part(prepare())
         for g, b in zip(gammas, betas):
-            psi = np.asarray(layer(psi, g, b))
+            psi = layer(psi, g, b)
         return np.abs(psi) ** 2
 
     print(f'{args.qaoa}: {n}x{k}x{T}, {N} qubits, {len(feas_idx)} feasible, weights {weights}, '
-          f'p={p}, device {args.device}, cost {args.cost}'
+          f'p={p}, device {args.device}, cost {args.cost}, controlled phase {args.mcp} '
+          f'({len(work)} ancillas)'
           + (f' ({len(terms)} Z terms)' if terms is not None else ''))
     t0 = time.perf_counter()
     probs_c = np.asarray(circuit())
@@ -601,8 +735,10 @@ def run_qaoa(args):
     print(f'  <H>       circuit {probs_c @ h_full:.10f}   GMSim {probs_s @ d.h[feas_idx]:.10f}')
     print(f'  P(optimum) circuit {probs_c[full_idx][opt].sum():.6f}   GMSim {probs_s[opt].sum():.6f}'
           + (f'   result file {p_opt_reported:.6f}' if p_opt_reported is not None else ''))
+    if work:
+        print(f'  largest amplitude left on the ancillas: {anc_leak[0]:.1e}')
     print(f'  circuit simulation: {dt:.1f} s')
-    ok = diff < 1e-8 and abs(leak) < 1e-8
+    ok = diff < 1e-8 and abs(leak) < 1e-8 and anc_leak[0] < 1e-8
     print('-> circuit and GMSim agree' if ok else '-> MISMATCH')
 
 
@@ -631,6 +767,11 @@ def main():
                     help='objective weights (default: first case in the JSON)')
     ap.add_argument('--norm', choices=['none', 'terms'], default='none',
                     help='as in if_qaoa.py / gm_qaoa.py (default none)')
+    ap.add_argument('--mcp', choices=MCP_MODES, default='none',
+                    help='N-qubit controlled phase of the Grover mixer: none (no ancillas, '
+                         'PennyLane default), chain or tree (N - 2 ancillas, Toffoli ladder / tree)')
+    ap.add_argument('--check-mcp', action='store_true',
+                    help='check the controlled phase with ancillas against the exact operation')
     ap.add_argument('--no-mask', action='store_true',
                     help='--layer: skip the IF-style expansion of the masked diagonal')
     ap.add_argument('--max-schedules', type=int, default=2 ** 20,
@@ -646,13 +787,16 @@ def main():
     if args.layer:
         run_layer(args.layer, args)
         return
+    if args.check_mcp:
+        run_check_mcp()
+        return
     sizes = [parse_size(s) for s in args.sizes]
     if args.check:
         check_sizes = sizes if '--sizes' in __import__('sys').argv else \
             [(1, 3, 2), (2, 3, 2), (2, 3, 3), (1, 5, 3), (2, 4, 2), (3, 3, 2)]
         run_check(check_sizes, args.methods)
     else:
-        run_resources(sizes, args.methods, args.full_max, args.output)
+        run_resources(sizes, args.methods, args.full_max, args.output, args.mcp)
 
 
 if __name__ == '__main__':

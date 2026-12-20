@@ -366,6 +366,11 @@ def run(method, inst, w, d, opt, h_rand, p_list):
 # Resources: CNOTs of the initial state and of one layer (cost + mixer)
 # ---------------------------------------------------------------------------
 _GM_CACHE = {}
+# Decomposition of the N-qubit controlled phase in the Grover mixers (GM-QAOA and
+# Prog-QAOA Grover): 'none' = PennyLane default without work wires (about N^2 CNOT),
+# 'tree' = N - 2 clean ancillas, Toffoli tree (gm_state_prep.phase_all_ones),
+# 12 N - 22 CNOT and depth ~ log2 N. Set by --mcp.
+MCP = 'none'
 
 
 def _measure(fn):
@@ -430,9 +435,23 @@ def resources(method, inst, w, d, Q=None):
     if method.startswith('Prog-QAOA'):
         from programs import RedispatchPrograms
         from resources import prog_resources
-        rows, _, _ = prog_resources(RedispatchPrograms(inst, w, 'x' if '(X)' in method else 'grover'))
+        progs = RedispatchPrograms(inst, w, 'x' if '(X)' in method else 'grover')
+        rows, _, _ = prog_resources(progs)
         pick = lambda c: dict(cnot=c['cnot'], gates=c['gates'], depth=c['depth'])
-        return pick(rows[0][2]), pick(rows[-1][2])
+        init, layer = pick(rows[0][2]), pick(rows[-1][2])
+        if '(Grover)' in method and MCP != 'none':
+            # same mixer, only its controlled phase decomposed with ancillas:
+            # layer - old mixer + new mixer (blocks run one after another)
+            import gm_state_prep as gsp
+            from mixers import feasible_prep
+            lay = progs.layout
+            work = [f'mcp_anc{i}' for i in range(gsp.n_ancillas(len(lay.data_wires), MCP))]
+            old = pick(next(c for t, _, c in rows if t == 'mixer'))
+            new = _measure(lambda: (qml.adjoint(feasible_prep)(lay),
+                                    gsp.zero_phase(0.7, lay.data_wires, MCP, work),
+                                    feasible_prep(lay)))
+            layer = {k: layer[k] - old[k] + new[k] for k in layer}
+        return init, layer
     if method == 'IF-QAOA':
         from if_qaoa_pennylane import onehot_z_terms, w_state, xy_ring_mixer
         _, terms = onehot_z_terms(d.h, k, m)
@@ -441,11 +460,12 @@ def resources(method, inst, w, d, Q=None):
         mix = _measure(lambda: [xy_ring_mixer(0.3, b, mixer='trotter') for b in blocks])
         return init, _add(_measure(_diagonal([wires for wires, _ in terms])), mix)
     import gm_state_prep as gsp
-    key = (n, k, T)
+    key = (n, k, T, MCP)
     if key not in _GM_CACHE:
         prep = lambda: gsp.prep_onehot_path(n, k, T)
+        work = gsp.ancilla_wires(N, MCP)
         _GM_CACHE[key] = (_measure(prep),
-                          _measure(lambda: gsp.grover_mixer(0.7, prep, list(range(N)))))
+                          _measure(lambda: gsp.grover_mixer(0.7, prep, list(range(N)), MCP, work)))
     init, mix = _GM_CACHE[key]
     terms, _ = gsp.gm_cost_terms(gsp.local_pieces(inst, w, d), k)
     return init, _add(_measure(_diagonal(terms)), mix)
@@ -510,9 +530,15 @@ def main():
     ap.add_argument('--sample-seed', type=int, default=0, help='seed for --sample')
     ap.add_argument('--shard', help='I/K: only every K-th instance from the I-th on (K processes, I = 0..K-1)')
     ap.add_argument('--output', type=Path, default=HERE / 'paper_results.csv')
+    ap.add_argument('--mcp', choices=['none', 'tree'], default='none',
+                    help='controlled phase of the Grover mixers (GM, Prog Grover): none (default, '
+                         'no ancillas) or tree (N - 2 ancillas); use its own --output, or '
+                         '--update-resources on a copy of a finished file (P*, shots unchanged)')
     ap.add_argument('--update-resources', action='store_true',
                     help='recompute depth / CNOT / gate counts and TTS of --output, then exit')
     args = ap.parse_args()
+    global MCP
+    MCP = args.mcp
     if args.update_resources:
         update_resources(args.output)
         return

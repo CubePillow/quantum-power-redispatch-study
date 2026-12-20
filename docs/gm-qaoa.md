@@ -64,6 +64,7 @@ python gm_state_prep.py --layer benchmarks/n3_k3_T2/seed_001.json  # gate count 
 | `--layer` | JSON instances: gate count of $A$, cost layer, mixer and one layer | – |
 | `--weights`, `--norm` | as in `gm_qaoa.py` (`--norm none` or `terms`) | JSON, `none` |
 | `--device` | `default.qubit`, `lightning.qubit`, `lightning.gpu` | `default.qubit` |
+| `--mcp`, `--check-mcp` | controlled phase of the mixer: `none`, `chain` or `tree` ($N-2$ ancillas); check against the exact operation | `none` |
 | `--output` | resources as CSV (no overwrite) | – |
 
 ## Results
@@ -104,7 +105,7 @@ python gm_qaoa.py legacy/instances/simbench_seed7_T2.json --p 4 --output ../docs
 
 **Larger instances**
 
-Instances from `make_benchmarks.py --count 20` for each size. Many seeds give the same instance (same line and generators); only distinct instances are used: n3_k3_T2 seeds 001 002 004 007 009 011 012, n2_k3_T3 and n2_k5_T2 seeds 001 002 004 007 011 012. Weights (1,0,100,100), p = 5, 5 restarts. Raw results: `docs/results/gm_qaoa/<size>/seed_XXX.json`.
+Instances from `make_benchmarks.py --count 20` for each size. Many seeds pick the same generators and lines and differ only in the unit costs; with these weights (D and O dominate) they give almost the same results, so one seed per generator/line combination is used: n3_k3_T2 seeds 001 002 004 007 009 011 012, n2_k3_T3 and n2_k5_T2 seeds 001 002 004 007 011 012. Weights (1,0,100,100), p = 5, 5 restarts. Raw results: `docs/results/gm_qaoa/<size>/seed_XXX.json`.
 
 ```bash
 python gm_qaoa.py benchmarks/n3_k3_T2/seed_001.json --p 5 --output ../docs/results/gm_qaoa/n3_k3_T2/seed_001.json
@@ -171,6 +172,20 @@ CNOT per layer, weights (1,0,100,100) (`docs/results/gm_qaoa/layer_resources.csv
 
 The cost layer varies between instances only through O (how many lines can be overloaded at these levels). The binary counterpart with the compiled $U_C$ of Prog-QAOA (`prog_qaoa.py --variant grover --resources`, prog-qaoa branch) is still to be added.
 
+### Mixer with ancillas (`--mcp`)
+
+The $N$-qubit controlled phase of $U_M$ can be decomposed with $N-2$ clean ancilla qubits: Toffoli gates compute the AND of the $N$ qubits (after the $X$ layer), one controlled phase acts on the last two, and the Toffolis are undone, so the ancillas end in $\lvert 0\rangle$. `--mcp chain` places the Toffolis one after another (depth linear in $N$), `--mcp tree` as a balanced tree (depth $\sim\log_2 N$); both need $12N-22$ CNOT instead of about $N^2$. `--mcp none` (default) keeps PennyLane's decomposition without ancillas, as in the tables above. Check: `--check-mcp` compares both with the exact operation for $N = 1,\dots,9$ (error $<10^{-15}$, ancillas back in $\lvert 0\rangle$); `--qaoa legacy/instances/small.json --p 2 --mcp tree --cost pauli` reproduces `GMSim` (12 data + 10 ancilla qubits).
+
+One layer (cost + mixer), weights (1,0,100,100):
+
+| Instance | qubits + ancillas | CNOT none → tree | depth none → tree |
+| --- | --- | --- | --- |
+| n3_k3_T2 seed 001 | 18 + 16 | 4 846 → 616 | 7 509 → 305 |
+| n2_k3_T3 seed 001 | 18 + 16 | 4 824 → 594 | 7 566 → 359 |
+| n2_k5_T2 seed 001 | 20 + 18 | 6 276 → 678 | 9 919 → 408 |
+
+Grover mixer alone, `tree`: one-hot 488 CNOT / depth 241 vs. binary 1 190 / 812 (3x3x2), 606 / 384 vs. 10 946 / 10 402 (2x5x2), 2 684 / 931 vs. 7 958 / 5 276 (3x3x8). With ancillas the one-hot mixer is cheaper than the binary one at every size. In `benchmarks/paper_compare.py`, `--mcp tree` applies the same decomposition to GM-QAOA and Prog-QAOA (Grover); `--update-resources --mcp tree` recomputes the costs and TTS of a finished result file (P\*, shots unchanged).
+
 ### Checks
 
 | Check | Result |
@@ -188,12 +203,12 @@ The cost layer varies between instances only through O (how many lines can be ov
 - **Larger instances:** on 19 distinct instances of three sizes (18–20 qubits) GM-QAOA stays at P(feasible) = 1, ratio ≈ 0.96 and gives P(optimum) 6–9× above uniform sampling at p = 5; the optimum is always among 1 000 shots.
 - **State preparation is cheap with path counting:** $\lvert\mathcal F\rvert$ grows exponentially in T, the CNOT count of $A$ only linearly (921 CNOT for 2.7·10⁹ feasible schedules). The generic `StatePreparation` of the first Qiskit check (≈ 42 000 CNOT for 12 qubits and p = 3) is not needed. One-hot path counting is 3.6–28× cheaper than the binary variant.
 - **The cost layer needs no indicator:** without $1(z)$ it is a sum of local terms on at most $n$ qubits, about 30–540× cheaper than the IF-style expansion with $1(z)$, and linear in T.
-- **The mixer is the bottleneck:** 95–99 % of the CNOT of one layer come from the $N$-qubit controlled phase in $U_M$ (decomposed without ancillas). One-hot or binary encoding changes $N$, so binary is cheaper per layer for k = 3 (fewer qubits) and one-hot for k = 5 (cheaper $A$).
+- **The mixer is the bottleneck:** 95–99 % of the CNOT of one layer come from the $N$-qubit controlled phase in $U_M$ (decomposed without ancillas). One-hot or binary encoding changes $N$, so binary is cheaper per layer for k = 3 (fewer qubits) and one-hot for k = 5 (cheaper $A$). With $N-2$ ancillas (`--mcp tree`) a layer needs about 8× fewer CNOT and 25× less depth, and the one-hot mixer becomes the cheaper one at every size; the price is almost twice the qubits.
 
 ## Limitations
 
 - **Enumeration:** $\mathcal F$ and $h$ are computed for all schedules, so this is a simulation device for small instances.
-- **Multi-controlled phase:** decomposed without ancillas, it dominates every layer; a decomposition with ancilla qubits (linear CNOT count) is still open.
+- **Multi-controlled phase:** without ancillas it dominates every layer; with `--mcp tree` it is linear in CNOT and logarithmic in depth, but needs $N-2$ extra qubits. Decompositions with one or no ancilla and relative-phase Toffolis (fewer CNOT) are not implemented.
 - **O in the cost layer:** exact, but exponential in the number of generators per time step ($(k+1)^n$ terms per line); for many generators the compiled O of Prog-QAOA (binary) is the scalable alternative.
 - **Circuit check size:** `--qaoa` simulates all $2^N$ amplitudes, so up to about 22 qubits; gate counts (`--layer`, resources) work for any size.
 - **Near-degenerate costs:** as for IF-QAOA, $\lambda_D D$ dominates $F$, so all schedules with $D=0$ have almost the same $h$. Normalising C, W, O, D separately is still open.
