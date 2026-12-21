@@ -1,0 +1,36 @@
+size,method,shots_to_50,depth_per_circuit,total_depth_to_50
+n2_k3_T2,X mixer + penalty,20.0,81.0,16200.0
+n2_k3_T2,GM-QAOA,2.0,1038.0,20760.0
+n2_k3_T2,IF-QAOA,5.0,1405.0,70250.0
+n2_k3_T2,Prog-QAOA (Grover),2.0,17007.0,340140.0
+n2_k3_T2,Prog-QAOA (X),10.0,15101.0,1510100.0
+n2_k3_T2,Uniform (feasible),5.0,,
+n2_k4_T2,X mixer + penalty,50.0,137.0,68500.0
+n2_k4_T2,GM-QAOA,5.0,1382.0,69100.0
+n2_k4_T2,IF-QAOA,10.0,1953.0,195300.0
+n2_k4_T2,Prog-QAOA (Grover),5.0,25719.0,1285950.0
+n2_k4_T2,Prog-QAOA (X),5.0,26481.0,1324050.0
+n2_k4_T2,Uniform (feasible),10.0,,
+n2_k3_T3,GM-QAOA,10.0,1616.0,161600.0
+n2_k3_T3,X mixer + penalty,200.0,113.0,226000.0
+n2_k3_T3,Prog-QAOA (Grover),10.0,23863.0,2386300.0
+n2_k3_T3,IF-QAOA,20.0,26669.0,5333800.0
+n2_k3_T3,Prog-QAOA (X),100.0,19997.0,19997000.0
+n2_k3_T3,Uniform (feasible),20.0,,
+n3_k3_T2,GM-QAOA,20.0,1338.0,267600.0
+n3_k3_T2,X mixer + penalty,200.0,137.0,274000.0
+n3_k3_T2,Prog-QAOA (Grover),20.0,21702.0,4340400.0
+n3_k3_T2,IF-QAOA,20.0,27301.0,5460200.0
+n3_k3_T2,Prog-QAOA (X),200.0,20257.0,40514000.0
+n3_k3_T2,Uniform (feasible),50.0,,
+n2_k5_T2,GM-QAOA,5.0,1818.0,90900.0
+n2_k5_T2,X mixer + penalty,200.0,185.0,370000.0
+n2_k5_T2,IF-QAOA,20.0,2613.0,522600.0
+n2_k5_T2,Prog-QAOA (Grover),5.0,110552.0,5527600.0
+n2_k5_T2,Prog-QAOA (X),100.0,103865.0,103865000.0
+n2_k5_T2,Uniform (feasible),20.0,,
+n2_k6_T2,GM-QAOA,10.0,2182.0,218200.0
+n2_k6_T2,IF-QAOA,50.0,3133.0,1566500.0
+n2_k6_T2,Prog-QAOA (Grover),10.0,145248.0,14524800.0
+n2_k6_T2,Prog-QAOA (X),100.0,157437.0,157437000.0
+n2_k6_T2,Uniform (feasible),20.0,,
